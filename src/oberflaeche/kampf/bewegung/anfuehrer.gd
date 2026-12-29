@@ -6,12 +6,14 @@ const FIGUR := preload("res://assets/shader/brocken/anfuehrer.gdshader")
 const UMRISS := preload("res://assets/shader/brocken/anfuehrer_umriss.gdshader")
 
 ## nr: Platz in den Tabellen des Shaders, schritt: Meter je Schritt, hieb: Schläge je Sekunde, schlag: Stelle im Hieb, an der er einschlägt,
-## pause: Atempause zwischen zwei Hieben, lid und brauen: so schaut er, wenn nichts ist
+## pause: Atempause zwischen zwei Hieben, lid und brauen: so schaut er, wenn nichts ist,
+## fuss: so weit seitlich setzt er auf, faust: Einschlag an der Mauer, gemessen von 1,2 m Höhe und 1,2 m vor ihm
 const ART := {
-	"anfuehrer1": {"nr": 0, "schritt": 2.9, "hieb": 0.62, "schlag": 0.56, "pause": [0.35, 0.9], "lid": 0.42, "brauen": 0.1, "fuss": 1.3, "hoch": 3.0},
-	"anfuehrer2": {"nr": 1, "schritt": 3.3, "hieb": 0.80, "schlag": 0.50, "pause": [0.10, 0.5], "lid": 0.12, "brauen": -0.5, "fuss": 1.4, "hoch": 4.5},
-	"anfuehrer3": {"nr": 2, "schritt": 4.3, "hieb": 0.50, "schlag": 0.62, "pause": [0.40, 1.0], "lid": 0.18, "brauen": -0.1, "fuss": 2.0, "hoch": 6.0},
+	"anfuehrer1": {"nr": 0, "schritt": 2.9, "hieb": 0.62, "schlag": 0.56, "pause": [0.35, 0.9], "lid": 0.42, "brauen": 0.1, "fuss": 1.3, "faust": Vector3(0.0, -0.2, 2.6)},
+	"anfuehrer2": {"nr": 1, "schritt": 3.3, "hieb": 0.80, "schlag": 0.50, "pause": [0.10, 0.5], "lid": 0.12, "brauen": -0.5, "fuss": 1.4, "faust": Vector3(1.8, 3.0, 3.2)},
+	"anfuehrer3": {"nr": 2, "schritt": 4.3, "hieb": 0.50, "schlag": 0.62, "pause": [0.40, 1.0], "lid": 0.18, "brauen": -0.1, "fuss": 2.0, "faust": Vector3(4.2, 3.2, 4.2)},
 }
+const WEIT := 6.0 ## Meter, um die ausgebreitete Arme über die Maße des Modells hinausragen
 const RUF_DAUER := 3.1 ## so lang ist auch der Klang
 const RUF_NAH := -46.0 ## so nah vor der Mauer brüllt er noch einmal zu uns hoch
 const TAUMEL_PAUSE := 1.5 ## Sekunden, bis ihn der nächste Treffer auf den Splitter wieder ganz aus dem Tritt bringt
@@ -31,6 +33,7 @@ var _kopf_ziel := Vector3.ZERO ## drehen, nicken, neigen
 var _schau_rest := 1.0
 var _arme := Feder.new(30.0, 4.2, 0.35)
 var _taumel_rest := 0.0
+var _seite_fuss := 1.0 ## welcher Fuß zuletzt aufgesetzt hat
 var _abbruch := false ## ein Treffer auf den Splitter hat ihn beim Ausholen erwischt
 var _zuck_rest := 0.0
 
@@ -59,6 +62,7 @@ func einrichten(f: MeshInstance3D, b: RefCounted, frisch: bool) -> void:
 		_wut_soll = 1.0
 	_ruf_nah = b.z > RUF_NAH
 	super(f, b, frisch)
+	f.extra_cull_margin = WEIT # sonst verschwindet er am Bildrand, wenn er die Arme ausbreitet
 
 func schritt(delta: float, weg: float, vor: bool, dreht: float) -> void:
 	if halt <= 0.0:
@@ -72,23 +76,30 @@ func schritt(delta: float, weg: float, vor: bool, dreht: float) -> void:
 		_kopf_schritt(d)
 	super(delta, weg, vor, dreht)
 
+## Wie in der Grundlage, nur mit schweren Schritten: "stampft" statt "schritt", und alles Lockere sackt nach
 func _laufen(delta: float, weg: float, vor: bool, dreht: float) -> void:
+	gang = move_toward(gang, 1.0 if weg > delta * 0.4 and vor else 0.0, delta * gang_wechsel)
 	var alt := takt
-	super(delta, weg, vor, dreht)
+	takt += (minf(weg, 1.0) if vor else -weg * 0.4) * takt_je_meter * (0.94 + 0.12 * eigen)
+	kurve = lerpf(kurve, clampf(dreht * kurven_lage, -0.22, 0.22), 1.0 - exp(-delta * 5.0))
+	# Bremsen und Anlaufen: der Körper nickt, das Lockere schwappt mit
+	var neu := lerpf(_tempo, (weg if vor else -weg) / maxf(delta, 0.001), 1.0 - exp(-delta * 10.0))
+	var ruck := clampf(neu - _tempo, -1.0, 1.0)
+	_tempo = neu
+	koerper.tempo.z -= ruck * 0.5 * wucht
+	locker.tempo.z -= ruck * 0.9
 	if gang > 0.5 and da >= 0.6 and floori(alt / PI) != floori(takt / PI):
-		# Der Fuß setzt auf: Alles Schwere sackt nach
-		seite_fuss = -1.0 if posmod(floori(takt / PI), 2) == 0 else 1.0
-		meldet.emit("stampft", 1.0)
+		_seite_fuss = -1.0 if posmod(floori(takt / PI), 2) == 0 else 1.0
+		meldet.emit("stampft", schritt_wucht)
 		locker.tempo.y -= 1.5
 		_arme.tempo.y -= 1.2
 
-var seite_fuss := 1.0 ## welcher Fuß zuletzt aufgesetzt hat
-
 ## Wo es gerade aufschlägt, von der Figur aus gesehen (x rechts, z vorn). Für Staub und Erde.
 func wo(was: String) -> Vector3:
-	match was:
-		"stampft": return Vector3(seite_fuss * float(_art.fuss), 0.0, float(_art.schritt) * 0.5)
-		"hieb": return Vector3(0.0 if _art.nr == 0 else seite * float(_art.fuss) * 1.6, 0.0, 2.5)
+	if was == "hieb":
+		return _art.faust * Vector3(seite, 1.0, 1.0)
+	if was == "stampft" and da >= 0.6 and tod < 0.0: # beim Auftauchen und Einbrechen bebt es unter ihm
+		return Vector3(_seite_fuss * float(_art.fuss), 0.0, float(_art.schritt) * 0.62)
 	return Vector3.ZERO
 
 ## Wo er den Stein loslässt, von der Figur aus gesehen
@@ -213,7 +224,7 @@ func _kopf_schritt(delta: float) -> void:
 # --- Treffer ---
 
 func treffer(wie: String, richtung: Vector3) -> void:
-	blitz = (1.0 if wie == "schwach" else 0.65) * (1.0 if blitze else 0.35)
+	blitz = (1.0 if wie == "schwach" else 0.65) * (1.0 if blitze else MATT)
 	if da < 1.0 or tod >= 0.0:
 		return
 	var r := Vector3(richtung.x, 0.0, richtung.z)
@@ -251,7 +262,7 @@ func sterben(_wie: String, richtung: Vector3) -> bool:
 	_ruf = 0.0
 	_wurf = 0.0
 	_abbruch = false
-	blitz = 1.0 if blitze else 0.35
+	blitz = 1.0 if blitze else MATT
 	koerper.tempo += Vector3(richtung.x, 0.0, richtung.z) * 0.9
 	locker.tempo += richtung * 3.0
 	meldet.emit("taumeln", 1.0)
