@@ -42,6 +42,7 @@ var _sitzung: Node
 var _einstellungen: RefCounted
 var _stock := 0
 var _baut := false
+var _film := false ## der Hochbau wird gerade mit der Filmkamera gezeigt
 var _stimmung := -1.0
 
 func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
@@ -75,7 +76,10 @@ func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
 			k.bauen(self)
 			bau.teile.append(k)
 			zusatz[name] = k
-	bau.beben.connect(func(staerke: float, dauer: float) -> void: beben.emit(staerke, dauer))
+	# Im Film wackelt die Filmkamera selbst. Die Augen der Spielfigur stehen so lange still und würden den Stoß erst danach nachholen.
+	bau.beben.connect(func(staerke: float, dauer: float) -> void:
+		if not _film:
+			beben.emit(staerke, dauer))
 	bau.marke.connect(_bau_marke)
 	bau.fertig.connect(_bau_fertig)
 	stock_setzen(int(sitzung.team.d.stock) if sitzung else TITEL_STOCK)
@@ -132,9 +136,13 @@ func schlussbild(kamera: Camera3D) -> void:
 
 ## Zeigt den laufenden Hochbau als Film und kehrt danach zur Kamera der Spielfigur zurück (await)
 func hochbaubild(kamera: Camera3D) -> void:
+	if _film or not bau.laeuft:
+		return
+	_film = true
 	titel.hinweis(true)
 	await fahrt.hochbau(kamera, bau, _einstellungen == null or bool(_einstellungen.werte.get("wackeln", true)))
 	titel.hinweis(false)
+	_film = false
 
 ## Nur für den eigenen Bildschirm: Film beenden und die Mauer sofort fertig zeigen. Die Partie läuft für alle normal weiter.
 func hochbau_ueberspringen() -> void:
@@ -161,8 +169,11 @@ func _ereignis(name: String, werte: Array) -> void:
 func _hochbauen(stock: int) -> void:
 	if bau.laeuft:
 		bau.ueberspringen()
+	# Beim Gastgeber kommt "gekauft" vor "hochbau": dann steht die Welt schon auf dem neuen Stockwerk. Der Bau beginnt immer unten.
+	if _stock != stock - 1 or not is_equal_approx(unten.position.y, -Werte.MAUER_HOEHE[clampi(stock - 1, 1, 4)]):
+		stock_setzen(stock - 1)
 	_baut = true
-	var alt_hoch := -unten.position.y
+	var alt_hoch: float = Werte.MAUER_HOEHE[clampi(stock - 1, 1, 4)]
 	_stock = stock
 	mauerwerk.stock_zeigen(Werte.MAUER_HOEHE[clampi(stock, 1, 4)])
 	var e: Dictionary = _einstellungen.werte if _einstellungen else {}

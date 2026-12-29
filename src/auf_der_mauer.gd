@@ -108,6 +108,7 @@ func _maus() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if _film_laeuft and e.is_action_pressed("springen"):
 		get_viewport().set_input_as_handled()
+		Input.action_release("springen") # sonst hüpft die Spielfigur gleich danach
 		_film_laeuft = false
 		welt.hochbau_ueberspringen() # nur der eigene Bildschirm, die Partie läuft für alle weiter
 		if _bauklang:
@@ -142,13 +143,17 @@ func _zusehen(film: Callable) -> void:
 func _hochbau() -> void:
 	if not welt.bau.laeuft:
 		return
-	_film_laeuft = true
-	anzeige.visible = false
 	if _bauklang:
 		_bauklang.starten(welt.bau.plan, func() -> float: return welt.bau.zeit)
+	if _film_laeuft: # der nächste Bau beginnt, während der letzte noch gezeigt wird: derselbe Film läuft mit dem neuen weiter
+		return
+	_film_laeuft = true
+	anzeige.visible = false
 	await _zusehen(func() -> void: await welt.hochbaubild(spieler.kamera))
 	_film_laeuft = false
 	anzeige.visible = true
+	# Die Augen der Spielfigur standen während des Films still. Ein Wackeln von vorher soll jetzt nicht nachkommen.
+	spieler.kamera.set("_rest", 0.0)
 
 func _abschluss() -> void:
 	_vorfuehren(true)

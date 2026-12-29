@@ -9,7 +9,7 @@ var _hinweis := Label.new()
 var _lauf: Tween
 
 func _ready() -> void:
-	layer = 6
+	layer = 1 # wie die Anzeige, also unter den Menüs. Die Welt steht im Baum vor der Anzeige, darum liegt die Anzeige darüber.
 	for l: Label in [_titel, _unten, _hinweis]:
 		l.add_theme_font_override("font", SCHRIFT)
 		l.add_theme_color_override("font_outline_color", Color("#1a1221"))
@@ -41,6 +41,8 @@ func _legen() -> void:
 
 ## Die Zahl schlägt groß ein, bleibt kurz stehen und verblasst
 func zeigen(stock: int, dauer := 3.4) -> void:
+	if not is_inside_tree():
+		return
 	_legen()
 	_titel.text = "Stockwerk %d" % stock
 	_unten.text = "Eure Mauer wächst"
@@ -62,5 +64,7 @@ func zeigen(stock: int, dauer := 3.4) -> void:
 		_unten.visible = false)
 
 func hinweis(an: bool) -> void:
+	if not is_inside_tree():
+		return
 	_legen()
 	_hinweis.visible = an
