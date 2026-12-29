@@ -7,6 +7,7 @@ extends Node
 ##   --bilder=ORDNER --bei=2,10,30  Bilder zu diesen Spielsekunden               --grafik=2 --name=Mia --farbe=1
 ##   --menue=stand|sterne|pause  dieses Menü öffnen      --blick=gier,nick  ohne Bot fester Blick (Grad)
 ##   --pistole       der Bot nimmt immer die Pistole
+##   --ablauf        prüft Titelbild, Spielen, Menüs, Speichern, Laden und Rückkehr zum Titelbild
 ##   --bis_schluss   erst nach dem Abschnittsende aufhören
 ## Schreibt am Ende eine Zeile REGIE {...}.
 
@@ -37,6 +38,9 @@ func uebernimmt(s: Node) -> bool:
 	e.werte.name = arg.get("name", "Bot")
 	e.werte.farbe = int(arg.get("farbe", "0"))
 	e.werte.grafik = int(arg.get("grafik", "1"))
+	if arg.has("ablauf"):
+		_ablauf.call_deferred()
+		return false
 	if arg.has("seite"):
 		_seite.call_deferred()
 	if arg.has("titel"):
@@ -47,6 +51,59 @@ func uebernimmt(s: Node) -> bool:
 func _seite() -> void:
 	await get_tree().create_timer(0.5).timeout
 	spiel._titelbild.seite(arg.seite)
+
+func _ablauf() -> void:
+	var fehler := []
+	var soll := func(gut: bool, was: String) -> void:
+		if not gut:
+			fehler.append(was)
+	var warte := func(s: float) -> void: await get_tree().create_timer(s).timeout
+	for i in 3:
+		spiel.Spielstand.loeschen(i)
+	await warte.call(0.3)
+	soll.call(spiel._titelbild != null, "Titelbild ist da")
+	spiel._titelbild.spielen.emit(1, false)
+	await warte.call(1.5)
+	var m: Node = spiel.mauer
+	soll.call(m != null and spiel._titel == null, "Partie steht, Titelbild ist weg")
+	var s: Node = spiel.sitzung
+	s.team.d.muenzen = 500.0
+	m._oeffnen(m.stand)
+	await warte.call(0.3)
+	soll.call(m.stand.offen and m.spieler.gesperrt and not s.angehalten, "Stand offen, Spiel läuft weiter")
+	s.kaufen("schmiede")
+	s.kaufen("schmiede")
+	m._oeffnen(m.pause)
+	soll.call(not m.pause.offen, "Nie zwei Menüs zugleich")
+	m.stand.schliessen()
+	await warte.call(0.3)
+	soll.call(not m.spieler.gesperrt, "Nach dem Stand geht es weiter")
+	m._oeffnen(m.pause)
+	var rest: float = s.rest
+	await warte.call(0.5)
+	soll.call(s.angehalten and is_equal_approx(rest, s.rest), "Pause hält allein alles an")
+	m.pause.schliessen()
+	await warte.call(0.5)
+	soll.call(not s.angehalten and s.rest < rest, "Nach der Pause läuft die Zeit")
+	m._oeffnen(m.pause)
+	m.pause._zum_titel()
+	await warte.call(1.5)
+	soll.call(spiel.mauer == null and spiel.sitzung == null and spiel._titelbild != null, "Zurück im Titelbild")
+	spiel._titelbild.spielen.emit(1, true)
+	await warte.call(1.5)
+	soll.call(spiel.sitzung != null and spiel.sitzung.team.d.schmiede == 2 and spiel.sitzung.team.d.muenzen < 500.0, "Spielstand geladen")
+	soll.call(spiel.sitzung._tisch != null, "Offen für Freunde")
+	spiel.zurueck()
+	await warte.call(1.5)
+	spiel.einstellungen.werte.adresse = ""
+	spiel._titelbild.beitreten.emit("127.0.0.1:9")
+	await warte.call(12.0)
+	soll.call(spiel.sitzung == null and spiel._titelbild != null and spiel._titelbild._status.text != "", "Vergeblich beigetreten: Meldung im Titelbild")
+	spiel._titelbild.spielen.emit(2, false)
+	await warte.call(1.5)
+	soll.call(spiel.mauer != null, "Danach lässt sich wieder spielen")
+	printerr("ABLAUF ", "gut" if fehler.is_empty() else "FEHLER: " + ", ".join(fehler))
+	spiel.beenden()
 
 func _los() -> void:
 	spiel.platz = int(arg.get("platz", "-1"))

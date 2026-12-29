@@ -114,10 +114,12 @@ func _stellen(sorte: String, f: Flug, delta: float) -> void:
 	var hin := f.tempo.normalized()
 	var oben := Vector3.UP if absf(hin.y) < 0.98 else Vector3.RIGHT
 	var b := Basis.looking_at(hin, oben)
+	# In der Ferne etwas größer, damit man dem Geschoss nachschauen kann. Leuchtspuren sind dicht vor dem Auge dafür winzig.
+	var k := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var weit := k.global_position.distance_to(f.ort) if k else 22.0
 	if sorte == "kugel":
-		b = b * Basis(Vector3.RIGHT, PI / 2.0)
+		var dick := clampf(weit / 25.0, 0.1, 2.5)
+		b = b * Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(Vector3(dick, clampf(weit / 9.0, 0.05, 1.6), dick))
 	else:
-		# In der Ferne etwas größer, damit man dem Pfeil nachschauen kann
-		var k := get_viewport().get_camera_3d() if is_inside_tree() else null
-		b = b.scaled(Vector3.ONE * clampf(k.global_position.distance_to(f.ort) / 22.0 if k else 1.0, 1.0, 4.0))
+		b = b.scaled(Vector3.ONE * clampf(weit / 22.0, 1.0, 4.0))
 	f.knoten.basis = b

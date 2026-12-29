@@ -5,6 +5,7 @@ extends Node
 const Geschosse := preload("res://src/logik/geschosse.gd")
 const Waffe := preload("res://src/logik/waffe.gd")
 const Werte := preload("res://src/daten/werte.gd")
+const Orte := preload("res://src/daten/orte.gd")
 const Skilltree := preload("res://src/daten/skilltree.gd")
 const SKILLS := ["schnelle_finger", "zwei_finger", "adleraugen", "groessere_trommel", "gute_schule", "beidhaendig", "ruhige_hand"]
 
@@ -25,7 +26,7 @@ func einrichten(sitzung: Node, spieler: Node) -> void:
 	_sitzung = sitzung
 	_spieler = spieler
 	_spieler.bot = true
-	_weg_x = spieler.kamera.global_position.x
+	_weg_x = Orte.startplatz(sitzung.ich - 1).x
 	sitzung.ereignis.connect(func(name: String, w: Array) -> void:
 		if name == "wurf" and absf(w[2].x - _spieler.kamera.global_position.x) < 3.0 and randf() < guete:
 			_weg_x = clampf(w[2].x + (4.0 if randf() < 0.5 else -4.0), -7.5, 7.5)

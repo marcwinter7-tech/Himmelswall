@@ -23,6 +23,7 @@ for f in tests/einheiten/*.gd; do einheit "$(basename "$f" .gd)" & PIDS+=($!); d
 tests/netztest.sh & PIDS+=($!)
 if [ "${1:-}" != ohne-update ]; then tests/updatetest.sh & PIDS+=($!); fi
 for p in "${PIDS[@]}"; do wait "$p" || SCHLECHT=1; done
+tests/spieltest.sh || SCHLECHT=1 # danach, sonst nimmt einer dem anderen die Rechenzeit weg
 echo "Dauer: $(($(date +%s) - ANFANG)) s"
 [ $SCHLECHT = 0 ] && echo "ALLES GUT" || echo "ES GIBT FEHLER"
 exit $SCHLECHT

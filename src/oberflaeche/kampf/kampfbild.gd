@@ -197,7 +197,7 @@ func _ton(name: String, ort: Variant, laut := 0.0, hoehe := 1.0) -> void:
 func schuss_zeigen(waffe: String, ort: Vector3, tempo: Vector3, fall: float, _ladung: float, eigenes: bool, nummer := 0) -> void:
 	var sorte := "pfeil" if waffe == "jagdbogen" else "kugel"
 	if sorte == "kugel":
-		_teilchen.wolke("funke", 3, ort + tempo.normalized() * 0.15, 0.03, 1.6, 0.06, 0.18, GLUT, 1.0)
+		_teilchen.wolke("funke", 4, ort + tempo.normalized() * 0.25, 0.02, 1.6, 0.022, 0.16, GLUT, 1.0)
 	var dauer: float = Werte.WAFFEN[waffe].reichweite / tempo.length()
 	if not eigenes:
 		# Bei Schüssen der anderen kennt nur ihr Rechner den Treffer: bis zum Boden fliegen lassen
