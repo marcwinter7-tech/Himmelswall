@@ -188,13 +188,13 @@ func platzt(art: String, m: Vector3, wie: String, hin: Vector3) -> void:
 	match wie:
 		"schwach": schub = Vector3(hin.x, 0.0, hin.z) * 0.25 + Vector3(0, 0.9, 0) # von oben aufgesprengt
 		"explosion": schub = Vector3(0, 1.0, 0)
-	var wucht := 5.0 + 1.9 * g
+	var wucht := 6.0 + 1.9 * g
 	# Große Stücke mit Umrisslinie, die auf der Wiese liegen bleiben
-	for i in teilchen.zahl((8.0 if not riese else 16.0) * viel):
+	for i in teilchen.zahl((11.0 if not riese else 16.0) * viel):
 		var r := _kegel(schub, 0.85)
 		var gross := randf_range(0.55, 1.0) * (1.0 if i > 1 else 1.35)
 		var farbe: Color = s.stein.pick_random() if i % 4 != 3 else s.pelz.pick_random()
-		teilchen.neu("brocken", m + r * g * 0.45, r * wucht * lerpf(1.15, 0.75, gross - 0.4), _stueck(s, gross * 1.05 * g * lerpf(1.0, f, 0.5)), randf_range(2.4, 3.4) + (1.4 if riese else 0.0), farbe, 0.0, schwer, 7.0 / sqrt(g))
+		teilchen.neu("brocken", m + r * g * 0.45, r * wucht * lerpf(1.15, 0.75, gross - 0.4), _stueck(s, gross * (1.25 if not riese else 1.05) * g * lerpf(1.0, f, 0.5)), randf_range(2.4, 3.4) + (1.4 if riese else 0.0), farbe, 0.0, schwer, 7.0 / sqrt(g))
 	# Kleinkram: schnell, weit gestreut
 	for i in teilchen.zahl((12.0 if not riese else 34.0) * viel):
 		var r := _kegel(schub, 1.2)
@@ -208,10 +208,10 @@ func platzt(art: String, m: Vector3, wie: String, hin: Vector3) -> void:
 		var r := _kegel(Vector3(0, 1, 0), 0.75)
 		teilchen.neu("kristall", m + Vector3(0, g * 0.6, 0), r * randf_range(6.0, 12.0) * sqrt(g), Vector3(0.8, 0.95, 0.8) * randf_range(0.6, 1.1) * sqrt(g) * f, randf_range(1.6, 2.6), KRISTALL.pick_random(), 0.9, schwer, 12.0)
 	# Staub: ein Stoß aus der Mitte und ein flacher Kranz am Boden
-	for i in teilchen.zahl(3.0 if not riese else 6.0):
+	for i in teilchen.zahl(5.0 if not riese else 6.0):
 		var r := _kegel(schub, 1.0)
-		teilchen.staub(m + r * g * 0.4, r * 3.2 * sqrt(g), 1.15 * g * randf_range(0.6, 1.0), randf_range(0.6, 0.95) * sqrt(g), s.staub.pick_random())
-	bodenwelle(m, 6.0 if not riese else 16.0, 4.6 * sqrt(g), 0.62 * g, 0.75 * sqrt(g), s.staub)
+		teilchen.staub(m + r * g * 0.4, r * (4.6 if not riese else 3.2) * sqrt(g), (1.35 if not riese else 1.15) * g * randf_range(0.6, 1.0), randf_range(0.6, 0.95) * sqrt(g), s.staub.pick_random())
+	bodenwelle(m, 8.0 if not riese else 16.0, 5.0 * sqrt(g), (0.8 if not riese else 0.62) * g, 0.75 * sqrt(g), s.staub)
 	var farbe := ORANGE if wie == "schwach" else HELL
 	teilchen.zeichen(0, m, 3.4 * g * f, 0.16 if not riese else 0.26, farbe)
 	teilchen.zeichen(1, m, 5.0 * g * f, 0.32 if not riese else 0.6, HELL)
