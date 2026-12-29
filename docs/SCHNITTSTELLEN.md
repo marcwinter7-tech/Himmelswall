@@ -51,6 +51,8 @@ Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von and
 | `src/oberflaeche/figuren/muendungsfeuer.gd` | Stern und Rauch an der Mündung, `blitze_an` folgt der Einstellung "blitze" |
 | `src/oberflaeche/figuren/mitspieler.gd` (Node3D) | `einrichten(sitzung, nr)`, zeigt andere Spieler |
 | `src/oberflaeche/kampf/kampfbild.gd` (Node3D) | zeigt Brocken, Geschosse, Effekte. `einrichten(sitzung, einstellungen, klang)`, `schuss_zeigen(waffe, ort, tempo, fall, ladung, eigenes, nummer)`, `schuss_endet(nummer, art, ort)`, Signal `beben` |
+| `src/oberflaeche/kampf/brockenfigur.gd` (Node3D) | vom Kampfbild gerufen: `einrichten(b, frisch)`, `treffer(wie, von)` mit dem Standort des Schützen, `werfen()`, `platte_weg()`, `sterben(wie, von) -> bool`, `mitte()`. Signale: `stampft(ort, wucht)` Staub und Beben, `laut(was, staerke)` Klang, `erde(ort, staerke)`, `geplatzt`. Die Regeln streichen einen besiegten Brocken sofort, nur die Figur bleibt noch kurz stehen und meldet dann `geplatzt` |
+| `src/ausgang.gd` | `gehen(baum)`: einziger Weg, das Programm zu beenden |
 | `src/oberflaeche/anzeige/anzeige.gd` (CanvasLayer) | `einrichten(sitzung, einstellungen, klang, spieler)` |
 | `src/oberflaeche/anzeige/bewegung.gd` | `huepfen / quetschen / schuetteln / kippen / rutschen / auftauchen(control, ...)`: nur optisch, die Klickfläche bleibt. Achtet auf "wackeln", "blitze" und Grafikstufe (`folgen(einstellungen)`), `blitz()` erlaubt höchstens drei helle Blitze je Sekunde. Knöpfe aus `Bauteile.vertonen` federn von selbst, die Feder dazu steckt in `feder.gd` |
 | `src/oberflaeche/anzeige/funken.gd` | `Funken.holen(control)`, dann `spruehen, fliegen, ring, schein, glanz, zerbrechen`. Höchstens 170 Teilchen |

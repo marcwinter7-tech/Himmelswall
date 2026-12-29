@@ -71,7 +71,7 @@ func _spielen() -> void:
 	messen(szene)
 	if arg("foto", "") != "":
 		get_viewport().get_texture().get_image().save_png(arg("foto", ""))
-	get_tree().quit()
+	spiel.beenden()
 
 func _sechzig() -> void:
 	for i in 59:

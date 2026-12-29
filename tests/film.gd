@@ -30,6 +30,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_bild += 1
 	_t += delta
+	if spiel._beendet:
+		return
 	get_viewport().disable_3d = not dreht
 	get_viewport().scaling_3d_scale = SCHAERFE
 	if partie and partie.phase == "pause" and partie.rest > 0.0:
@@ -60,7 +62,7 @@ func _spielen() -> void:
 	await warte(1.5)
 	await call("_" + arg("film", "hochbau"))
 	printerr("SCHLUSS ", _bild)
-	get_tree().quit()
+	spiel.beenden()
 
 # --- Hilfen ---
 
