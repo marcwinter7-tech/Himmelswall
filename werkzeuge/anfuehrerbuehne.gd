@@ -48,10 +48,13 @@ func _szene_nah() -> void:
 					b[0].leben = b[0].leben_max * 0.5
 					_treffen(b[0], "front", 10.0))
 		"5":
-			kamera.fov = 66.0
-			kamera.position = AUGE
-			kamera.look_at(Vector3(0.0, -13.0, -45.0))
-			_dann(0.05, func() -> void: neu.call(4.0, -58.0))
+			# vorn an der Kante, dichter heran, damit man den Splitter beurteilen kann. --ab=-20 fängt näher an der Mauer an
+			_blick = func(_d: float) -> void:
+				kamera.fov = 30.0
+				kamera.position = Vector3(0.0, 1.7, 0.3)
+				if b[0]:
+					kamera.look_at(b[0].ort + Vector3(0.0, hoch * 1.1, 0.0))
+			_dann(0.05, func() -> void: neu.call(4.0, float(arg.get("ab", "-58"))))
 			for i in 9:
 				_dann(1.0 + i * 0.8, func() -> void: _pfeil(b[0], "schwach" if i % 3 == 2 else "treffer", 8.0))
 	arg["dauer"] = arg.get("dauer", str(LANG[teil]))
