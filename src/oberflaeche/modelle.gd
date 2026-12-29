@@ -1,7 +1,7 @@
 extends RefCounted
 ## Holt einzelne Formen aus den Modelldateien und gibt ihnen das Comic-Aussehen.
 
-const DATEIEN := ["brocken", "figuren", "waffen", "mauer", "dorf", "natur"]
+const DATEIEN := ["brocken", "figuren", "waffen", "bauten", "mauer", "dorf", "natur"]
 const COMIC := preload("res://assets/shader/comic.gdshader")
 const UMRISS := preload("res://assets/shader/umriss.gdshader")
 
