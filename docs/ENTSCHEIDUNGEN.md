@@ -57,4 +57,4 @@ Eine Zeile pro Entscheidung, damit niemand sie versehentlich rückgängig macht.
 | 29.12.2026 | Im Vorlauf ist Hochbauen gesperrt. Ist die Mehrheit für ein Stockwerk da, bleibt der Beschluss stehen und wird gleich nach der Welle gebaut | Sonst liefe die Abstimmung in der Welle ab, obwohl alle zugestimmt haben |
 | 29.12.2026 | Geht der Läutende im Vorlauf, kommt die Welle trotzdem, gebaut für alle, die dann da sind | Läuten lässt sich nicht zurücknehmen |
 | 29.12.2026 | Der Balancing-Lauf läutet nach 17 Sekunden, mit Vorlauf also nach 20 | So bleiben die Zeiten mit dem Spielplan vergleichbar |
-| 29.12.2026 | Der Hochbau dauert 13,4 Sekunden statt 7 (vorläufig, bis Marc die Bauszene gesehen hat) | Platz für die große Bauszene; überspringen gilt nur für den eigenen Bildschirm |
+| 29.12.2026 | Der Hochbau dauert 13,4 Sekunden statt 7 | Platz für die große Bauszene; überspringen gilt nur für den eigenen Bildschirm |
