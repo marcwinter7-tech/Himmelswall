@@ -1,0 +1,68 @@
+# Schnittstellen
+
+Wer was baut und wie die Teile miteinander reden. Regeln (src/logik) kennen kein Bild. Bild, Klang und Menüs lesen nur aus `Sitzung` und bitten nur dort um etwas.
+
+## Koordinaten und Maße
+- 1 Einheit = 1 Meter. y = 0 ist der Laufweg oben auf der Mauer, -z das Schlachtfeld, +z das Dorf, x entlang der Mauer. Feste Orte: `src/daten/orte.gd`.
+- Mauer: 12 m tief (z 0 bis 12). Der Boden liegt bei `-sitzung.hoehe()` (17, 23, 29 m), draußen plus `Gelaende.huegel(x, z)`. Beim Hochbauen sinkt die Welt unter der Krone ab, die Krone bleibt.
+- Menschen sind 1,75 m groß, Moosläufer rund 2 m, Anführer 7 bis 13 m.
+
+## Sitzung (src/netz/sitzung.gd)
+Lesen: `ich, gastgeber, allein, angehalten, team (Team), phase ("pause","welle","durchbruch","bau"), rest, mauer, abstimmung, brocken {id: Brocken}, spieler {nr: {...}}, hoehe()`.
+Bitten: `kaufen(id), neu_verteilen(), glocke(), stimme(ja), aufhelfen(nr), geschossen(...), treffer(...), lage(...), hinweis_gesehen(id)`.
+Kauf-Kennungen: `schmiede, werkstatt, stockwerk, waffe:pistole, turm:schuetzenturm, skill:ID`. Preis und Sperrgrund: `team.preis(id)`, `team.sperre(id)`.
+Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von anderen Spielern, `ereignis(name, werte)`:
+
+| Name | Werte |
+|---|---|
+| pause | – (20 s Einkaufszeit beginnt, Mauer repariert, Feld leer) |
+| glocke | nr (Pause abgekürzt) |
+| welle | kampf_stock, welle (ab 0), Zahl der Brocken |
+| erscheint | Brocken.als_liste() |
+| schaden | brocken_id, menge, wie ("treffer","schwach","front","explosion","turm"), ort, spieler_nr |
+| besiegt | brocken_id, münzen, wie, spieler_nr |
+| brennt / panzer_bricht | brocken_id |
+| explosion | ort, radius |
+| querschlaeger | von, nach |
+| wurf | brocken_id, von, ziel (fliegt Werte.WURF_FLUG Sekunden) |
+| einschlag | ort |
+| getroffen | nr, wievielter Treffer |
+| benommen | nr, sekunden |
+| aufgeholfen | helfer_nr, nr |
+| turmschuss | platz, brocken_id, trifft, flugzeit, salve |
+| gehalten | ohne Kratzer? |
+| durchbruch | x des Lochs |
+| skillpunkte | anzahl |
+| gekauft | nr, id |
+| geht_nicht | nr, grund |
+| neu_verteilt | nr |
+| abstimmung | {} oder {von, rest, ja: [nr]} |
+| hochbau | neues Stockwerk (Werte.BAU_DAUER = 7 s) |
+| abschnitt_fertig | – (Stockwerk 4 bezahlt: Schlussbild) |
+
+## Bausteine und ihre Aufrufe
+| Datei | Aufruf |
+|---|---|
+| `src/oberflaeche/welt/welt.gd` (Node3D) | `einrichten(sitzung, einstellungen)`; sitzung darf null sein (Titelbild). `titel_kamera() -> Transform3D`, `schlussbild(kamera: Camera3D)` bewegt die Kamera rund 12 s und kehrt zurück (await), `stimmung_setzen(0.7..1)`, `turm_zeigen(platz, art)` |
+| `src/oberflaeche/figuren/spieler.gd` (Node3D) | eigener Spieler. `einrichten(sitzung, einstellungen, klang)`; `gesperrt: bool` (Menü offen); `eingabe` Dictionary, das ein Bot überschreibt: `{lauf: Vector2, blick: Vector2 (gier, nick in Radiant), abzug, zielen, springen, rennen: bool}`; `bot: bool`; Signale `treffer_gelandet(schwach)`, `benutzen_moeglich(was: String)`, `stand_oeffnen` |
+| `src/oberflaeche/figuren/mitspieler.gd` (Node3D) | `einrichten(sitzung, nr)`, zeigt andere Spieler |
+| `src/oberflaeche/kampf/kampfbild.gd` (Node3D) | zeigt Brocken, Geschosse, Effekte. `einrichten(sitzung, einstellungen, klang)`, `schuss_zeigen(waffe, ort, tempo, fall, ladung, eigenes)` |
+| `src/oberflaeche/anzeige/anzeige.gd` (CanvasLayer) | `einrichten(sitzung, einstellungen, klang, spieler)` |
+| `src/oberflaeche/menues/titelbild.gd` (Control) | Signale `spielen(platz: int, mit_freunden: bool)`, `beitreten(adresse: String)`, `beenden`; `einrichten(einstellungen, klang, speicher)`; `melden(text)` |
+| `src/oberflaeche/menues/standmenue.gd`, `pausenmenue.gd`, `einstellungsmenue.gd` | `einrichten(...)`, `oeffnen()`, `schliessen()`, Signal `geschlossen`; pausenmenue zusätzlich `zum_titel` |
+| `src/klang/klang.gd` (Node) | `einrichten(einstellungen)`, `spiele(name, ort = null, laut_db = 0.0, hoehe = 1.0)`, `musik(name)` ("titel","pause","welle","anfuehrer","schluss",""), `umgebung(stimmung)` |
+| `src/speichern/spielstand.gd` | `static laden(platz) -> Dictionary`, `speichern(platz, d) -> bool`, `uebersicht() -> Array` (3 Plätze: {leer, stock, spielzeit, datum}), `loeschen(platz)` |
+| `src/speichern/einstellungen.gd` | `werte`, `setzen(name, wert)`, Signal `geaendert(name)` |
+| `src/spiel.gd` | führt alles zusammen |
+
+## Klangnamen
+bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden, pistole_leer, treffer, treffer_schwach, treffer_front, brocken_tot, brocken_schritt, anfuehrer_ruf, anfuehrer_tot, explosion, panzer_bricht, muenze, kauf, geht_nicht, knopf, knopf_drueber, menue_auf, menue_zu, skill, skillpunkte, glocke, welle_start, gehalten, durchbruch, dorfglocke, wurf, einschlag, getroffen, benommen, aufhelfen, turm_schuss, hochbau, stein_setzen, splitter_fall, schritt, sprung, landen, schluss
+
+## Aussehen
+- Comic: runde, schwere Formen, gebrochene Kanten, kräftige Farben, dunkle Umrisse (nur an Brocken, Figuren, Waffen, Stand, Glocke). Eckfarben statt Texturen, Schatten in Ecken werden beim Bau eingerechnet (`bau.py`).
+- Modelle: Blender-Skripte in `werkzeuge/modelle/` mit dem Baukasten `bau.py`, Ausgabe `assets/modelle/NAME.glb`, geholt mit `Modelle.ding("name")`. Bauachsen wie in Godot.
+- Farben: Stein #a39a8d #8f8a86 #6d6872, Holz #9a6a42 #6f4a30, Messing #d9a441, Dachrot #c4553a, Putz #efe0c0, Wiese #7fb648, Moos #6fae3a, Stoff Rot #c8433a und Creme #f3e6cf, Umriss #1a1221.
+- Bedeutung: Schwachstellen glühen immer orange, Gefahr ist rot, Geld ist gold, der Riss am Himmel leuchtet violett bis türkis.
+- Keine Zeichen, die an Runen oder echte Wappen erinnern.
+- Höchstens rund 1.000 Zeichenaufrufe und 700.000 Dreiecke im Bild.
+- Texte: Deutsch, kurz, freundlich, etwas frech, mit richtigen Umlauten.
