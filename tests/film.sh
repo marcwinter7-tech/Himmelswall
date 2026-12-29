@@ -3,11 +3,14 @@
 cd "$(dirname "$0")/.." || exit 1
 ziel=$1 szene=$2; shift 2
 case $szene in
-	hochbau) stand='{"stock":1,"kampf_stock":1,"anfuehrer":[1],"muenzen":5000,"hinweise":["alle"]}' ;;
+	hochbau) stand='{"stock":1,"kampf_stock":1,"anfuehrer":[1],"muenzen":5000}' ;;
 	kauf) stand='{"stock":2,"kampf_stock":2,"anfuehrer":[1],"muenzen":900,"punkte":5}' ;;
 	pistole) stand='{"stock":2,"kampf_stock":2,"anfuehrer":[1],"waffen":["jagdbogen","pistole"]}' ;;
 	*) stand='{"stock":1}' ;;
 esac
+# Ohne Hinweiszettel, die verdecken nur das Bild
+h=$(grep -o '"id": "[a-z_]*"' src/daten/hinweise.gd | cut -d'"' -f4 | sed 's/.*/"&"/' | paste -sd,)
+stand="${stand%\}},\"hinweise\":[$h]}"
 o=$(mktemp -d)
 XDG_DATA_HOME=$o timeout "${T:-400}" xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --windowed --fixed-fps 30 \
 	--write-movie "$o/roh.avi" res://tests/film.tscn -- --regie --name=Mia --film="$szene" --stand="$stand" "$@" > "$o/log" 2>&1

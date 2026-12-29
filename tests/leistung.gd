@@ -1,5 +1,6 @@
 extends "res://tests/film.gd"
 ## Misst, was eine Szene kostet. Aufruf: tests/leistung.sh, Szenen: leer, brocken60, hochbau
+## --foto=DATEI.png speichert das letzte Bild, um zu sehen, was gemessen wurde.
 ## Mit Fenster: Zeichenaufrufe, Dreiecke, Objekte und Shader, die mitten im Spiel erst übersetzt werden (das ruckelt).
 ## Ohne Fenster: Rechenzeit je Bild auf dem Prozessor. Bildrate einer echten Grafikkarte misst das nicht.
 
@@ -68,6 +69,8 @@ func _spielen() -> void:
 	else:
 		await warte(float(arg("sekunden", "8")))
 	messen(szene)
+	if arg("foto", "") != "":
+		get_viewport().get_texture().get_image().save_png(arg("foto", ""))
 	get_tree().quit()
 
 func _sechzig() -> void:

@@ -4,7 +4,6 @@ extends Node
 ## Die Regie (--regie) stellt die Partie auf, hier wird nur inszeniert. Gezeichnet wird erst ab "Klappe", das spart Zeit.
 
 const Bot := preload("res://tests/bot.gd")
-const Hinweise := preload("res://src/daten/hinweise.gd")
 const SCHAERFE := 0.667 ## Welt in 1280 x 720, das genügt für den Film
 const Werte := preload("res://src/daten/werte.gd")
 
@@ -58,7 +57,6 @@ func _spielen() -> void:
 	sitzung = spiel.sitzung
 	partie = sitzung._partie
 	partie.zufall.seed = 11
-	partie.team.d.hinweise = Hinweise.LISTE.map(func(h: Dictionary) -> String: return h.id)
 	await warte(1.5)
 	await call("_" + arg("film", "hochbau"))
 	printerr("SCHLUSS ", _bild)
@@ -93,11 +91,6 @@ func an(b: RefCounted, wo: Vector3, gross: float) -> void:
 
 func treffen(b: RefCounted, schwach: bool) -> void:
 	partie.treffer(1, b.id, "jagdbogen", 1.0, schwach, false, 60.0, b.schwachpunkt() if schwach else b.mitte())
-
-func spielerblick() -> void:
-	folgen = Callable()
-	mauer.spieler.kamera.make_current()
-	mauer.anzeige.visible = true
 
 func spieler_bot(nur_pistole: bool) -> void:
 	var b := Bot.new()
@@ -157,14 +150,6 @@ func _brocken() -> void:
 	b.leben = 0.1
 	treffen(b, true)
 	await warte(1.8)
-	leeren()
-	for i in 1 if w.has("anfuehrer") else 5: # 6 so sieht man sie von der Mauer
-		brocken(art, -34.0 - i * 5.0)
-	mauer.spieler.visible = true
-	mauer.spieler.bot = true
-	mauer.spieler.eingabe.blick = Vector2(0.0, -0.32)
-	spielerblick()
-	await warte(4.0)
 
 func _bogen() -> void:
 	for i in 6:

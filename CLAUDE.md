@@ -6,6 +6,8 @@
 - Starten: `godot --path .` (nach dem Klonen einmal `godot --headless --path . --import`)
 - Alle Tests: `tests/alle.sh` (rund 2 Minuten, spielt auch allein und zu viert durch). Balancing: `tests/balancing.sh 2`
 - Spiel ohne Mensch, für Bilder und Proben: Angaben stehen oben in `tests/regie.gd`
+- Vergleichsfilme mit Ton: `tests/film.sh ZIEL.mp4 hochbau|brocken|bogen|pistole|kauf` (rund 0,65 s Rechenzeit je Bild)
+- Leistung: `tests/leistung.sh NEU.json ALT.json` (60 Brocken und Hochbau, Mengen und Rechenzeit, keine echte Bildrate)
 - Windows-EXE: `werkzeuge/exe_bauen.sh`, Ergebnis in `bau/`. Update freigeben: `version.txt` hochzählen, `werkzeuge/freigeben.sh`, dann `update/` nach main
 
 ## Ordner
