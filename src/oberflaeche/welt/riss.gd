@@ -8,6 +8,7 @@ const WINKEL := 5.0 ## Grad nach rechts
 const HOCH := 28.0 ## Grad über dem Horizont
 const WEIT := 800.0
 const HALB := 236.0 ## halbe Länge
+const RUHE_Y := -0.35 * HALB ## um diesen Punkt wächst er, so bleibt sein Fuß über dem Wald und die Spitze steigt
 
 var _stoff: ShaderMaterial
 var _p := PackedVector3Array()
@@ -16,6 +17,11 @@ var _i := PackedInt32Array()
 var _fallend: Array[Node3D] = []
 var _blitze: Array[MeshInstance3D] = []
 var _schweif: ShaderMaterial
+var _schein: ShaderMaterial
+var _hof: MeshInstance3D
+var _grund: Transform3D ## Lage bei Stockwerk 1
+var _bau := {} ## Plan des laufenden Hochbaus
+var _blitz := 1.0
 
 static func richtung() -> Vector3:
 	var a := deg_to_rad(WINKEL)
@@ -75,6 +81,60 @@ func bauen() -> void:
 			zusatz.append(Color(r.randf(), r.randf(), clampf(float(i) / n + r.randf_range(-0.25, 0.25), 0.0, 1.0), r.randf_range(0.2, 0.6)))
 		Netzbau.menge(Modelle.netz("himmelssplitter%d" % art), orte, self, Netzbau.stoff("splitter"), false, PackedColorArray(), zusatz)
 	_fallende_bauen()
+	# Hof für das Aufleuchten nach dem Hochbau, liegt hinter dem Spalt
+	var q := QuadMesh.new()
+	q.size = Vector2(1150.0, 1150.0)
+	_schein = Netzbau.stoff("schein", {"farbe": Color("#7ff2ff"), "farbe_rand": Color("#8a3dff"), "strahlen": 0.8}, " riss")
+	_schein.render_priority = -1
+	_hof = Netzbau.aufstellen(q, _schein, self, false)
+	_hof.position.z = -30.0
+	_hof.visible = false
+	_grund = transform
+
+## Wie groß der Riss bei einem Stockwerk am Himmel steht (1 = von der ersten Mauer aus). Jedes Stockwerk rückt ihn näher, nie sprunghaft.
+static func naehe(stock: float) -> float:
+	return 1.0 + 1.1 * (1.0 - exp(-maxf(stock - 1.0, 0.0) / 8.0))
+
+## Stellt den Riss auf die Größe eines Stockwerks. Zwischenwerte sind erlaubt (Hochbau).
+func stock_zeigen(stock: float) -> void:
+	_groesse(naehe(stock))
+
+func _groesse(f: float) -> void:
+	transform = Transform3D(_grund.basis.scaled_local(Vector3.ONE * f), _grund.origin + _grund.basis.y * (1.0 - f) * RUHE_Y)
+
+# --- Hochbau: er rückt mit jedem Meter näher und leuchtet am Ende auf ---
+
+func bau_setzen(plan: Dictionary, _alt_hoch: float, _grafik: int, blitze: bool) -> void:
+	_bau = plan
+	_blitz = 1.0 if blitze else 0.5
+
+func bau_stellen(t: float) -> void:
+	var m: Dictionary = _bau.marken
+	# Zwei Drittel des Wegs während des Baus, den Rest mit einem Zug, wenn das Licht durchbricht
+	var weg: float = 0.6 * smoothstep(m.ruck, m.schluss, t)
+	var tau: float = t - m.licht
+	if tau > 0.0:
+		weg += 0.4 * (1.0 - exp(-tau * 3.2) * cos(tau * 4.0)) * smoothstep(0.0, 0.25, tau)
+		weg = lerpf(weg, 1.0, smoothstep(m.ende - 0.8, m.ende, t))
+	stock_zeigen(_bau.stock - 1.0 + weg)
+	var leuchten := 0.0
+	var ring := -1.0
+	if t >= m.schluss: # antwortet auf den Einschlag
+		leuchten += 0.35 * _blitz * exp(-(t - m.schluss) * 5.0)
+	if tau > 0.0: # und pulsiert zweimal, wenn die Aussicht frei wird
+		leuchten += (smoothstep(0.0, 0.22, tau) * exp(-maxf(tau - 0.22, 0.0) * 1.7) + 0.55 * smoothstep(0.75, 0.95, tau) * exp(-maxf(tau - 0.95, 0.0) * 2.0)) * lerpf(0.7, 1.0, _blitz)
+		leuchten *= 1.0 - smoothstep(m.ende - 0.6, m.ende - 0.05, t)
+		ring = 0.12 + 0.88 * (1.0 - exp(-tau * 1.5)) if tau < 2.2 else -1.0
+	_stoff.set_shader_parameter("bau", leuchten)
+	_hof.visible = leuchten > 0.002
+	_schein.set_shader_parameter("staerke", 0.75 * leuchten)
+	_schein.set_shader_parameter("ring", ring)
+	_schein.set_shader_parameter("dreh", t * 0.02)
+
+func bau_ende() -> void:
+	stock_zeigen(_bau.stock)
+	_stoff.set_shader_parameter("bau", 0.0)
+	_hof.visible = false
 
 ## Ein gezacktes Band: innen UV.x -1..1, außen herum der Schein bis 3,6
 func _spalte(mitte: Array[Vector2], breit: Array[Vector2], schein: float, v0: float, v1: float) -> void:
