@@ -10,11 +10,9 @@ signal fertig
 const Plan := preload("res://src/oberflaeche/welt/hochbau_plan.gd")
 const Netzbau := preload("res://src/oberflaeche/welt/netzbau.gd")
 const Mauerwerk := preload("res://src/oberflaeche/welt/mauerwerk.gd")
-const Modelle := preload("res://src/oberflaeche/modelle.gd")
 
 const TIEFE := 1.4 ## so tief stecken die Verblendsteine in der Mauer
 const STEINE_BIS := [70.0, 124.0, 124.0] ## je Grafikstufe: so weit links und rechts fliegen einzelne Steine
-const STAUB_JE_SCHLAG := [3, 7, 10]
 
 var laeuft := false
 var zeit := 0.0
@@ -33,13 +31,7 @@ var _teile := Node3D.new() ## hängt an der Mauer (unten), in Metern über dem M
 var _steine: MultiMeshInstance3D
 var _kerne: MultiMeshInstance3D
 var _vorlagen: MultiMeshInstance3D ## die flachen Wandvorlagen des neuen Stockwerks wachsen als Detail hoch
-var _staub: MultiMeshInstance3D
-var _bett: MeshInstance3D
-var _sohle: MeshInstance3D
-var _vorhang: Array[MeshInstance3D] = []
 var _flug: ShaderMaterial
-var _glut: Array[ShaderMaterial] = []
-var _wolke: ShaderMaterial
 var _wuerfel := BoxMesh.new()
 var _grafik := 1
 var _wackeln := true
@@ -55,26 +47,9 @@ func bauen(unten: Node3D, krone: Node3D, mauerwerk: Node3D) -> void:
 	_mauerwerk = mauerwerk
 	unten.add_child(_teile)
 	_flug = Netzbau.stoff("flugstein")
-	_wolke = Netzbau.stoff("bauwolke")
 	_steine = _menge(_wuerfel, _flug, true)
 	_kerne = _menge(_wuerfel, _flug, true)
 	_vorlagen = _menge(_wuerfel, _flug, true)
-	_staub = _menge(Modelle.netz("ballen_klein"), _wolke, false)
-	# Glühendes Bett auf der alten Mauerkante, glühende Unterseite der Krone, Lichtvorhänge in der Fuge
-	for art in 2:
-		var g := ShaderMaterial.new()
-		g.shader = load("res://assets/shader/glut.gdshader")
-		g.set_shader_parameter("rauschen", Netzbau.RAUSCHEN)
-		g.set_shader_parameter("art", art)
-		_glut.append(g)
-	var flaeche := PlaneMesh.new()
-	flaeche.size = Vector2(248.0, 11.6)
-	_bett = Netzbau.aufstellen(flaeche, _glut[0], _teile, false)
-	_sohle = Netzbau.aufstellen(flaeche, _glut[0], krone, false)
-	_sohle.position = Vector3(0.0, -1.42, 6.0)
-	for z: float in [0.25, 11.75]:
-		_vorhang.append(Netzbau.aufstellen(Netzbau.bahn(248.0, 1.0, Vector3.RIGHT, Vector3.UP, 1, 1), _glut[1], _teile, false))
-		_vorhang[-1].position.z = z
 	_zeigen(false)
 
 func einstellen(grafik: int, wackeln: bool, blitze: bool) -> void:
@@ -99,7 +74,7 @@ func _menge(netz: Mesh, stoff: Material, schatten: bool) -> MultiMeshInstance3D:
 	return r
 
 func _zeigen(an: bool) -> void:
-	for k: Node3D in [_steine, _kerne, _vorlagen, _staub, _bett, _sohle, _vorhang[0], _vorhang[1]]:
+	for k: Node3D in [_steine, _kerne, _vorlagen]:
 		k.visible = an
 
 # --- Aufbau einer Szene ---
@@ -111,8 +86,6 @@ func starten(stock: int, von_hoch: float) -> void:
 	_steine_setzen()
 	_kerne_setzen()
 	_vorlagen_setzen()
-	_staub_setzen()
-	_bett.position = Vector3(0.0, alt_hoch + 0.02, 6.0)
 	schlussstein = _mauerwerk.schlussstein(stock, alt_hoch)
 	_ruhe = Vector3(0.0, alt_hoch + Plan.SCHLUSS_HOEHE[0], 0.0)
 	_marken = plan.marken.keys()
@@ -202,47 +175,6 @@ func _vorlagen_setzen() -> void:
 			farben.append(Color(0.0, 0.0, -1.0 if seite == 0 else 1.0, 0.0))
 	_fuellen(_vorlagen, orte, farben, zusatz)
 
-## Staubstöße an jeder Fuge, in die ein Kernblock fährt, und unten, wo die Steine abheben
-func _staub_setzen() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = plan.saat + 2
-	var orte: Array[Transform3D] = []
-	var farben := PackedColorArray()
-	var zusatz := PackedColorArray()
-	var zahl: int = STAUB_JE_SCHLAG[_grafik]
-	for k: Dictionary in plan.kerne:
-		var x: float = (k.j + 0.5) * Plan.BLOCK_BREITE
-		if absf(x) > 100.0:
-			continue
-		var y: float = alt_hoch + Plan.LAGEN[k.lage][0]
-		for i in zahl:
-			# Stoß aus der Fuge: auf der Seite, von der der Block kam, und gegenüber
-			var s: float = k.seite if i % 3 != 2 else -k.seite
-			var z := 6.0 + s * 6.2
-			orte.append(Transform3D(Basis(), Vector3(x + r.randf_range(-3.2, 3.2), y + r.randf_range(0.0, 0.6), z)))
-			zusatz.append(Color(k.t + r.randf() * 0.05, r.randf_range(0.7, 1.2), r.randf_range(0.3, 0.7) * (1.0 if k.nah else 1.5), r.randf()))
-			farben.append(Color(r.randf_range(-1.5, 1.5), r.randf_range(-0.2, 1.0), s * r.randf_range(1.5, 4.5), r.randf_range(0.5, 2.5)))
-	# Ruck: Staub rieselt aus der aufbrechenden Fuge
-	var ruck: float = plan.marken.ruck
-	for i in zahl * 14:
-		var s := -1.0 if i % 2 == 0 else 1.0
-		orte.append(Transform3D(Basis(), Vector3(r.randf_range(-58.0, 58.0), alt_hoch + 0.1, 6.0 + s * 6.25)))
-		zusatz.append(Color(ruck + r.randf() * 0.5, r.randf_range(1.2, 2.2), r.randf_range(0.25, 0.6), r.randf()))
-		farben.append(Color(r.randf_range(-0.6, 0.6), 0.2, s * r.randf_range(0.6, 2.0), r.randf_range(4.0, 9.0)))
-	# Schlussstein: Staub schießt an der Mauer entlang nach beiden Seiten und am Fuß auf
-	var schluss: float = plan.marken.schluss
-	for i in zahl * 12:
-		var s := -1.0 if i % 2 == 0 else 1.0
-		orte.append(Transform3D(Basis(), Vector3(s * r.randf_range(3.6, 6.0), alt_hoch + r.randf_range(0.5, 4.5), -0.5)))
-		zusatz.append(Color(schluss + r.randf() * 0.06, r.randf_range(0.9, 1.6), r.randf_range(0.5, 1.2), r.randf()))
-		farben.append(Color(s * r.randf_range(6.0, 34.0), r.randf_range(-1.0, 2.5), -r.randf_range(0.5, 5.0), r.randf_range(0.0, 3.0)))
-	for i in zahl * 10:
-		var s := -1.0 if i % 2 == 0 else 1.0
-		orte.append(Transform3D(Basis(), Vector3(r.randf_range(-60.0, 60.0), r.randf_range(0.5, 2.0), 6.0 + s * 7.0)))
-		zusatz.append(Color(schluss + 0.05 + absf(orte[-1].origin.x) / 140.0, r.randf_range(1.4, 2.2), r.randf_range(0.9, 1.8), r.randf()))
-		farben.append(Color(r.randf_range(-2.0, 2.0), r.randf_range(1.0, 4.0), s * r.randf_range(4.0, 12.0), -1.0))
-	_fuellen(_staub, orte, farben, zusatz)
-
 func _fuellen(m: MultiMeshInstance3D, orte: Array[Transform3D], farben: PackedColorArray, zusatz: PackedColorArray) -> void:
 	var mm := m.multimesh
 	mm.instance_count = orte.size()
@@ -303,34 +235,14 @@ func stellen(t: float) -> void:
 	# Die stehende Mauer endet an der alten Kante, bis die Krone aufliegt
 	var details := smoothstep(plan.marken.details, plan.marken.schluss - 0.4, t)
 	_mauerwerk.kante_setzen(Mauerwerk.KANTE if sitzt else boden + alt_hoch + 0.01, Mauerwerk.KANTE if sitzt else boden + alt_hoch + 0.01 + details * Plan.STOCK_HOEHE)
-	for k: Node3D in [_steine, _kerne, _vorlagen, _bett, _sohle, _vorhang[0], _vorhang[1]]:
+	for k: Node3D in [_steine, _kerne, _vorlagen]:
 		k.visible = not sitzt
-	_staub.visible = true
 	_flug.set_shader_parameter("zeit", t)
 	_flug.set_shader_parameter("boden_y", boden)
-	_wolke.set_shader_parameter("zeit", t)
-	# Licht aus der Fuge: flammt beim Ruck auf, atmet, und erlischt mit dem Schlussstein
-	var ruck: float = plan.marken.ruck
-	var licht := 0.0
-	if t >= ruck and not sitzt:
-		licht = 1.0 + (1.6 if _blitze else 0.4) * exp(-(t - ruck) * 3.5) + 0.12 * sin(t * 5.1)
-	for g in _glut:
-		g.set_shader_parameter("staerke", licht)
-	for v in _vorhang:
-		v.position.y = alt_hoch
-		v.scale.y = maxf(hub - 1.4, 0.01)
 	_schlussstein_stellen(t)
 	for teil: Object in teile:
 		if teil.has_method("bau_stellen"):
 			teil.bau_stellen(t)
-	# Druckwelle über Wiese und Gras
-	var tau: float = t - plan.marken.schluss
-	var welle := Vector4(0.0, 0.0, -100.0, 0.0)
-	if tau > 0.0 and tau < 2.6:
-		welle = Vector4(0.0, 0.0, 64.0 * tau, 1.0 - smoothstep(1.6, 2.6, tau))
-	for n: String in ["gras", "boden"]:
-		for m in Netzbau.alle(n):
-			m.set_shader_parameter("druckwelle", welle)
 
 ## Wie hell das ganze Bild zur Zeit t ist (1 = normal): Blitz beim Ruck und beim Schlussstein, danach bricht das Licht durch
 func helligkeit(t: float) -> float:

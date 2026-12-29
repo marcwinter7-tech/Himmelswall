@@ -172,8 +172,11 @@ func _hochbauen(stock: int) -> void:
 func _bau_marke(name: String) -> void:
 	match name:
 		"details":
-			rueckwand.stock_zeigen(_stock, Werte.MAUER_HOEHE[clampi(_stock, 1, 4)], true)
-			dorf.stock_zeigen(_stock, true)
+			# Begleiter, die den Bau selbst begleiten (bau_stellen), zeigen ihr neues Stockwerk selbst
+			if not rueckwand.has_method("bau_stellen"):
+				rueckwand.stock_zeigen(_stock, Werte.MAUER_HOEHE[clampi(_stock, 1, 4)], true)
+			if not dorf.has_method("bau_stellen"):
+				dorf.stock_zeigen(_stock, true)
 		"licht":
 			titel.zeigen(_stock)
 

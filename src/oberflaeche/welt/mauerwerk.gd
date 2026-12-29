@@ -5,6 +5,7 @@ extends Node3D
 const Netzbau := preload("res://src/oberflaeche/welt/netzbau.gd")
 const Modelle := preload("res://src/oberflaeche/modelle.gd")
 const Plan := preload("res://src/oberflaeche/welt/hochbau_plan.gd")
+const Schlussstein := preload("res://src/oberflaeche/welt/schlussstein.gd")
 
 const HOCH := 36.0
 const WEIT := 124.0
@@ -129,12 +130,7 @@ func stock_zeigen(hoehe: float) -> void:
 ## Sein Ruheplatz ist (0, alt_hoch + Plan.SCHLUSS_HOEHE[0], 0). Beim Hochbau fliegt er dorthin (hochbau.gd).
 func schlussstein(stock: int, alt_hoch: float) -> Node3D:
 	if not _schluss.has(stock):
-		var b := Netzbau.new()
-		b.farbe = Color(0.78, 0.74, 0.66)
-		b.kasten(Vector3(-2.8, 0.0, -0.8), Vector3(2.8, 4.5, 0.9), Vector2(-0.6, 0.0))
-		b.farbe = Color(0.88, 0.70, 0.30) # Messing
-		b.kasten(Vector3(-1.3, 1.2, -0.95), Vector3(1.3, 3.6, -0.78), Vector2(0.0, 0.0))
-		var m := b.fertig(Netzbau.stoff("nahstoff"), self)
+		var m: Node3D = Schlussstein.bauen(stock, self)
 		m.position = Vector3(0.0, alt_hoch + Plan.SCHLUSS_HOEHE[0], 0.0)
 		_schluss[stock] = [m, alt_hoch]
 	return _schluss[stock][0]
