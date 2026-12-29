@@ -1,0 +1,13 @@
+{
+	"regeln": [
+		["klang", "assets/klang/"],
+		["bilder", "assets/modelle/"],
+		["bilder", "assets/bilder/"],
+		["bilder", "assets/schriften/"]
+	],
+	"sonst": "kern",
+	"nie_im_paket": ["start.gd", "start.gdc", "start.gd.remap", "start.tscn", "start.tscn.remap", "project.binary", "update.pub", "exe_pakete.json"],
+	"verboten": ["(^|/)tests/", "(^|/)werkzeuge/", "^docs/", "^update/", "\\.md$", "\\.key$", "\\.pem$", "\\.sh$", "\\.py$", "(^|/)geheim/"],
+	"warnen_ab_mb": 80,
+	"abbrechen_ab_mb": 100
+}

@@ -169,7 +169,7 @@ func kaufen(id: String) -> String:
 	if grund != "":
 		return grund
 	var was := id.get_slice(":", 1)
-	d.muenzen -= preis(id)
+	d.muenzen = maxf(0.0, d.muenzen - preis(id)) # sperre() übersieht einen winzigen Rechenrest
 	d.statistik.kaeufe += 1
 	match id.get_slice(":", 0):
 		"skill": d.skills[was] = stufe(was) + 1
