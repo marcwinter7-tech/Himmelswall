@@ -36,8 +36,7 @@ func test_plan() -> void:
 	for m: Array in [["ruck", 4.0], ["aufbau", 8.0], ["details", 18.0], ["stille", 22.5], ["schluss", 24.0], ["licht", 26.0], ["ende", 32.0]]:
 		nahe(a.marken[m[0]], m[1] * s, "Marke %s liegt fest (Musik und Klang sind darauf gebaut)" % m[0])
 	nahe(a.dauer, a.marken.ende, "der Film endet mit der letzten Marke")
-	# Bis Paket F (BAU_DAUER = 13.4) mit diesem Zweig zusammengeführt ist, steht dort noch der alte Wert 7.0
-	ist(Werte.BAU_DAUER >= a.dauer or is_equal_approx(Werte.BAU_DAUER, 7.0), "der Film (%.2f s) passt in die Phase bau (%.2f s)" % [a.dauer, Werte.BAU_DAUER])
+	ist(Werte.BAU_DAUER >= a.dauer, "der Film (%.2f s) passt in die Phase bau (%.2f s)" % [a.dauer, Werte.BAU_DAUER])
 	var vorher := -1.0
 	var sortiert := true
 	for sch: Dictionary in a.schlaege:

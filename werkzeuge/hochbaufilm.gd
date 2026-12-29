@@ -10,6 +10,7 @@ extends SceneTree
 ## Danach: ffmpeg -i /tmp/bau.avi -c:v libx264 -pix_fmt yuv420p -crf 20 bau.mp4
 
 const Welt := preload("res://src/oberflaeche/welt/welt.gd")
+const Ausgang := preload("res://src/ausgang.gd")
 const Plan := preload("res://src/oberflaeche/welt/hochbau_plan.gd")
 var arg := {}
 
@@ -91,7 +92,7 @@ func _initialize() -> void:
 				print("BILDZEIT Ausreißer bei %.2f s: %.1f ms" % d)
 	RenderingServer.render_loop_enabled = false
 	print("FILM fertig nach %.2f s" % zeit)
-	quit()
+	Ausgang.gehen(self) # nie quit(): ohne Grafikkarte bleibt Godot beim Beenden sonst öfter hängen
 
 var _ende := 0.0
 var _letzt := 0
