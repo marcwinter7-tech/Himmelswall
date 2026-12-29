@@ -53,7 +53,7 @@ func test_durchbruch_kette_und_rueckweg() -> void:
 	var p := partie(1, {"stock": 2, "kampf_stock": 2, "anfuehrer": [1], "muenzen": 77.0})
 	var weg := []
 	for i in 4:
-		ist(bis(p, "welle"), "Welle beginnt")
+		ist(naechste_welle(p), "Welle beginnt")
 		ist(bis(p, "durchbruch", 200.0), "ohne Gegenwehr kommt ein Durchbruch")
 		gleich(p.mauer, 0.0, "Mauer leer")
 		ist(bis(p, "pause", 20.0), "danach Pause")
@@ -64,7 +64,7 @@ func test_durchbruch_kette_und_rueckweg() -> void:
 	gleich([p.team.d.stock, p.team.d.muenzen], [2, 77.0], "nichts Gekauftes geht verloren")
 	weg.clear()
 	for i in 6:
-		ist(bis(p, "welle"), "Welle beginnt")
+		ist(naechste_welle(p), "Welle beginnt")
 		while p.phase == "welle":
 			p.schritt(0.05)
 			for b in p.brocken.duplicate():
@@ -100,19 +100,92 @@ func test_stimmung() -> void:
 		p.team.welle_gehalten()
 	nahe(p.team.d.stimmung, 1.0, "erholt sich bis 100 %")
 
+func _alle_besiegen(p: Partie) -> void:
+	while p.phase == "welle":
+		p.schritt(0.05)
+		for b in p.brocken.duplicate():
+			p._verletzen(b, 1e9, 1, "treffer")
+
 func test_abstand_und_glocke() -> void:
-	nahe(Partie.new().rest, Werte.PAUSE_ERSTE, "ein neues Spiel beginnt bald")
+	var p := partie(3)
+	p.glocke(9)
+	gleich(p.phase, "pause", "Unbekannte läuten nicht")
+	p.glocke(2)
+	gleich([p.phase, p.laeuter], ["vorlauf", 2], "jeder darf läuten")
+	nahe(p.rest, 3.0, "3 Sekunden Vorlauf")
+	laufen(p, 1.5)
+	p.glocke(1)
+	p.glocke(2)
+	gleich([p.laeuter, ereignisse("glocke")], [2, [[2]]], "weiteres Läuten zählt nicht")
+	nahe(p.rest, 1.5, "und verlängert nichts")
+	laufen(p, 1.4)
+	gleich(p.phase, "vorlauf", "kurz davor")
+	laufen(p, 0.2)
+	gleich(p.phase, "welle", "nach 3 Sekunden geht es los")
+	p.glocke(1)
+	gleich([p.phase, ereignisse("glocke").size()], ["welle", 1], "Glocke in der Welle tut nichts")
+
+func test_takt_der_brocken() -> void:
 	var p := partie()
-	nahe(p.rest, Werte.PAUSE, "ein geladenes lässt Zeit zum Einkaufen")
-	p.glocke(1)
-	nahe(p.rest, 1.0, "Glocke kürzt ab")
-	p.glocke(1)
-	gleich(ereignisse("glocke").size(), 1, "zweites Läuten zählt nicht")
-	bis(p, "welle")
+	naechste_welle(p)
 	laufen(p, 15.2)
 	gleich(ereignisse("erscheint").size(), 6, "alle 3 Sekunden einer")
+
+## Marcs Regel: Ohne Läuten kommt nie eine Welle, egal was vorher war
+func test_ruhe_ohne_zeitlimit() -> void:
+	var ruhig := func(p: Partie, wann: String) -> void:
+		gleich([p.phase, p.laeuter, p.brocken.size()], ["pause", 0, 0], "Ruhe " + wann)
+		var vorher := ereignisse("welle").size()
+		laufen(p, 1800.0, 0.5)
+		gleich([p.phase, ereignisse("welle").size()], ["pause", vorher], "auch nach einer halben Stunde Ruhe " + wann)
+	var neu := Partie.new()
+	neu.beitreten(1, "Mia")
+	ruhig.call(neu, "in einem neuen Spiel")
+	var p := partie()
+	ruhig.call(p, "nach dem Laden")
+	naechste_welle(p)
+	_alle_besiegen(p)
+	ruhig.call(p, "nach einer gehaltenen Welle")
+	naechste_welle(p)
+	p.mauer = 0.0
+	ist(bis(p, "durchbruch", 1.0) and bis(p, "pause", 20.0), "Durchbruch geht vorbei")
+	ruhig.call(p, "nach dem Durchbruch")
+	p.team.d.welle = 2
+	ist(p.team.ist_anfuehrerwelle(), "als Nächstes der Anführer")
+	ruhig.call(p, "vor dem Anführer")
+	naechste_welle(p)
+	_alle_besiegen(p)
+	p.team.d.muenzen = 500.0
+	p.kaufen(1, "stockwerk")
+	gleich(p.phase, "bau", "gebaut")
 	p.glocke(1)
-	gleich(p.phase, "welle", "Glocke in der Welle tut nichts")
+	gleich(p.phase, "bau", "während des Baus läutet nichts")
+	nahe(p.rest, Werte.BAU_DAUER, "Bau dauert so lange wie der Film")
+	ist(bis(p, "pause", Werte.BAU_DAUER + 0.2), "Bau fertig")
+	ruhig.call(p, "nach dem Hochbau")
+	p.team.d.stock = 3; p.team.d.kampf_stock = 3; p.team.d.anfuehrer = [1, 2, 3]
+	p.kaufen(1, "stockwerk")
+	ist(p.team.d.abschnitt_fertig, "Abschnitt fertig")
+	ruhig.call(p, "nach dem Schlussbild")
+
+func test_vorlauf_kommen_und_gehen() -> void:
+	var p := partie(2)
+	p.glocke(2)
+	laufen(p, 1.0)
+	p.verlassen(2)
+	gleich([p.phase, p.laeuter], ["vorlauf", 0], "wer läutete, ist weg, der Vorlauf läuft weiter")
+	nahe(p.rest, 2.0, "ohne Sprung")
+	p.beitreten(2, "Neu")
+	gleich(p.laeuter, 0, "wer die Nummer erbt, hat nicht geläutet")
+	p.beitreten(3, "Noch einer")
+	ist(bis(p, "welle", 2.2), "die Welle kommt")
+	gleich(p.staerke, 3, "gebaut für alle, die jetzt da sind")
+	p = partie(2)
+	p.verlassen(2)
+	laufen(p, 60.0)
+	p.beitreten(2, "Neu")
+	laufen(p, 60.0)
+	gleich(p.phase, "pause", "Kommen und Gehen in der Ruhe startet nichts")
 
 func test_spieler_geht_mitten_in_der_welle() -> void:
 	var p := partie(3)

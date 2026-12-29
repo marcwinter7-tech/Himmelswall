@@ -10,8 +10,9 @@ var _klang: Node
 var _stand: Stand
 var _glocke: Glocke
 var _tuerme := {} ## Platz: Turm
+var _zahl := 0 ## welche Zahl des Vorlaufs zuletzt zu hören war
 
-func einrichten(sitzung: Node, _einstellungen: RefCounted, klang: Node) -> void:
+func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	_sitzung = sitzung
 	_klang = klang
 	_stand = Stand.new()
@@ -19,10 +20,22 @@ func einrichten(sitzung: Node, _einstellungen: RefCounted, klang: Node) -> void:
 	_stand.bauen(sitzung)
 	_glocke = Glocke.new()
 	add_child(_glocke)
-	_glocke.bauen()
+	_glocke.bauen(sitzung, einstellungen)
+	_glocke.summt.connect(func() -> void: _toenen("glocke_ruhe"))
 	_tuerme_abgleichen(true)
 	sitzung.team_geaendert.connect(_geaendert)
 	sitzung.ereignis.connect(_ereignis)
+
+func _process(_delta: float) -> void:
+	var zahl := ceili(_sitzung.rest) if _sitzung and _sitzung.phase == "vorlauf" else 0
+	if zahl != _zahl:
+		_zahl = zahl
+		if zahl > 0:
+			_toenen("vorlauf", 1.12 if zahl == 1 else 1.0)
+
+func _toenen(name: String, hoehe := 1.0) -> void:
+	if _klang and _klang.TABELLE.has(name):
+		_klang.spiele(name, _glocke.global_position + Vector3(0.0, 1.5, 0.0), 0.0, hoehe)
 
 func _geaendert() -> void:
 	_stand.pruefen()
@@ -47,8 +60,7 @@ func _ereignis(name: String, werte: Array) -> void:
 	match name:
 		"glocke":
 			_glocke.laeuten()
-			if _klang:
-				_klang.spiele("glocke", _glocke.global_position + Vector3(0.0, 1.5, 0.0))
+			_toenen("glocke")
 		"turmschuss":
 			if _tuerme.has(int(werte[0])):
 				_tuerme[int(werte[0])].geschossen(int(werte[1]))
