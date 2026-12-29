@@ -3,11 +3,10 @@ extends RefCounted
 ## Startwerte aus docs/SPIELPLAN.md, Kapitel 9. Nach Änderungen: tests/balancing.gd laufen lassen.
 
 # --- Ablauf ---
-const PAUSE := 20.0 ## Sekunden zum Einkaufen zwischen zwei Wellen
-const PAUSE_ERSTE := 9.0 ## vor der allerersten Welle eines neuen Spiels
+const VORLAUF := 3.0 ## Sekunden vom Läuten der Glocke bis zur Welle. Davor ist Ruhe ohne Zeitlimit.
 const ABSTAND := 3.0 ## Sekunden zwischen zwei Brocken
 const DURCHBRUCH_DAUER := 9.0
-const BAU_DAUER := 7.0
+const BAU_DAUER := 12.0 ## so lange dauert der Film vom Hochbau, auch wenn ihn jemand für sich überspringt
 const LETZTES_STOCKWERK := 3 ## so weit reicht dieser Abschnitt, der Kauf danach löst das Schlussbild aus
 
 # --- Feld (Meter). x läuft an der Mauer entlang, z von der Mauer (0) hinaus ins Feld (negativ) ---

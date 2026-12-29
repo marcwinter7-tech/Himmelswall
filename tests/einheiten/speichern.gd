@@ -38,7 +38,8 @@ func test_rundreise() -> void:
 	var p := Partie.new(d)
 	p.beitreten(1, "Mia")
 	laufen(p, 40.0)
-	ist(p.phase == "welle", "damit lässt sich weiterspielen")
+	gleich([p.phase, p.team.d.kampf_stock, p.team.d.welle], ["pause", 2, 3], "nach dem Laden ist Ruhe, die Welle ist dieselbe")
+	ist(naechste_welle(p), "damit lässt sich weiterspielen")
 	ist(not Spielstand.speichern(3, _voll()) and not Spielstand.speichern(-1, _voll()), "nur drei Plätze")
 
 func test_uebersicht_und_loeschen() -> void:
@@ -109,6 +110,23 @@ func test_alte_version() -> void:
 	gleich(Spielstand.umwandeln({"a": 1}, 1, 3, kette), {"a": 10, "b": 11}, "alle Schritte der Reihe nach")
 	gleich(Spielstand.umwandeln({"a": 1}, 2, 3, kette), {"a": 1, "b": 2}, "nur die nötigen")
 	gleich(Spielstand.umwandeln({"a": 1}, 3, 3, kette), {"a": 1}, "nichts zu tun")
+
+## Ein Stand, wie ihn Version 0.1 mitten in ihrer 20-Sekunden-Pause geschrieben hat. Damals gab es den Hinweis "glocke".
+func test_stand_aus_version_01() -> void:
+	if not _frisch():
+		return
+	_schreiben(0, """{"version": 1, "gespeichert": 1798570000, "team": {"stock": 2, "kampf_stock": 2, "welle": 1, "folge": 0, "muenzen": 61.5, "schmiede": 5, "werkstatt": 0,
+		"waffen": ["jagdbogen", "pistole"], "tuerme": [], "punkte": 3, "skills": {"zwei_finger": 1}, "neu_verteilt": 0, "anfuehrer": [1], "stimmung": 1.0, "abschnitt_fertig": false,
+		"hinweise": ["spannen", "schwachstelle", "stand", "glocke"], "spielzeit": 311.4,
+		"statistik": {"besiegt": 23, "verdient": 301.5, "wellen": 4, "durchbrueche": 0, "schuesse": 80, "treffer": 61, "schwach": 12, "kaeufe": 9}}}""")
+	var d := Spielstand.laden(0)
+	gleich([Spielstand.hinweis, d.stock, d.welle, d.muenzen, d.schmiede, d.statistik.wellen], ["", 2, 1, 61.5, 5, 4], "lädt ohne Verlust")
+	ist(not "laeuten" in d.hinweise, "der neue Hinweis zur Glocke kommt noch einmal")
+	var p := Partie.new(d)
+	p.beitreten(1, "Mia")
+	laufen(p, 60.0)
+	gleich([p.phase, p.team.d.welle], ["pause", 1], "die alte Pause läuft nicht weiter")
+	ist(naechste_welle(p), "erst die Glocke ruft die Welle")
 
 func test_unsinn_wird_begrenzt() -> void:
 	var d := Spielstand.bereinigen({"stock": 900.0, "kampf_stock": 5, "welle": -4, "muenzen": INF, "schmiede": -3, "stimmung": 9.0, "waffen": ["quatsch", "pistole", 7, "pistole"],

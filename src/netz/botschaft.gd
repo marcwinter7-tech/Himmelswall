@@ -5,7 +5,7 @@ extends RefCounted
 # HALLO, WILLKOMMEN und ABGELEHNT nie umbauen: Damit verstehen sich auch verschiedene Versionen gut genug,
 # um zu erklären, warum es nicht geht.
 const HALLO := 1 ## [Art, {nr, version, name, farbe}]
-const WILLKOMMEN := 2 ## [Art, {nr, team, phase, rest, mauer, abstimmung, spieler, brocken}]
+const WILLKOMMEN := 2 ## [Art, {nr, team, phase, rest, laeuter, mauer, abstimmung, spieler, brocken}]
 const ABGELEHNT := 3 ## [Art, Grund als Satz]
 const ENDE := 4 ## Gastgeber hört auf oder Mitspieler geht
 const BUENDEL := 5 ## [Art, Team oder null, phase, rest, mauer, Zähler, [[name, werte] ...]]

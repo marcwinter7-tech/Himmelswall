@@ -19,6 +19,9 @@ Eine Zeile pro Entscheidung, damit niemand sie versehentlich rückgängig macht.
 | 29.12.2026 | 48 Stockwerke und 8 Umgebungen | Marc findet die Anzahl gut |
 | 29.12.2026 | Deutlich mehr Waffen, große Schläge und Turmarten, dazu ein wirklich großer Skilltree | Marc will ein riesiges Spiel mit sehr viel zum Freischalten |
 | 29.12.2026 | Gegner sind lebendig gewordene Landschaft („Brocken“) | Marcs Wahl; eigenständig, jede Umgebung bringt neue Gegner |
+| 29.12.2026 | Wellen starten nur, wenn jemand die Glocke läutet. Davor ist Ruhe ohne Zeitlimit, auch vor der ersten Welle, vor dem Anführer, nach Hochbau, Durchbruch und Laden | Marcs Vorgabe; ersetzt die 20-Sekunden-Pause |
+| 29.12.2026 | Eine begonnene Welle wird durchgezogen, kein Abbrechen und kein Pausieren zum Einkaufen | Marcs Vorgabe |
+| 29.12.2026 | Jeder darf läuten, danach 3 Sekunden Vorlauf, weiteres Läuten ändert nichts | Marcs Vorgabe |
 
 ## Vorschläge aus dem Spielplan, von Marc am 29.12.2026 mit „A) Passt, weiter“ freigegeben
 
@@ -51,3 +54,7 @@ Eine Zeile pro Entscheidung, damit niemand sie versehentlich rückgängig macht.
 | 29.12.2026 | Treffer bestimmt der Rechner des Schützen, alles andere der Gastgeber | Zielen fühlt sich auch mit Verzögerung richtig an |
 | 29.12.2026 | Eigene geprüfte Netzpakete statt der eingebauten Fernaufrufe | Fremde Pakete können nichts auslösen, was nicht vorgesehen ist |
 | 29.12.2026 | Sichtfeld 66 Grad als Vorgabe | Bei 78 waren die Brocken zu klein |
+| 29.12.2026 | Im Vorlauf ist Hochbauen gesperrt. Ist die Mehrheit für ein Stockwerk da, bleibt der Beschluss stehen und wird gleich nach der Welle gebaut | Sonst liefe die Abstimmung in der Welle ab, obwohl alle zugestimmt haben |
+| 29.12.2026 | Geht der Läutende im Vorlauf, kommt die Welle trotzdem, gebaut für alle, die dann da sind | Läuten lässt sich nicht zurücknehmen |
+| 29.12.2026 | Der Balancing-Lauf läutet nach 17 Sekunden, mit Vorlauf also nach 20 | So bleiben die Zeiten mit dem Spielplan vergleichbar |
+| 29.12.2026 | Der Hochbau dauert 12 Sekunden statt 7 | Platz für die große Bauszene; überspringen gilt nur für den eigenen Bildschirm |

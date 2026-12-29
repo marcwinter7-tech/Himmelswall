@@ -32,8 +32,9 @@ var gastgeber := true
 var allein := true ## niemand sonst auf der Mauer, dann hält angehalten das Spiel an
 var angehalten := false
 var team := Team.new()
-var phase := "pause"
-var rest := 0.0
+var phase := "pause" ## pause (Ruhe ohne Zeitlimit), vorlauf (geläutet, gleich kommt die Welle), welle, durchbruch, bau
+var rest := 0.0 ## Sekunden bis zum Ende von vorlauf, durchbruch oder bau, sonst 0
+var laeuter := 0 ## wer für die nächste Welle geläutet hat, 0: niemand oder schon gegangen
 var mauer := 100.0
 var abstimmung := {}
 var brocken := {} ## Nummer: Brocken
@@ -140,7 +141,7 @@ func _gast_schritt(delta: float) -> void:
 	if not g.am_tisch:
 		return
 	rest = maxf(0.0, rest - delta)
-	if not abstimmung.is_empty():
+	if not abstimmung.is_empty() and abstimmung.ja.size() < spieler.size() / 2 + 1: # wie in partie.gd
 		abstimmung.rest = maxf(0.0, abstimmung.rest - delta)
 	for s: Dictionary in spieler.values():
 		s.benommen = maxf(0.0, s.benommen - delta)
@@ -155,6 +156,7 @@ func _spieler_neu(nr: int, name: String, farbe: int) -> void:
 func _abgleichen() -> void:
 	phase = _partie.phase
 	rest = _partie.rest
+	laeuter = _partie.laeuter
 	mauer = _partie.mauer
 	abstimmung = _partie.abstimmung
 	brocken.clear()
@@ -185,6 +187,8 @@ func spieler_dazu(nr: int, eintrag: Dictionary) -> void:
 	spieler_kommt.emit(nr)
 
 func spieler_weg(nr: int) -> void:
+	if nr == laeuter:
+		laeuter = 0
 	if spieler.has(nr):
 		_nachlauf.vergessen(nr)
 		spieler_geht.emit(nr)
@@ -218,7 +222,7 @@ func gast_geht(nr: int) -> void:
 
 func ganzer_stand(nr: int) -> Dictionary:
 	_abgleichen()
-	return {"nr": nr, "team": team.d, "phase": phase, "rest": rest, "mauer": mauer, "abstimmung": abstimmung, "spieler": spieler,
+	return {"nr": nr, "team": team.d, "phase": phase, "rest": rest, "laeuter": laeuter, "mauer": mauer, "abstimmung": abstimmung, "spieler": spieler,
 		"brocken": brocken.values().map(func(b: Brocken) -> Array: return b.als_liste())}
 
 func bitte_erfuellen(nr: int, name: String, w: Array) -> void:
@@ -247,6 +251,7 @@ func stand_uebernehmen(d: Dictionary) -> void:
 	_team_uebernehmen(d.team)
 	phase = d.phase
 	rest = d.rest
+	laeuter = d.get("laeuter", 0)
 	mauer = d.mauer
 	abstimmung = d.abstimmung
 	spieler = d.spieler
@@ -290,7 +295,10 @@ func _nachvollziehen(name: String, w: Array) -> void:
 			return
 		"erscheint": _brocken_neu(w[0])
 		"besiegt": brocken.erase(w[0])
-		"pause", "hochbau": brocken.clear()
+		"glocke": laeuter = w[0]
+		"pause", "hochbau":
+			brocken.clear()
+			laeuter = 0
 		"abstimmung": abstimmung = w[0]
 		"benommen", "aufgeholfen":
 			var nr: int = w[0] if name == "benommen" else w[1]

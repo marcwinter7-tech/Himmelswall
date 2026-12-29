@@ -1,6 +1,6 @@
 extends Node
 ## Ein automatischer Spieler für Tests. Bedient die Spielfigur wie ein Mensch: zielt mit Vorhalt und kleinen Fehlern,
-## weicht Würfen aus, geht einkaufen. Nur mit --bot aktiv.
+## weicht Würfen aus, geht einkaufen und läutet danach die Glocke. Nur mit --bot aktiv.
 
 const Geschosse := preload("res://src/logik/geschosse.gd")
 const Waffe := preload("res://src/logik/waffe.gd")
@@ -11,6 +11,7 @@ const SKILLS := ["schnelle_finger", "zwei_finger", "adleraugen", "groessere_trom
 
 var guete := 0.6 ## 0 schlecht bis 1 sehr gut
 var kauft := true
+var laeutet := true
 var nur_pistole := false
 var _sitzung: Node
 var _spieler: Node
@@ -21,6 +22,7 @@ var _denken := 2.0
 var _reagieren := 0.0
 var _weg_x := 0.0
 var _warnung := 0.0
+var _ruhe := 0.0 ## so lange ist schon Ruhe
 
 func einrichten(sitzung: Node, spieler: Node) -> void:
 	_sitzung = sitzung
@@ -38,10 +40,11 @@ func _process(delta: float) -> void:
 	var e: Dictionary = _spieler.eingabe
 	_warnung -= delta
 	_denken -= delta
+	_ruhe = _ruhe + delta if _sitzung.phase == "pause" else 0.0
 	if _denken <= 0.0:
 		_denken = randf_range(1.2, 2.5)
-		if kauft:
-			_einkaufen()
+		if not (kauft and _einkaufen()) and laeutet and _ruhe > 4.0 and _sitzung.abstimmung.is_empty():
+			_sitzung.glocke()
 		if not _sitzung.abstimmung.is_empty() and not _sitzung.ich in _sitzung.abstimmung.ja:
 			_sitzung.stimme(true)
 	var ort: Vector3 = _spieler.kamera.global_position
@@ -92,14 +95,15 @@ func _neuer_fehler() -> void:
 func _dringend(b: RefCounted) -> float:
 	return b.z + (100.0 if b.art == "werfer" else 0.0)
 
-func _einkaufen() -> void:
+## Kauft höchstens eine Sache. false, wenn es nichts zu kaufen gibt.
+func _einkaufen() -> bool:
 	var t: RefCounted = _sitzung.team
 	for id: String in SKILLS:
 		if Skilltree.skill(id).aktiv and t.sperre("skill:" + id) == "":
 			_sitzung.kaufen("skill:" + id)
-			return
+			return true
 	if _sitzung.phase != "pause":
-		return
+		return false
 	var liste: Array = ["schmiede", "werkstatt"]
 	if t.d.stock >= 2 and not "pistole" in t.d.waffen:
 		liste = ["waffe:pistole"]
@@ -112,4 +116,5 @@ func _einkaufen() -> void:
 	for id: String in liste:
 		if t.sperre(id) == "" and not (id == "stockwerk" and not _sitzung.abstimmung.is_empty()):
 			_sitzung.kaufen(id)
-			return
+			return true
+	return false
