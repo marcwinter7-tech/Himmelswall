@@ -32,16 +32,15 @@ class Vorrat:
 	var stoffe: Array[ShaderMaterial] = []
 	var ende := PackedFloat32Array() ## wann jeder Platz wieder frei ist
 	var sichtbar := 0
-	var such := 0
+	var uhr := 0.0 ## geht auf 0 zurück, sobald nichts mehr fliegt: Auf älteren Grafikkarten ist sie sonst bald ungenau
 	var liegt := false
 	var schatten: MultiMeshInstance3D
 
 var menge := 1.0 ## nach Grafikstufe
 var hoehe := 17.0
 var blitze := true ## Einstellung "Helle Blitze"
-var uhr := 0.0
 var _sorten := {}
-var _landungen: Array = [] ## [Zeit, Ort, Größe]
+var _landungen: Array = [] ## [Sekunden bis dahin, Ort, Größe]
 
 func _init() -> void:
 	for s: String in SORTEN:
@@ -102,6 +101,8 @@ func zahl(n: float) -> int:
 
 ## Ein Stück losschicken. form: Größe je Richtung in Metern, dreh: Umdrehungen als Bogenmaß je Sekunde
 func neu(sorte: String, ort: Vector3, tempo: Vector3, form: Vector3, dauer: float, farbe: Color, glut := 0.0, fall := 16.0, dreh := 8.0, warten := 0.0) -> void:
+	if not blitze:
+		glut *= 0.35
 	var v: Vorrat = _sorten[sorte]
 	var landung := 0.0
 	if v.liegt:
@@ -109,26 +110,32 @@ func neu(sorte: String, ort: Vector3, tempo: Vector3, form: Vector3, dauer: floa
 		if landung > 0.0:
 			dauer = maxf(dauer, landung + 0.5)
 			if sorte == "brocken" and form.length() > 0.9:
-				_landungen.append([uhr + warten + landung, ort + tempo * landung - Vector3(0, 0.5 * fall * landung * landung, 0), form.length() * 0.6])
+				var p := ort + tempo * landung - Vector3(0, 0.5 * fall * landung * landung, 0)
+				if not _auf_krone(ort):
+					p.z = minf(p.z, -0.5) # prallt am Mauerfuß ab wie im Shader
+				_landungen.append([warten + landung, p, form.length() * 0.6])
 	var achse := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized() if dreh > 0.0 else Vector3.ZERO
 	_setzen(v, Transform3D(Basis(tempo, form, achse * dreh * randf_range(0.4, 1.2)), ort), Color(farbe.r, farbe.g, farbe.b, 1.0 - glut),
-		Color(uhr + warten, dauer, landung, fall), warten + dauer)
+		Color(v.uhr + warten, dauer, landung, fall), warten + dauer)
 
 ## Zeichen im Moment des Aufpralls. art 0 Stern, 1 Ring
 func zeichen(art: int, ort: Vector3, groesse: float, dauer: float, farbe: Color, warten := 0.0) -> void:
-	_setzen(_sorten.stern, Transform3D(Basis.IDENTITY, ort), Color(farbe.r, farbe.g, farbe.b, 1.0 if blitze else 0.15),
-		Color(uhr + warten, dauer, art, groesse if blitze else groesse * 0.8), warten + dauer)
+	var v: Vorrat = _sorten.stern
+	_setzen(v, Transform3D(Basis.IDENTITY, ort), Color(farbe.r, farbe.g, farbe.b, 1.0 if blitze else 0.15),
+		Color(v.uhr + warten, dauer, art, groesse if blitze else groesse * 0.8), warten + dauer)
 
 func _setzen(v: Vorrat, t: Transform3D, farbe: Color, eigen: Color, dauer: float) -> void:
 	# Den vordersten freien Platz nehmen, damit die Grafikkarte nur so viele zeichnet wie nötig
 	var n := v.ende.size()
 	var i := 0
-	while i < n and v.ende[i] > uhr:
+	while i < n and v.ende[i] > v.uhr:
 		i += 1
-	if i == n: # alles belegt: reihum ersetzen
-		i = v.such
-		v.such = (v.such + 1) % n
-	v.ende[i] = uhr + dauer
+	if i == n: # alles belegt: das ersetzen, was ohnehin als Nächstes vergeht
+		i = 0
+		for k in n:
+			if v.ende[k] < v.ende[i]:
+				i = k
+	v.ende[i] = v.uhr + dauer
 	v.mm.set_instance_transform(i, t)
 	v.mm.set_instance_color(i, farbe)
 	v.mm.set_instance_custom_data(i, eigen)
@@ -140,13 +147,25 @@ func _setzen(v: Vorrat, t: Transform3D, farbe: Color, eigen: Color, dauer: float
 func _landung(ort: Vector3, tempo: Vector3, fall: float) -> float:
 	if fall <= 0.0:
 		return 0.0
+	if _auf_krone(ort):
+		var auf := _faellt(ort.y - 0.03, tempo.y, fall)
+		var z := ort.z + tempo.z * auf
+		if z > 12.0:
+			return 0.0 # über die Dorfseite hinaus: fällt außer Sicht
+		if z > 0.0:
+			return clampf(auf, 0.02, 6.0)
 	var t := 1.0
 	for i in 3:
 		var p := ort + tempo * t
-		var b := 0.03 if ort.z > 0.0 and p.z > 0.0 else Gelaende.boden(p.x, minf(p.z, 0.0), hoehe)
-		var h := maxf(ort.y - b, 0.0)
-		t = (tempo.y + sqrt(maxf(tempo.y * tempo.y + 2.0 * fall * h, 0.0))) / fall
+		var b := Gelaende.boden(p.x, minf(p.z, 0.0), hoehe)
+		t = _faellt(ort.y - b, tempo.y, fall)
 	return clampf(t, 0.02, 6.0)
+
+func _faellt(tief: float, hoch: float, fall: float) -> float:
+	return (hoch + sqrt(maxf(hoch * hoch + 2.0 * fall * maxf(tief, 0.0), 0.0))) / fall
+
+func _auf_krone(ort: Vector3) -> bool:
+	return ort.z > 0.0 and ort.y > -3.0
 
 ## Viele auf einmal, in alle Richtungen. Für Kleinigkeiten wie Schritte und Erde.
 func wolke(sorte: String, wie_viele: float, ort: Vector3, streuung: float, wucht: float, groesse: float, dauer: float, farben: Array, glut := 0.0) -> void:
@@ -162,30 +181,26 @@ func staub(ort: Vector3, tempo: Vector3, groesse: float, dauer: float, farbe: Co
 	neu("staub", ort, tempo, Vector3(groesse, glut, 1.0), dauer, farbe, 0.0, -0.5, 0.0, warten)
 
 func schritt(delta: float) -> void:
-	uhr += minf(delta, 0.05)
-	var ruhig := true
+	delta = minf(delta, 0.05)
 	for v: Vorrat in _sorten.values():
+		v.uhr += delta
 		var alt := v.sichtbar
-		while v.sichtbar > 0 and v.ende[v.sichtbar - 1] <= uhr:
+		while v.sichtbar > 0 and v.ende[v.sichtbar - 1] <= v.uhr:
 			v.sichtbar -= 1
 		if v.sichtbar != alt:
 			v.mm.visible_instance_count = v.sichtbar
-		if v.sichtbar > 0:
-			ruhig = false
+		if v.sichtbar == 0:
+			v.uhr = 0.0
+			v.ende.fill(0.0)
+		for m in v.stoffe:
+			m.set_shader_parameter("uhr", v.uhr)
+			m.set_shader_parameter("hoehe", hoehe)
 	for i in range(_landungen.size() - 1, -1, -1):
-		if _landungen[i][0] <= uhr:
+		_landungen[i][0] -= delta
+		if _landungen[i][0] <= 0.0:
 			var l: Array = _landungen[i]
 			_landungen.remove_at(i)
 			gelandet.emit(l[1], l[2])
-	if ruhig and _landungen.is_empty() and uhr > 60.0:
-		uhr = 0.0 # nichts fliegt: Uhr zurück, damit sie nach Stunden noch genau ist
-		for v: Vorrat in _sorten.values():
-			v.ende.fill(0.0)
-	for v: Vorrat in _sorten.values():
-		if v.sichtbar > 0:
-			for m in v.stoffe:
-				m.set_shader_parameter("uhr", uhr)
-				m.set_shader_parameter("hoehe", hoehe)
 
 func alles_weg() -> void:
 	_landungen.clear()

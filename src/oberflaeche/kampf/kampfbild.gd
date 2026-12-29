@@ -31,6 +31,7 @@ var _zahlen: Schadenszahlen
 var _bahnen: Flugbahnen
 var _kreise: Array[Dictionary] = []
 var _sterbend: Array = [] ## [Figur, Sekunden, Pause bis zum nächsten Funken]
+var _aufgeschoben: Array[Callable] = [] ## Tode, die in eine Pause fielen
 var _rauch := 0.0
 
 func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
@@ -96,7 +97,7 @@ func _vorwaermen() -> void:
 		if s != "stern":
 			_wucht.teilchen.neu(s, Vector3(0, 0, -40), Vector3.ZERO, Vector3.ONE * 0.01, 0.2, Color.WHITE)
 	_wucht.teilchen.zeichen(0, Vector3(0, 0, -40), 0.01, 0.2, Color.WHITE)
-	_wucht.knall(Vector3(0, 0, -40), 0.02, 0.1, Color.WHITE)
+	_wucht.knall(Vector3(0, 0, -40), 0.02, 0.6, Color.WHITE)
 	_bahnen.neu("pfeil", Vector3(0, 0, -300), Vector3(0, 0, -1), 0.0, 0.1)
 	_bahnen.neu("kugel", Vector3(0, 0, -300), Vector3(0, 0, -1), 0.0, 0.1)
 	_bahnen.neu("felsen", Vector3(0, 0, -300), Vector3(0, 0, -1), 0.0, 0.1)
@@ -110,10 +111,13 @@ func _process(delta: float) -> void:
 	if _sitzung == null or (_sitzung.angehalten and _sitzung.allein):
 		return
 	_wucht.teilchen.hoehe = _sitzung.hoehe()
+	while not _aufgeschoben.is_empty():
+		_aufgeschoben.pop_back().call()
 	var kamera := get_viewport().get_camera_3d()
 	if kamera:
 		_wucht.auge = kamera.global_position
 	_wucht.schritt(delta)
+	_zahlen.schritt(delta)
 	for i in range(_sterbend.size() - 1, -1, -1):
 		var x: Array = _sterbend[i]
 		if not is_instance_valid(x[0]) or x[0].is_queued_for_deletion():
@@ -307,6 +311,9 @@ func _besiegt(id: int, muenzen: float, wie: String, nr: int) -> void:
 		_platzen(f, muenzen, wie, hin)
 
 func _platzen(f: Figur, muenzen: float, wie: String, hin: Vector3) -> void:
+	if _sitzung.angehalten and _sitzung.allein:
+		_aufgeschoben.append(_platzen.bind(f, muenzen, wie, hin)) # in der Pause bleibt auch das Platzen stehen
+		return
 	var b: RefCounted = f.brocken
 	var gross: float = {"laeufer": 1.0, "panzerling": 1.5, "werfer": 1.7}.get(b.art, 3.6)
 	var m: Vector3 = f.mitte()

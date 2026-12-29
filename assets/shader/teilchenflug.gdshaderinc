@@ -11,7 +11,7 @@ float wiese_boden(vec2 q) {
 	return (h + smoothstep(60.0, 150.0, -q.y) * 5.0) * smoothstep(4.0, 26.0, -q.y) - hoehe;
 }
 
-float grund(vec3 start, vec2 q) { return start.z > 0.0 && q.y > 0.0 ? 0.03 : wiese_boden(vec2(q.x, min(q.y, 0.0))); }
+float grund(vec3 start, vec2 q) { return start.z > 0.0 && start.y > -3.0 && q.y > 0.0 ? 0.03 : wiese_boden(vec2(q.x, min(q.y, 0.0))); }
 
 mat3 drehung(vec3 achse, float w) {
 	float c = cos(w), s = sin(w), k = 1.0 - c;

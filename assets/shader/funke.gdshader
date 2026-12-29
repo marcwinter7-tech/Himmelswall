@@ -19,7 +19,7 @@ void vertex() {
 	VERTEX = (VIEW_MATRIX * vec4(p + x * e.x + y * e.y + z * e.z, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * (x * NORMAL.x + y * NORMAL.y + z * NORMAL.z));
 	vec3 f = eckfarbe(COLOR.rgb);
-	v_farbe = mix(mix(f, vec3(1.0, 0.95, 0.8), 0.6), f, smoothstep(0.0, 0.45, a)) * mix(1.9, 1.0, a);
+	v_farbe = mix(mix(f, vec3(1.0, 0.95, 0.8), 0.6), f, smoothstep(0.0, 0.45, a) * (1.0 - COLOR.a) + COLOR.a) * mix(mix(1.9, 0.9, COLOR.a), 0.9, a);
 }
 
 void fragment() { ALBEDO = v_farbe; }

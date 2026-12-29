@@ -38,6 +38,7 @@ var blitze := true
 var auge := Vector3(0, 1.7, 2.6) ## Kamera: Fernes wird etwas gröber gezeichnet, dafür mit weniger Teilen
 var _knalle: Array[Dictionary] = []
 var _spaeter: Array = [] ## [Zeit, Callable]
+var _beben_ruhe := 0.0
 
 func _init() -> void:
 	teilchen = Teilchen.new()
@@ -60,6 +61,7 @@ func _init() -> void:
 		_knalle.append({"knoten": m, "alter": 9.0, "dauer": 1.0, "groesse": 1.0})
 
 func schritt(delta: float) -> void:
+	_beben_ruhe -= delta
 	teilchen.schritt(delta)
 	for i in range(_spaeter.size() - 1, -1, -1):
 		_spaeter[i][0] -= delta
@@ -171,7 +173,7 @@ func stirbt(art: String, mitte: Vector3, anteil: float) -> void:
 	teilchen.neu("funke", ort, r * lerpf(5.0, 16.0, anteil), Vector3.ONE * lerpf(0.4, 0.9, anteil), 0.45, GLUT.pick_random(), 1.0, 4.0, 0.0)
 	if randf() < 0.45 * teilchen.menge:
 		teilchen.neu("splitter", ort, r * 3.0, _stueck(STOFF.stein, randf_range(0.4, 0.8)), 1.6, STEIN.pick_random(), 0.0, 13.0, 7.0)
-	if randf() < 0.10 + 0.25 * anteil:
+	if blitze and randf() < 0.10 + 0.25 * anteil:
 		teilchen.zeichen(0, ort, g * lerpf(0.4, 0.8, anteil), 0.12, ORANGE)
 
 ## Der Körper zerplatzt. hin: Richtung des letzten Schusses, die Trümmer fliegen vor allem dorthin
@@ -251,7 +253,9 @@ func _gelandet(ort: Vector3, groesse: float) -> void:
 	if groesse > 1.6:
 		for i in teilchen.zahl(3.0):
 			teilchen.neu("splitter", ort + Vector3(0, 0.2, 0), _kegel(Vector3.UP, 0.8) * randf_range(3.0, 6.0), Vector3.ONE * randf_range(0.2, 0.4), 1.2, STEIN.pick_random(), 0.0, 15.0)
-	if groesse > 2.2 and ort.distance_to(auge) < 70.0:
+	# Nur die größten Trümmer sind zu spüren, und nie mehrere dicht hintereinander
+	if groesse > 2.8 and _beben_ruhe <= 0.0 and ort.distance_to(auge) < 70.0:
+		_beben_ruhe = 0.9
 		beben.emit(0.16, 0.18)
 
 # --- Anderes ---

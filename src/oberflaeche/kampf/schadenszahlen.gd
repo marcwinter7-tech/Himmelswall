@@ -58,13 +58,13 @@ func zeigen(id: int, ort: Vector3, wert: float, art: String) -> void:
 func letzter(id: int) -> void:
 	var jung: Dictionary = {}
 	for z in _liste:
-		if z.wer.begins_with("%d " % id) and z.alter < 0.1 and (jung.is_empty() or z.alter < jung.alter):
+		if z.wer.begins_with("%d " % id) and z.puls < 0.1 and (jung.is_empty() or z.puls < jung.puls):
 			jung = z
 	if not jung.is_empty():
 		jung.letzter = true
 		jung.dauer = 1.35
 
-func _process(delta: float) -> void:
+func schritt(delta: float) -> void:
 	for z in _liste:
 		if z.alter >= z.dauer:
 			continue
