@@ -2,9 +2,9 @@ extends RefCounted
 ## Baut die sichtbaren Brocken: Form, Gelenke für die Bewegung, Umrisslinie.
 
 const Modelle := preload("res://src/oberflaeche/modelle.gd")
-const FIGUR := preload("res://assets/shader/figur.gdshader")
-const UMRISS := preload("res://assets/shader/figur_umriss.gdshader")
+const Arten := preload("res://src/oberflaeche/kampf/bewegung/arten.gd")
 
+## Nur für Arten, die sich noch nach figur.gdshaderinc bewegen. Arten mit eigener Bewegung haben ihre Maße im eigenen Shader.
 ## Drehpunkte: Rumpf (x = ungenutzt, y = Höhe), Bein links, Bein rechts, Arm links, Arm rechts, Kopf, Platte, Splitter, Augen, Stein
 const GELENKE := {
 	"laeufer": [Vector3(0, 1.8, 0), Vector3(-.36, .7, 0), Vector3(.36, .7, 0), Vector3(-.75, 1.2, 0), Vector3(.75, 1.2, 0), Vector3(0, 1, 0), Vector3(0, 1, 0), Vector3.ZERO, Vector3(0, 1.12, .7), Vector3.ZERO],
@@ -24,14 +24,16 @@ static var _stoffe := {}
 static func stoff(art: String, toenung := Color.WHITE, umriss := true) -> ShaderMaterial:
 	var k := art + str(toenung) + str(umriss)
 	if not _stoffe.has(k):
+		var bewegung := Arten.fuer(art)
 		var m := ShaderMaterial.new()
-		m.shader = FIGUR
+		m.shader = bewegung.FIGUR
 		m.set_shader_parameter("toenung", toenung)
 		var u := ShaderMaterial.new()
-		u.shader = UMRISS
-		for x: ShaderMaterial in [m, u]:
-			x.set_shader_parameter("gelenk", PackedVector3Array(GELENKE[art]))
-			x.set_shader_parameter("schritt_weite", SCHRITT[art])
+		u.shader = bewegung.UMRISS
+		if bewegung.FIGUR == Arten.Alt.FIGUR:
+			for x: ShaderMaterial in [m, u]:
+				x.set_shader_parameter("gelenk", PackedVector3Array(GELENKE[art]))
+				x.set_shader_parameter("schritt_weite", SCHRITT[art])
 		if art.begins_with("mensch"):
 			u.set_shader_parameter("farbe_fern", Color("#1a1221")) # das Rissleuchten haben nur Brocken
 		if umriss:

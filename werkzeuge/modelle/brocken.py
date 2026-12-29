@@ -1,4 +1,6 @@
-"""Alle Brocken aus Stockwerk 1 bis 3. Körperteile: 1/2 Beine, 3/4 Arme, 5 Kopf oder Kiefer, 6 Panzerplatte, 7 Splitter, 8 Augen, 9 Stein in der Hand"""
+"""Alle Brocken aus Stockwerk 1 bis 3. Körperteile: 1/2 Beine, 3/4 Arme, 5 Kopf oder Kiefer, 6 Panzerplatte, 7 Splitter, 8 Augen, 9 Stein in der Hand.
+Arten mit eigenem Bewegungssystem (docs/BROCKEN_BEWEGUNG.md) dürfen weitere Nummern vergeben, beim Moosläufer: 6 Brauen, 10 Maul, 11 Zähne.
+Die zweite Zahl in UV2 sagt, wie locker ein Punkt sitzt (0 fest, 1 schwingt frei nach): Moos, Gras, Pilze, Blüten."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 from bau import *
@@ -8,13 +10,20 @@ MOOS, MOOS2, MOOS_D = '#6fae3a', '#a5cf4d', '#3f7a34'
 LEHM, LEHM2 = '#b07150', '#8a4f3d'
 AUGE, DUNKEL = '#fff3b0', '#2a2230'
 
-def augen(m, y, z, ab, r, x0=0, teil=8, wut=18):
+def augen(m, y, z, ab, r, x0=0, teil=8, wut=18, braue=5):
     for s in (-1, 1):
         o = ort(x0 + s * ab, y, z)
         m.kugel((r * 1.35, r * 1.3, r * .5), DUNKEL, o, fein=2, teil=5, streu=0)
         m.kugel((r, r * .9, r * .55), AUGE, o @ ort(0, -r * .05, r * .3), fein=2, glut=.9, teil=teil, streu=0)
         # Augenbraue aus Stein gibt den grimmigen Blick
-        m.kiste((r * 3., r * .95, r * 1.1), FELS_D, o @ ort(0, r * 1.05, r * .35) @ dreh(z=s * wut), fase=r * .25, wackel=r * .12, teil=5)
+        m.kiste((r * 3., r * .95, r * 1.1), FELS_D, o @ ort(0, r * 1.05, r * .35) @ dreh(z=s * wut), fase=r * .25, wackel=r * .12, teil=braue)
+
+def locker(m, ab, fuss, laenge, staerke=1., hoch=1.):
+    """Alles, was seit Punkt Nummer ab gebaut wurde, schwingt nach: am Fußpunkt fest, mit dem Abstand immer lockerer."""
+    f = fuss.translation if hasattr(fuss, 'translation') else Vector(fuss)
+    for i in range(ab, len(m.v)):
+        t = min(1., (Vector(m.v[i]) - f).length / laenge)
+        m.uv2[i] = (m.uv2[i][0], staerke * t ** hoch)
 
 def pilz(m, o, h, farbe='#d9472f'):
     m.rund(h * .16, h * .12, h * .7, '#f3e6cf', o, ecken=8, fase=0); m.drehteil([(0, h * .55), (h * .5, h * .6), (h * .42, h * .85), (h * .2, h * 1.05), (0, h * 1.1)], farbe, o, ecken=10)
@@ -30,18 +39,19 @@ def gras(m, o, h, n=7, farbe=MOOS, farbe2=MOOS2):
 def laeufer():
     m = Modell('laeufer', 3)
     m.fels((.78, .74, .72), FELS, ort(0, 1.0, 0), punkte=22, fase=.1, verlauf=.12, saat=5)
-    # Moosfell wie eine zu große Mütze
-    m.kugel((.9, .56, .84), MOOS, ort(0, 1.5, -.16) @ dreh(x=-16), beule=.22, welle=2.2, zapfen=.5, farbe2=MOOS2)
-    m.kugel((.5, .3, .45), MOOS2, ort(-.25, 1.78, .05), beule=.3, welle=2.5, fein=2)
-    gras(m, ort(.35, 1.75, .1), .4, 6); pilz(m, ort(-.55, 1.72, -.15) @ dreh(z=22), .34); blume(m, ort(.5, 1.72, -.3) @ dreh(z=-20), .32, '#fff6ee')
-    augen(m, 1.1, .74, .27, .165)
-    m.kiste((.5, .1, .16), DUNKEL, ort(0, .72, .7), fase=.04, teil=5); 
-    for x in (-.13, .1): m.kiste((.1, .13, .1), '#e9dfc9', ort(x, .74, .77) @ dreh(z=x * 60), fase=.03, teil=5)
+    # Moosfell wie eine zu große Mütze: oben sitzt es fest, der Rand mit den Zipfeln schlackert
+    m.kugel((.9, .56, .84), MOOS, ort(0, 1.5, -.16) @ dreh(x=-16), beule=.22, welle=2.2, zapfen=.5, farbe2=MOOS2, biege=lambda c: .75 * min(1., max(0., (1.72 - c.y) / .75)) ** 1.3)
+    m.kugel((.5, .3, .45), MOOS2, ort(-.25, 1.78, .05), beule=.3, welle=2.5, fein=2, biege=lambda c: .3 * min(1., max(0., (c.y - 1.7) / .35)))
+    for bau, o, h in ((lambda o: gras(m, o, .4, 6), ort(.35, 1.75, .1), .45), (lambda o: pilz(m, o, .34), ort(-.55, 1.72, -.15) @ dreh(z=22), .38), (lambda o: blume(m, o, .32, '#fff6ee'), ort(.5, 1.72, -.3) @ dreh(z=-20), .36)):
+        ab = len(m.v); bau(o); locker(m, ab, o, h)
+    augen(m, 1.1, .74, .27, .165, braue=6)
+    m.kiste((.5, .1, .16), DUNKEL, ort(0, .72, .7), fase=.04, teil=10); 
+    for x in (-.13, .1): m.kiste((.1, .13, .1), '#e9dfc9', ort(x, .74, .77) @ dreh(z=x * 60), fase=.03, teil=11)
     for s, t in ((-1, 1), (1, 2)):
         m.fels((.24, .3, .26), FELS_D, ort(s * .36, .36, 0), punkte=12, teil=t); m.fels((.3, .16, .38), FELS, ort(s * .38, .13, .1), punkte=12, teil=t)
     for s, t in ((-1, 3), (1, 4)):
         m.fels((.17, .28, .18), FELS2, ort(s * .9, .98, .08) @ dreh(z=s * 20), punkte=10, teil=t); m.fels((.25, .25, .26), FELS, ort(s * 1.02, .62, .16), punkte=12, teil=t)
-        m.kugel((.2, .13, .2), MOOS, ort(s * .86, 1.24, .05), beule=.3, fein=2, teil=t)
+        m.kugel((.2, .13, .2), MOOS, ort(s * .86, 1.24, .05), beule=.3, fein=2, teil=t, biege=lambda c: .35)
     m.kristall(.75, .2, ort(0, 1.72, -.15) @ dreh(x=-12)); m.kristall(.42, .12, ort(.2, 1.76, -.25) @ dreh(x=-20, z=-28)); m.kristall(.36, .1, ort(-.2, 1.74, -.3) @ dreh(x=-25, z=26))
     return m
 

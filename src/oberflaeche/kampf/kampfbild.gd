@@ -19,6 +19,7 @@ const MOOS := [Color("#6fae3a"), Color("#a5cf4d"), Color("#3f7a34")]
 const LEHM := [Color("#b07150"), Color("#8a4f3d"), Color("#c9a03a")]
 const SCHIEFER := [Color("#4e5468"), Color("#5f667c"), Color("#c98f3c")]
 const STAUB := [Color("#e8dcc2"), Color("#d6c6a4"), Color("#cbb994")]
+const ERDE := [Color("#7a5a3c"), Color("#5f432c"), Color("#8c6b47"), Color("#3f7a34")]
 const GLUT := [Color("#ff7208"), Color("#ffb02e"), Color("#ffdf7a")]
 const FARBEN := {"laeufer": [STEIN, MOOS], "panzerling": [SCHIEFER, MOOS], "werfer": [LEHM, LEHM], "anfuehrer1": [STEIN, MOOS], "anfuehrer2": [STEIN, MOOS], "anfuehrer3": [STEIN, MOOS]}
 const KNALLE := 14
@@ -64,6 +65,7 @@ func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 
 func _einstellung(_name: String) -> void:
 	_zahlen.visible = _einstellungen.werte.schadenszahlen
+	Figur.blitze = _einstellungen.werte.blitze
 	_teilchen.menge = [0.5, 1.0, 1.25][clampi(int(_einstellungen.werte.grafik), 0, 2)]
 
 func _knalle_bauen() -> void:
@@ -152,23 +154,45 @@ func _process(delta: float) -> void:
 func _aufstellen(b: RefCounted, frisch: bool) -> void:
 	var f := Figur.new()
 	add_child(f)
-	f.einrichten(b, frisch)
 	f.stampft.connect(_stampft)
+	f.laut.connect(_laut.bind(f))
+	f.erde.connect(_erde)
+	f.einrichten(b, frisch)
 	_figuren[b.id] = f
 	if frisch:
 		_puff(b.ort + Vector3(0, 0.8, 0), 7, 2.2 if not b.ist_anfuehrer() else 5.0)
 		_teilchen.wolke("stein", 6, b.ort, 1.0, 7.0, 0.8, 1.0, STEIN)
-		_ton("splitter_fall", b.ort)
-		if b.ist_anfuehrer():
+		if not _stimme("auftauchen", b, b.ort):
+			_ton("splitter_fall", b.ort)
+		if b.ist_anfuehrer() and not _stimme("ruf", b, b.ort):
 			_ton("anfuehrer_ruf", b.ort, 2.0)
 
 func _abbauen(id: int) -> void:
 	_figuren[id].queue_free()
 	_figuren.erase(id)
 
+## Jede Art hat ihre eigene Stimme, die der Klang selbst auswählt und begrenzt. false: Der Klang kennt das noch nicht.
+func _stimme(was: String, b: RefCounted, ort: Variant, staerke := 1.0) -> bool:
+	if _klang == null or not _klang.has_method("brocken"):
+		return false
+	_klang.brocken(was, b, ort, staerke)
+	return true
+
+func _laut(was: String, staerke: float, f: Figur) -> void:
+	_stimme(was, f.brocken, f.position, staerke)
+	# Wer nah an der Mauer landet, wirbelt beim Aufsetzen ein wenig Staub auf
+	if (was == "schritt" and f.position.z > -45.0) or was == "landet":
+		_teilchen.wolke("staub", 1 if was == "schritt" else 4, f.position, 0.3, 1.2, 0.55 if was == "schritt" else 1.2, 0.5, STAUB)
+
+func _erde(ort: Vector3, staerke: float) -> void:
+	_teilchen.wolke("stein", 2, ort + Vector3(0, 0.3 + 1.5 * (1.0 - staerke), 0), 0.7, 4.0 + 2.0 * staerke, 0.3, 0.8, ERDE)
+	if staerke > 0.9:
+		_teilchen.wolke("staub", 1, ort + Vector3(0, 0.3, 0), 0.8, 2.0, 1.3, 0.7, STAUB)
+
 func _stampft(ort: Vector3, wucht: float) -> void:
 	var nah := clampf(1.0 - (-ort.z) / 110.0, 0.0, 1.0)
-	_ton("brocken_schritt", ort, -2.0 if wucht < 0.6 else 1.0, 1.15 if wucht < 0.6 else 0.8)
+	if _klang == null or not _klang.has_method("brocken"):
+		_ton("brocken_schritt", ort, -2.0 if wucht < 0.6 else 1.0, 1.15 if wucht < 0.6 else 0.8)
 	_teilchen.wolke("staub", 1 if wucht < 0.6 else 4, ort, 0.8 * wucht, 2.0 * wucht, 0.9 + wucht * 0.6, 0.8, STAUB)
 	if wucht >= 0.9 and nah > 0.15:
 		beben.emit(0.10 + 0.22 * nah * wucht, 0.22)
@@ -221,7 +245,7 @@ func schuss_endet(nummer: int, art: String, ort: Vector3) -> void:
 func _ereignis(name: String, w: Array) -> void:
 	match name:
 		"schaden": _schaden(w[0], w[1], w[2], w[3], w[4])
-		"besiegt": _besiegt(w[0], w[1], w[2])
+		"besiegt": _besiegt(w[0], w[1], w[2], w[3] if w.size() > 3 else -1)
 		"panzer_bricht":
 			if _figuren.has(w[0]):
 				var f: Figur = _figuren[w[0]]
@@ -253,48 +277,74 @@ func _schaden(id: int, menge: float, wie: String, ort: Vector3, nr: int) -> void
 	_zahlen.zeigen(id, ort + Vector3(0, 0.6, 0), menge, wie)
 	if f == null:
 		return
-	f.blitzen(wie == "schwach")
+	f.treffer(wie, _schuetze(nr, f.brocken, wie))
 	var eigen: bool = nr == _sitzung.ich
 	var farben: Array = FARBEN[f.brocken.art]
 	match wie:
 		"schwach":
 			_knall(ort, 2.2 if not f.brocken.ist_anfuehrer() else 4.0, 0.22, Color(1.0, 0.62, 0.15))
 			_teilchen.wolke("funke", 8, ort, 0.3, 8.0, 0.4, 0.5, GLUT, 1.0)
-			_ton("treffer_schwach", null if eigen else ort, -1.0)
+			if not _stimme("schwach", f.brocken, null if eigen else ort):
+				_ton("treffer_schwach", null if eigen else ort, -1.0)
 		"front":
 			_teilchen.wolke("funke", 3, ort, 0.15, 6.0, 0.25, 0.3, [Color("#cfd6ea")], 0.8)
-			_ton("treffer_front", null if eigen else ort, -4.0)
+			if not _stimme("front", f.brocken, null if eigen else ort):
+				_ton("treffer_front", null if eigen else ort, -4.0)
 		"explosion": _teilchen.wolke("stein", 3, ort, 0.6, 6.0, 0.45, 0.8, farben[0])
 		_:
 			_teilchen.wolke("stein", 4, ort, 0.2, 5.0, 0.38, 0.7, farben[0])
 			_teilchen.wolke("fetzen", 3, ort, 0.2, 4.0, 0.35, 0.8, farben[1])
-			_ton("treffer", null if eigen else ort, -4.0 if eigen else -3.0)
+			if not _stimme("treffer", f.brocken, null if eigen else ort):
+				_ton("treffer", null if eigen else ort, -4.0 if eigen else -3.0)
 
-func _besiegt(id: int, muenzen: float, wie: String) -> void:
+## Wo der steht, der getroffen hat: Danach richtet sich, wohin der Körper zuckt
+func _schuetze(nr: int, b: RefCounted, wie: String) -> Vector3:
+	if wie == "explosion":
+		return b.mitte() + Vector3(0.0, -1.0, 0.4)
+	if wie == "turm":
+		return Vector3(clampf(b.ort.x, -12.0, 12.0), 5.6, 3.0)
+	if nr == _sitzung.ich and spieler and spieler.get("kamera"):
+		return spieler.kamera.global_position
+	if _sitzung.spieler.has(nr):
+		return _sitzung.spieler[nr].ort + Vector3(0.0, 1.5, 0.0)
+	return Vector3(b.ort.x * 0.5, 1.5, 2.0)
+
+## Besiegt: Die Regeln haben ihn schon gestrichen. Er bäumt sich noch kurz auf oder sackt zusammen, dann platzt er.
+func _besiegt(id: int, muenzen: float, wie: String, nr: int) -> void:
 	var f: Figur = _figuren.get(id)
 	if f == null:
 		return
+	_figuren.erase(id)
+	if f.sterben(wie, _schuetze(nr, f.brocken, wie)):
+		f.geplatzt.connect(_platzen.bind(f, muenzen, wie), CONNECT_ONE_SHOT)
+	else:
+		_platzen(f, muenzen, wie)
+
+func _platzen(f: Figur, muenzen: float, wie: String) -> void:
 	var b: RefCounted = f.brocken
 	var gross := 1.0
 	match b.art:
 		"panzerling": gross = 1.5
 		"werfer": gross = 1.7
 		"anfuehrer1", "anfuehrer2", "anfuehrer3": gross = 3.6
-	var m: Vector3 = b.mitte()
+	var m: Vector3 = f.mitte()
 	var farben: Array = FARBEN[b.art]
 	_teilchen.wolke("stein", 12 + int(gross * 7), m, 0.6 * gross, 6.5 + gross * 2.0, 0.75 * gross, 1.5, farben[0])
 	_teilchen.wolke("fetzen", 8 + int(gross * 5), m + Vector3(0, 0.5, 0) * gross, 0.6 * gross, 5.0 + gross * 1.5, 0.6 * gross, 1.4, farben[1])
 	_puff(m, 5 + int(gross * 2), 1.7 * gross)
 	_knall(m, 3.0 * gross, 0.3, Color(1.0, 0.85, 0.5) if wie != "schwach" else Color(1.0, 0.6, 0.15))
 	_muenzen.werfen(m, clampi(3 + int(sqrt(muenzen) * (1.6 if gross > 3.0 else 0.8)), 3, 24), 0.4 * gross)
+	var stimme := _stimme("tot", b, b.ort)
 	if b.ist_anfuehrer():
-		_ton("anfuehrer_tot", b.ort, 3.0)
+		if not stimme:
+			_ton("anfuehrer_tot", b.ort, 3.0)
 		_teilchen.wolke("funke", 40, m, 2.5, 16.0, 1.1, 1.6, GLUT, 1.0)
 		_knall(m + Vector3(0, 2, 0), 17.0, 0.6, Color(1.0, 0.5, 0.1))
 		beben.emit(1.0, 0.8)
-	else:
+	elif not stimme:
 		_ton("brocken_tot", b.ort, 0.0, 1.15 - gross * 0.15)
-	_abbauen(id)
+	# Ein Bild lang bleibt er noch stehen: Die Stücke erscheinen erst im nächsten
+	get_tree().process_frame.connect(f.queue_free, CONNECT_ONE_SHOT)
 
 func _wurf(id: int, von: Vector3, nach: Vector3) -> void:
 	var f: Figur = _figuren.get(id)

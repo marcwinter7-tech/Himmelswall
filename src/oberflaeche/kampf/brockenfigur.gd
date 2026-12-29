@@ -1,38 +1,33 @@
 extends Node3D
-## Ein sichtbarer Brocken: läuft, haut, wirft, blitzt bei Treffern und trägt einen kleinen Lebensbalken.
+## Ein sichtbarer Brocken: steht dort, wo die Regeln ihn haben, und trägt einen kleinen Lebensbalken.
+## Wie er sich bewegt, rechnet die Datei seiner Art in bewegung/ aus.
 
-signal stampft(ort: Vector3, wucht: float)
+signal stampft(ort: Vector3, wucht: float) ## Staub und Beben: Schläge an der Mauer, Schritte der Großen
+signal laut(was: String, staerke: float) ## für den Klang: schritt, holt_aus, hieb, auftauchen, landet, schuetteln, taumeln
+signal erde(ort: Vector3, staerke: float) ## Erde fliegt beim Auftauchen und Abschütteln
+signal geplatzt ## die Todesbewegung ist zu Ende, jetzt fliegen die Stücke
 
 const Werte := preload("res://src/daten/werte.gd")
 const Bau := preload("res://src/oberflaeche/figuren/brocken_bau.gd")
+const Arten := preload("res://src/oberflaeche/kampf/bewegung/arten.gd")
 const BALKEN := preload("res://assets/shader/lebensbalken.gdshader")
-## Schritte je Meter
-const TAKT := {"laeufer": 1.7, "panzerling": 1.5, "werfer": 1.35, "anfuehrer1": 0.72, "anfuehrer2": 0.66, "anfuehrer3": 0.55}
 const HOCH := {"laeufer": 3.5, "panzerling": 4.0, "werfer": 5.9, "anfuehrer1": 0.0, "anfuehrer2": 0.0, "anfuehrer3": 0.0}
 
 static var _balkenstoff: ShaderMaterial
+static var blitze := true ## Einstellung "Helle Blitze"
 
 var brocken: RefCounted
 var figur: MeshInstance3D
+var bewegung: RefCounted
 var _balken: MeshInstance3D
-var _takt := randf() * TAU
-var _gang := 0.0
-var _hieb := 0.0
-var _hieb_zeit := randf()
-var _blitz := 0.0
-var _wurf := 9.0
-var _alter := 0.0
 var _zuletzt := Vector3.ZERO
 var _dreh := 0.0
-var _platte := 1.0
-var _feuer := 0.0
 var _gezeigt := 0.0
+var _stirbt := false
 
 func einrichten(b: RefCounted, frisch: bool) -> void:
 	brocken = b
-	_alter = 0.0 if frisch else 5.0
 	figur = Bau.bauen(b.art)
-	figur.set_instance_shader_parameter("wachsen", 0.02 if frisch else 1.0)
 	figur.scale = Vector3.ONE * float(Werte.BROCKEN[b.art].get("groesse", 1.0))
 	add_child(figur)
 	if HOCH[b.art] > 0.0:
@@ -48,55 +43,68 @@ func einrichten(b: RefCounted, frisch: bool) -> void:
 		_balken.extra_cull_margin = 6.0
 		_balken.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_balken)
-	_platte = 0.0 if b.front_weg else 1.0
 	_zuletzt = b.ort
 	_dreh = b.dreh
 	position = b.ort
+	rotation.y = _dreh
+	bewegung = Arten.fuer(b.art).new()
+	bewegung.blitze = blitze
+	bewegung.meldet.connect(_meldet)
+	bewegung.einrichten(figur, b, frisch)
 
-func blitzen(stark: bool) -> void:
-	_blitz = 1.0 if stark else 0.65
+## von: wo der Schütze steht
+func treffer(wie: String, von: Vector3) -> void:
+	bewegung.blitze = blitze
+	bewegung.treffer(wie, _richtung(von))
 
 func werfen() -> void:
-	_wurf = 0.0
+	bewegung.werfen()
 
 func platte_weg() -> void:
-	_platte = 0.0
+	bewegung.platte_weg()
+
+## Der Brocken ist besiegt. true: Er bäumt sich noch kurz auf oder sackt zusammen und meldet dann "geplatzt".
+## Die Regeln kennen ihn in dieser Zeit schon nicht mehr, er fängt also keine Schüsse ab.
+func sterben(wie: String, von: Vector3) -> bool:
+	_stirbt = bewegung.sterben(wie, _richtung(von))
+	if _stirbt and _balken:
+		_balken.visible = false
+	return _stirbt
+
+## Mitte des Körpers, so wie man ihn gerade sieht
+func mitte() -> Vector3:
+	return brocken.mitte() + Vector3(0.0, bewegung.platz_hoehe(), 0.0)
+
+func _richtung(von: Vector3) -> Vector3:
+	var r: Vector3 = brocken.mitte() - von
+	if not von.is_finite() or r.length_squared() < 0.01:
+		r = Vector3(0.0, -0.3, -1.0) # von der Mauer her
+	return r.normalized().rotated(Vector3.UP, -_dreh)
+
+func _meldet(was: String, staerke: float) -> void:
+	match was:
+		"platzt": geplatzt.emit()
+		"erde": erde.emit(position, staerke)
+		"stampft": stampft.emit(position, staerke)
+		"hieb":
+			stampft.emit(position + Vector3(0, 1.2, 1.2), staerke)
+			laut.emit(was, staerke)
+		_: laut.emit(was, staerke)
 
 func _process(delta: float) -> void:
 	if brocken == null:
 		return
-	_alter += delta
+	if _stirbt:
+		bewegung.schritt(delta, 0.0, true, 0.0)
+		return
 	var weg: float = Vector2(brocken.ort.x - _zuletzt.x, brocken.ort.z - _zuletzt.z).length()
 	var vor: bool = brocken.ort.z >= _zuletzt.z
 	_zuletzt = brocken.ort
 	position = brocken.ort
+	var alt := _dreh
 	_dreh = lerp_angle(_dreh, brocken.dreh, 1.0 - exp(-delta * 6.0))
 	rotation.y = _dreh
-	var laeuft := weg > delta * 0.4 and vor
-	_gang = move_toward(_gang, 1.0 if laeuft else 0.0, delta * 4.0)
-	var alt := _takt
-	_takt += (minf(weg, 1.0) if vor else -weg * 0.4) * TAKT[brocken.art]
-	if brocken.ist_anfuehrer() and _gang > 0.5 and floori(alt / PI) != floori(_takt / PI):
-		stampft.emit(position, 1.0)
-	# An der Mauer: gleichmäßig zuschlagen
-	if brocken.steht and brocken.schaden > 0.0:
-		var vorher := _hieb_zeit
-		_hieb_zeit = fmod(_hieb_zeit + delta * (0.7 if brocken.ist_anfuehrer() else 1.1), 1.0)
-		var s := _hieb_zeit
-		_hieb = smoothstep(0.0, 0.55, s) * (1.0 - smoothstep(0.55, 0.68, s))
-		if vorher < 0.62 and s >= 0.62:
-			stampft.emit(position + Vector3(0, 1.2, 1.2), 0.45 if not brocken.ist_anfuehrer() else 1.2)
-	else:
-		_hieb = move_toward(_hieb, 0.0, delta * 3.0)
-	_wurf += delta
-	var arm := smoothstep(0.0, 0.12, _wurf) * (1.0 - smoothstep(0.25, 0.8, _wurf))
-	_blitz = move_toward(_blitz, 0.0, delta * 6.5)
-	_feuer = move_toward(_feuer, 1.0 if brocken.brennt > 0.0 else 0.0, delta * 3.0)
-	for p: Array in [["takt", _takt], ["gang", _gang], ["hieb", _hieb], ["wurf_arm", arm], ["stein", smoothstep(1.2, 2.4, _wurf)], ["platte", _platte], ["blitz", _blitz], ["feuer", _feuer]]:
-		figur.set_instance_shader_parameter(p[0], p[1])
-	if _alter < 1.2:
-		var w := clampf(_alter / 0.8, 0.02, 1.0)
-		figur.set_instance_shader_parameter("wachsen", w * (1.0 + 0.35 * sin(w * PI)))
+	bewegung.schritt(delta, weg, vor, angle_difference(alt, _dreh) / maxf(delta, 0.001))
 	if _balken:
 		var anteil: float = brocken.leben / brocken.leben_max
 		_gezeigt = move_toward(_gezeigt, 1.0 if anteil < 0.995 else 0.0, delta * 6.0)
