@@ -86,10 +86,15 @@ func _brocken(k: Node) -> void:
 	for i in 60:
 		var art: String = ["laeufer", "laeufer", "panzerling", "werfer"][i % 4]
 		feld.brocken[i] = _brocken_an(art, i, -8.0 - i * 1.5)
-	for was: String in ["auftauchen", "schritt", "holt_aus", "wurf", "hieb", "treffer", "schwach", "front", "taumeln", "tot", "ruf", "schuetteln"]:
+	for was: String in ["auftauchen", "schritt", "holt_aus", "wurf", "hieb", "treffer", "schwach", "front", "taumeln", "tot", "ruf", "schuetteln", "landet"]:
 		for art: String in ["laeufer", "panzerling", "werfer", "anfuehrer1"]:
 			k.brocken(was, _brocken_an(art, 900, -20.0), Vector3(0, -10, -20), 0.7)
 	_klar(k)
+	for art: String in ["laeufer", "panzerling", "werfer", "anfuehrer1"]:
+		k.brocken("landet", _brocken_an(art, 900, -120.0))
+		pruefe(_zaehle(k, art.trim_suffix("1") + "_schritt") == 1, "Landen klingt nicht: " + art)
+	_klar(k)
+	_meldungen()
 	k.partie(feld)
 	await _warte(0.4)
 	pruefe(k._brockenklang._nahe.size() > 4, "die nächsten Brocken werden nicht gemessen")
@@ -129,6 +134,25 @@ func _brocken(k: Node) -> void:
 	k.partie(null)
 	feld.queue_free()
 	_klar(k)
+
+## Alles, was die Bewegung der Brocken meldet, muss der Klang kennen. "platzt", "erde" und "stampft" sind nur fürs Bild.
+func _meldungen() -> void:
+	var kennt := {"platzt": 1, "erde": 1, "stampft": 1}
+	var suche := RegEx.create_from_string("(?m)^\\t\\t\"(\\w+)\":")
+	for m in suche.search_all(FileAccess.get_file_as_string("res://src/klang/brockenklang.gd")):
+		kennt[m.get_string(1)] = 1
+	pruefe(kennt.has("landet") and kennt.has("tot"), "Meldungen in brockenklang.gd nicht gefunden")
+	suche = RegEx.create_from_string("(?:meldet\\.emit|_stimme|laut\\.emit)\\(\"(\\w+)\"")
+	const KAMPF := "res://src/oberflaeche/kampf/"
+	var dateien: Array[String] = []
+	for ordner: String in [KAMPF, KAMPF + "bewegung/"]:
+		if DirAccess.dir_exists_absolute(ordner):
+			for d in DirAccess.get_files_at(ordner):
+				if d.ends_with(".gd"):
+					dateien.append(ordner + d)
+	for d in dateien:
+		for m in suche.search_all(FileAccess.get_file_as_string(d)):
+			pruefe(kennt.has(m.get_string(1)), "%s meldet \"%s\", das kennt der Brockenklang nicht" % [d.get_file(), m.get_string(1)])
 
 ## Hochbau nach einem erfundenen Plan: jeder Schlag klingt zu seiner Zeit, mit dem richtigen Klang und hörbar. Die Musik löst sich beim Schlussstein.
 func _hochbau(k: Node) -> void:

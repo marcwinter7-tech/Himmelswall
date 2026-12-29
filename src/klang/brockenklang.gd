@@ -60,6 +60,8 @@ func melden(was: String, b: RefCounted, ort: Variant, staerke: float) -> void:
 				_klang.spiele("tot_" + stoff, dort)
 			_zuletzt.erase(b.id)
 		"auftauchen": _klang.spiele("auftauchen", dort, 5.0 if gross else -2.0, 0.6 if gross else {"laeufer": 1.15}.get(art, 0.92))
+		"landet": # der schwere Tritt, mit dem er nach dem Auftauchen aufsetzt. Weit draußen, darum kräftiger als ein Schritt.
+			_klang.spiele(art + "_schritt", dort, (3.0 if gross else 6.0) + _db(staerke), 0.8)
 		"schuetteln": _klang.spiele("platten_klappern" if art == "panzerling" else "splitter_fall", dort, 3.0 if gross else -3.0, 0.7 if gross else 1.0)
 		"ruf": _klang.spiele("anfuehrer_ruf", dort, 2.0)
 		_: push_warning("Unbekannte Meldung an den Brockenklang: " + was)
