@@ -39,8 +39,15 @@ def _arm(y):
     """Mitte, Breite und Dicke des Wurfarms auf Höhe y"""
     Y = [p[0] for p in ARM]; return y, *(float(np.interp(y, Y, L)) for L in ([p[1] for p in ARM], ARM_B, ARM_D))
 
+class Gespiegelt(Modell):
+    """Spiegeln dreht Flächen auf links, dann sieht man durch sie hindurch. Hier werden sie wieder richtig herum gedreht."""
+    def dazu(s, bm, farbe, m=Matrix(), **k):
+        n = len(s.f); super().dazu(bm, farbe, m, **k)
+        if m.determinant() < 0: s.f[n:] = [f[::-1] for f in s.f[n:]]
+        return s
+
 def bogen():
-    m = Modell('bogen', 4)
+    m = Gespiegelt('bogen', 4)
     for s in (1, -1):
         sp = Matrix.Diagonal((1, s, 1, 1))
         # Wurfarme: hinten dunkles, zum Schützen hin helles Holz, dazwischen eine feine Leimfuge
