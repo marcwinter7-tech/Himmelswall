@@ -3,6 +3,7 @@ extends SceneTree
 ## Aufruf: xvfb-run -a godot --path . --audio-driver Dummy --write-movie /tmp/bau.avi --fixed-fps 30 -s werkzeuge/hochbaufilm.gd --windowed --resolution 1280x720 -- [--stock=1] [--grafik=1]
 ##   [--ich]  aus der Ich-Ansicht statt mit der Filmkamera, [--kamera=x,y,z,zx,zy,zz --fov=50] feste Kamera an der Mauer     [--vorlauf=1.0] [--nachlauf=1.0] Sekunden davor und danach
 ##   [--von=3.0 --bis=6.0]  nur diesen Ausschnitt zeichnen (davor wird nichts gezeichnet, das spart ohne Grafikkarte viel Zeit)
+##   [--klang]  mit Klang und Musik, sobald das Klangpaket im Zweig ist
 ##   [--bilder=ORDNER --bei=1.0,2.5]  statt eines Films Einzelbilder zu diesen Sekunden (dann ohne --write-movie)
 ##   [--gross]  erzwingt die Sonderfassung (sonst nur beim Wechsel der Umgebung), [--wahl=0,1,2,0,1,0]  Fassung der Kamera je Einstellung,
 ##   [--muster=atem|links|treppe|rechts|zange|wellen]  Reihenfolge der Welle
@@ -63,6 +64,12 @@ func _initialize() -> void:
 			w._ereignis("hochbau", [stock + 1])
 			print("FILM Start in %.2f ms, %d Quader, Muster %s, Fassungen %s%s" % [(Time.get_ticks_usec() - vorher) / 1000.0, w.bau.quader, w.bau.plan.muster, w.bau.plan.wahl, ", Sonderfassung" if w.bau.plan.gross else ""])
 			_film(w, k, fertig)
+			if arg.has("klang") and ResourceLoader.exists("res://src/klang/hochbauklang.gd"): # mit Klang und Musik (Paket Klang)
+				var klang: Node = (load("res://src/klang/klang.gd") as GDScript).new()
+				root.add_child(klang)
+				klang.einrichten(e)
+				klang.umgebung(1.0)
+				klang.hochbau().starten(w.bau.plan, func() -> float: return w.bau.zeit)
 		if (fertig[0] and zeit > float(arg.get("nachlauf", "1.0")) + _ende) or zeit > bis:
 			break
 		await process_frame
