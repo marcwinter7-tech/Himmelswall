@@ -64,9 +64,12 @@ Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von and
 | `src/spiel.gd` | Titelbild, Sitzung starten oder beitreten, speichern, beenden |
 
 ## Klangnamen
-vorlauf (je Zählsekunde), glocke_ruhe (alle 10 s in der Ruhe), bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden, pistole_leer, treffer_schwach, treffer_front, anfuehrer_ruf, anfuehrer_tot, explosion, panzer_bricht, muenze, kauf, geht_nicht, knopf, knopf_drueber, menue_auf, menue_zu, skill, skillpunkte, glocke, welle_start, gehalten, durchbruch, dorfglocke, wurf, einschlag, getroffen, benommen, aufhelfen, turm_schuss, stein_setzen, splitter_fall, schritt, sprung, landen, schluss
+vorlauf, glocke_ruhe, bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden, pistole_leer, treffer_schwach, treffer_front, anfuehrer_ruf, anfuehrer_tot, explosion, panzer_bricht, muenze, kauf, geht_nicht, knopf, knopf_drueber, menue_auf, menue_zu, skill, skillpunkte, glocke, welle_start, gehalten, durchbruch, dorfglocke, wurf, einschlag, getroffen, benommen, aufhelfen, turm_schuss, stein_setzen, splitter_fall, schritt, sprung, landen, schluss, treffer_stein, treffer_schiefer, treffer_lehm, tot_stein, tot_schiefer, tot_lehm, laeufer_laut, panzerling_laut, werfer_laut, anfuehrer_laut, laeufer_schritt, panzerling_schritt, werfer_schritt, anfuehrer_schritt, werfer_ausholen, mauer_hieb, hieb_gross, auftauchen, platten_klappern
 
-Brocken: treffer_stein, treffer_schiefer, treffer_lehm, tot_stein, tot_schiefer, tot_lehm, laeufer_laut, panzerling_laut, werfer_laut, anfuehrer_laut, laeufer_schritt, panzerling_schritt, werfer_schritt, anfuehrer_schritt, werfer_ausholen, mauer_hieb, hieb_gross, auftauchen, platten_klappern. Diese nie selbst abspielen, sondern `klang.brocken(...)` rufen.
+## Zu den Klängen
+- Die Liste oben liest `tests/klang_test.gd`: nur Namen mit Komma dazwischen.
+- Alles ab treffer_stein nie selbst abspielen, sondern `klang.brocken(...)` rufen.
+- vorlauf kommt je Zählsekunde, glocke_ruhe alle 10 s in der Ruhe.
 
 ## Aussehen
 - Comic: runde, schwere Formen, gebrochene Kanten, kräftige Farben, dunkle Umrisse (nur an Brocken, Figuren, Waffen, Stand, Glocke). Eckfarben statt Texturen, Schatten in Ecken werden beim Bau eingerechnet (`bau.py`).
