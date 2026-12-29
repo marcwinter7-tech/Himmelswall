@@ -3,6 +3,8 @@ shader_type spatial;
 render_mode cull_back;
 #include "comic.gdshaderinc"
 #include "wiese.gdshaderinc"
+#include "druckwelle.gdshaderinc"
+uniform float wellenglanz = 1.0; // 0 = matter Staubring (Einstellung ohne Blitze)
 varying vec2 v_ort;
 varying float v_hoch;
 
@@ -51,7 +53,20 @@ void fragment() {
 		f = mix(f, st, fels);
 	}
 	f *= 1.0 - 0.20 * wolkenschatten(p, TIME);
-	f = mix(f, vec3(0.80, 0.76, 0.56), wellenfront(p) * 0.8); // die Druckwelle: ein heller Staubring läuft über den Boden
+	if (druckwelle.w > 0.0) { // die Druckwelle: ein ausgefranster Staubring mit Nachläufer, dahinter wogt die Wiese
+		vec2 von = wellenweg(p);
+		float alter = wellenalter(von);
+		float strahl = texture(rauschen, vec2(atan(von.y, von.x) * 0.95493, alter * 0.5)).r; // Fasern nach außen (6 Umläufe)
+		float a = (alter * WELLE_TEMPO + (strahl - 0.5) * 7.0 + (g.r - 0.5) * 5.0) / (max(druckwelle.w, 1.0) * (1.0 + length(von) * 0.012)); // Meter hinter der Front, in der Ferne breiter
+		float faser = smoothstep(0.42, 0.60, strahl + (k.r - 0.5) * 0.25);
+		float ring = smoothstep(-0.3, 0.5, a) * (1.0 - smoothstep(2.0, 4.5, a)); // dichte Front
+		ring = max(ring, smoothstep(0.0, 1.0, a) * (1.0 - smoothstep(4.0, 26.0, a)) * faser * 0.6); // Schleppe aus Fasern
+		ring = max(ring, 0.65 * smoothstep(9.0, 9.8, a) * (1.0 - smoothstep(10.5, 13.5, a))); // zweite, schwächere Front
+		float woge = smoothstep(0.0, 0.07, alter) * exp(-2.3 * max(alter, 0.0)) * cos(5.2 * alter);
+		f *= 1.0 + 0.40 * woge * druckwelle.w * (1.0 - fels);
+		vec3 staub = mix(vec3(0.54, 0.46, 0.30), vec3(0.86, 0.76, 0.53), wellenglanz);
+		f = mix(f, staub, min(ring * druckwelle.w, 1.0) * mix(0.55, 0.88, wellenglanz) * (1.0 - 0.7 * fels));
+	}
 	ALBEDO = f;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

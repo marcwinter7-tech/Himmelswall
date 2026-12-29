@@ -1,12 +1,5 @@
 // Farbe der Wiese an einer Stelle. Boden und Grashalme benutzen dieselbe, damit die Halme mit dem Boden verschmelzen.
 uniform sampler2D rauschen : filter_linear_mipmap, repeat_enable;
-uniform vec4 druckwelle = vec4(0.0, 0.0, -100.0, 0.0); // Mitte x, z, Radius, Stärke: läuft nach dem Schlussstein über die Wiese
-
-// 0..1: wie stark die Front der Druckwelle an dieser Stelle gerade ist
-float wellenfront(vec2 p) {
-	float d = length(p - druckwelle.xy) - druckwelle.z;
-	return druckwelle.w * smoothstep(-24.0, -1.0, d) * (1.0 - smoothstep(0.0, 2.5, d)); // scharfe Front, lange Schleppe
-}
 
 vec3 wiesenfarbe(vec2 p) {
 	float gross = texture(rauschen, p * 0.0065).r;

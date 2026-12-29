@@ -3,6 +3,11 @@ extends Node3D
 
 const Netzbau := preload("res://src/oberflaeche/welt/netzbau.gd")
 const Form := preload("res://src/oberflaeche/welt/landform.gd")
+const Druckwelle := preload("res://src/oberflaeche/welt/druckwelle.gd")
+
+const SHADER := ["boden", "wasser"]
+
+var _plan := {}
 
 func bauen() -> void:
 	var xs := _linien([-180, -150, -120, -110, -105, -100, -95, -90, -85, -80, -75, -70, -65, -60, -56, -52, -48], 2.5, 48.0)
@@ -19,6 +24,18 @@ func bauen() -> void:
 		z -= 20.0 if z > 260.0 else (6.0 if z > 160.0 else 2.0)
 	_gitter(xs, dorf, false)
 	_bach()
+
+# --- Hochbau: Staubring der Druckwelle und Ringe im Bach ---
+
+func bau_setzen(plan: Dictionary, _alt_hoch: float, _grafik: int, blitze: bool) -> void:
+	_plan = plan
+	Netzbau.stoff("boden").set_shader_parameter("wellenglanz", 1.0 if blitze else 0.0)
+
+func bau_stellen(t: float) -> void:
+	Druckwelle.stellen(SHADER, _plan, t, 0) # der Boden selbst zittert nicht, darum die einfache Stufe
+
+func bau_ende() -> void:
+	Druckwelle.ruhe(SHADER)
 
 func _linien(links: Array, schritt: float, bis: float) -> PackedFloat32Array:
 	var r := PackedFloat32Array()

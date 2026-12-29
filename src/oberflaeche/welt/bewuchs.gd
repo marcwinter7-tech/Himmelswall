@@ -4,12 +4,16 @@ extends Node3D
 const Netzbau := preload("res://src/oberflaeche/welt/netzbau.gd")
 const Form := preload("res://src/oberflaeche/welt/landform.gd")
 const Modelle := preload("res://src/oberflaeche/modelle.gd")
+const Druckwelle := preload("res://src/oberflaeche/welt/druckwelle.gd")
 
 const GRAS_ANTEIL := [0.25, 0.65, 1.0] ## je Grafikstufe
 const BLUMEN := [Color("#fff6ee"), Color("#f7d23e"), Color("#f08fb4"), Color("#c8433a"), Color("#8fa8f0")]
+const SHADER := ["gras", "baum"] ## diese Stoffe bewegen sich beim Hochbau mit
 
 var haeuser: PackedVector2Array ## hier stehen Häuser, also keine Bäume
 var _gras: Array[MultiMeshInstance3D] = []
+var _plan := {}
+var _bau_grafik := 1
 var _r := RandomNumberGenerator.new()
 
 func bauen(belegt: PackedVector2Array) -> void:
@@ -23,6 +27,18 @@ func bauen(belegt: PackedVector2Array) -> void:
 func grafik(stufe: int) -> void:
 	for g in _gras:
 		g.multimesh.visible_instance_count = int(g.multimesh.instance_count * GRAS_ANTEIL[stufe])
+
+# --- Hochbau: Gras und Bäume zittern beim Grollen und biegen sich unter der Druckwelle ---
+
+func bau_setzen(plan: Dictionary, _alt_hoch: float, stufe: int, _blitze: bool) -> void:
+	_plan = plan
+	_bau_grafik = stufe
+
+func bau_stellen(t: float) -> void:
+	Druckwelle.stellen(SHADER, _plan, t, _bau_grafik)
+
+func bau_ende() -> void:
+	Druckwelle.ruhe(SHADER)
 
 func _frei(p: Vector2, abstand: float) -> bool:
 	if p.y > 6.0:
@@ -68,9 +84,11 @@ func _wald() -> void:
 			haufen[k][1].append(Transform3D(b, Vector3(p.x, y - 0.1, p.y)))
 			var hell := _r.randf_range(0.88, 1.06)
 			haufen[k][2].append(Color(hell * _r.randf_range(0.94, 1.08), hell, hell * 0.96))
+	# Der Wald ganz hinten bleibt still, alle anderen Bäume biegen sich unter der Druckwelle
+	var wald := Netzbau.stoff("baum", {"wind": 0.22, "biegsam": 0.1, "schwingen": 5.5}, " wald")
 	for k: String in haufen:
 		var h: Array = haufen[k]
-		Netzbau.menge(Modelle.netz(h[0]), h[1], self, Modelle.stoff(Color.WHITE, false, 1.0, 0.22), not h[0].ends_with("fern"), h[2])
+		Netzbau.menge(Modelle.netz(h[0]), h[1], self, Modelle.stoff(Color.WHITE, false, 1.0, 0.22) if k.ends_with("m") else wald, not h[0].ends_with("fern"), h[2])
 
 func _felsen() -> void:
 	var a := {"fels_a": [], "fels_b": [], "fels_c": [], "busch": []}
@@ -93,7 +111,7 @@ func _felsen() -> void:
 		var orte: Array[Transform3D] = []
 		for e: Array in a[art]:
 			orte.append(Netzbau.lage(Vector3(e[0].x, Form.hoehe(e[0].x, e[0].y) - 0.08, e[0].y), _r.randf() * TAU, e[1]))
-		Netzbau.menge(Modelle.netz(art), orte, self, Modelle.stoff())
+		Netzbau.menge(Modelle.netz(art), orte, self, Netzbau.stoff("baum", {"biegsam": 0.75, "schwingen": 8.0}, " busch") if art == "busch" else Modelle.stoff())
 	# Felswände, in denen die Mauer links und rechts verschwindet
 	var waende: Array[Transform3D] = []
 	for s: float in [-1.0, 1.0]:
@@ -107,7 +125,7 @@ func _felsen() -> void:
 		if absf(x - Form.BRUECKE_X) > 5.0:
 			var z := Form.bach_z(x) + (1.0 if i % 2 else -1.0) * _r.randf_range(3.2, 4.0)
 			schilf.append(Netzbau.lage(Vector3(x, -1.0, z), _r.randf() * TAU, _r.randf_range(0.7, 1.1)))
-	Netzbau.menge(Modelle.netz("schilf"), schilf, self, Modelle.stoff(Color.WHITE, false, 1.0, 2.0), false)
+	Netzbau.menge(Modelle.netz("schilf"), schilf, self, Netzbau.stoff("baum", {"wind": 2.0, "biegsam": 0.6, "schwingen": 9.0}, " schilf"), false)
 
 func _gras_streuen() -> void:
 	var stoff := Netzbau.stoff("gras")
