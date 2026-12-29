@@ -98,36 +98,141 @@ func _process(_delta: float) -> void:
 func _hochbau_bild() -> void:
 	hochbau_stellen(_bau_kamera, _bau.zeit, _bau.plan, _bau.alt_hoch, _ich.global_transform, _ich.fov, _wackeln)
 
-## Die Einstellungen. "boden": Ort in Metern über dem Mauerfuß, "krone": Weltkoordinaten (Laufweg bei y = 0).
-## Orte und Blickziele gleiten weich von a nach b. x wird je nach Stockwerk gespiegelt, damit es nicht jedes Mal gleich aussieht.
+## Die sechs Einstellungen des Hochbaus für diesen Plan. Jede gibt es in mehreren Fassungen (fassungen), plan.wahl sucht aus:
+## so sieht kein Stockwerk aus wie das davor. "boden": Ort in Metern über dem Mauerfuß, "krone": Weltkoordinaten (Laufweg bei y = 0).
+## Orte und Blickziele gleiten weich von a nach b. x wird je nach Stockwerk gespiegelt.
 static func einstellungen(plan: Dictionary, h: float) -> Array:
+	var alle := fassungen(plan, h)
+	var liste := []
+	for i in alle.size():
+		liste.append(alle[i][clampi(int(plan.wahl[i]), 0, alle[i].size() - 1)])
+	return liste
+
+## Alle Fassungen aller Einstellungen: [Einstellung][Fassung]. Die Seite, von der die nahen Blöcke kommen, steht passend
+## dazu in hochbau_plan.gd (SEITE_JE_FASSUNG); wer hier eine Fassung ergänzt, trägt sie dort nach (FASSUNGEN).
+static func fassungen(plan: Dictionary, h: float) -> Array:
 	var s: float = plan.s
 	var x: float = plan.blick_x
 	var sp: float = plan.spiegel
 	var m: Dictionary = plan.marken
+	var a2: float = plan.fenster[2][0] # dort schlagen die Blöcke ein, solange die dritte Einstellung läuft: von a2 nach b2
+	var b2: float = plan.fenster[2][1]
+	var m2 := (a2 + b2) / 2.0
+	var q := sp if absf(x) < 20.0 else -signf(x) # liegt der erste Einschlag weit außen, steht die Kamera auf der Seite zur Mitte hin
 	return [
-		# Auftakt: von der Dorfstraße aus, die Mauer steht still über den Dächern
-		{"bis": m.ruck, "rahmen": "boden", "fov": [50.0, 47.0],
-			"ort": [Vector3(0.5, 2.3, 47.0), Vector3(0.4, 2.5, 44.5)], "blick": [Vector3(0.0, h - 5.0, 12.0), Vector3(0.0, h - 2.5, 12.0)]},
-		# Aufbrechen: vor der Fuge, die Krone löst sich, die ersten Quader ziehen an der Kamera vorbei und fahren ein
-		{"bis": 12.0 * s, "rahmen": "boden", "fov": [56.0, 62.0],
-			"ort": [Vector3(x + 12.0 * sp, h + 0.3, -15.0), Vector3(x + 15.5 * sp, h + 2.0, -19.5)], "blick": [Vector3(x - 0.5 * sp, h + 0.8, 0.0), Vector3(x + 1.5 * sp, h + 3.0, 0.0)]},
-		# Tief von unten an der Mauer hoch, die Quader steigen hinter der Kamera auf und ziehen über sie hinweg
-		{"bis": m.details, "rahmen": "boden", "fov": [78.0, 74.0],
-			"ort": [Vector3(x - 12.0 * sp, 1.5, -27.0), Vector3(x - 8.0 * sp, 1.7, -28.5)], "blick": [Vector3(x + 2.0 * sp, h + 0.0, 0.0), Vector3(x + 5.0 * sp, h + 3.5, 0.0)]},
-		# Weit weg: die ganze Mauer über dem Dorf, die Welle läuft, der Schlussstein steigt vor der Kamera auf und zieht über die Krone
-		{"bis": m.stille, "rahmen": "boden", "fov": [42.0, 39.0],
-			"ort": [Vector3(40.0, 16.0, 104.0), Vector3(37.0, 17.0, 99.0)], "blick": [Vector3(-8.0, h - 1.0, 12.0), Vector3(-8.0, h + 2.5, 12.0)]},
-		# Schlussstein: vom Feld aus, er hängt in der Luft und schlägt ein
-		{"bis": m.licht, "rahmen": "boden", "fov": [46.0, 54.0],
-			"ort": [Vector3(-10.0 * sp, 6.0, -26.0), Vector3(-11.5 * sp, 5.5, -30.0)], "blick": [Vector3(0.0, h + 2.2, -5.0), Vector3(0.0, h + 1.6, 0.0)]},
-		# Belohnung: über die Krone hinweg öffnet sich die neue Aussicht, die Druckwelle läuft über das Feld davon, dann sanft zurück in die Ich-Ansicht
-		{"bis": m.ende, "rahmen": "krone", "fov": [64.0, 62.0], "ich": true,
-			"ort": [Vector3(3.0 * sp, 10.0, 17.0), Vector3(1.0 * sp, 5.5, 10.0)], "blick": [Vector3(10.0, -30.0, -200.0), Vector3(30.0, 90.0, -400.0)]},
+		# --- Auftakt: die Mauer steht still, alles hält den Atem an ---
+		[
+			# von der Dorfstraße aus, über den Dächern
+			{"bis": m.ruck, "rahmen": "boden", "fov": [50.0, 47.0],
+				"ort": [Vector3(0.5, 2.3, 47.0), Vector3(0.4, 2.5, 44.5)], "blick": [Vector3(0.0, h - 5.0, 12.0), Vector3(0.0, h - 2.5, 12.0)]},
+			# tief im Gras vor der Mauer, sie ragt über uns auf
+			{"bis": m.ruck, "rahmen": "boden", "fov": [52.0, 49.0],
+				"ort": [Vector3(9.0 * sp, 1.2, -47.0), Vector3(8.0 * sp, 1.4, -44.0)], "blick": [Vector3(-2.0 * sp, h - 5.0, 0.0), Vector3(-2.0 * sp, h - 2.0, 0.0)]},
+			# hoch an der Dorfseite an der Krone entlang, Fahnen und Laternen zittern, unten liegt das Dorf
+			{"bis": m.ruck, "rahmen": "boden", "fov": [50.0, 47.0],
+				"ort": [Vector3(34.0 * sp, h + 4.2, 24.0), Vector3(32.0 * sp, h + 3.8, 23.0)], "blick": [Vector3(-30.0 * sp, h - 3.0, 10.0), Vector3(-30.0 * sp, h - 1.5, 10.0)]},
+			# Sonderfassung: von ganz weit oben über dem Dorf, die ganze Mauer im Tal
+			{"bis": m.ruck, "rahmen": "boden", "fov": [44.0, 40.0],
+				"ort": [Vector3(34.0 * sp, h + 40.0, 150.0), Vector3(30.0 * sp, h + 37.0, 140.0)], "blick": [Vector3(0.0, h - 8.0, 6.0), Vector3(0.0, h - 4.0, 6.0)]},
+		],
+		# --- Aufbrechen: die Krone löst sich, die ersten Quader ziehen an der Kamera vorbei und fahren ein ---
+		[
+			# vor der Fuge auf der Feldseite
+			{"bis": 12.0 * s, "rahmen": "boden", "fov": [56.0, 62.0],
+				"ort": [Vector3(_wiese(x + 12.0 * q, h), h + 0.3, -15.0), Vector3(_wiese(x + 15.5 * q, h), h + 2.0, -19.5)], "blick": [Vector3(x - 0.5 * q, h + 0.8, 0.0), Vector3(x + 1.5 * q, h + 3.0, 0.0)]},
+			# vor der Fuge auf der Dorfseite, über den Dächern
+			{"bis": 12.0 * s, "rahmen": "boden", "fov": [56.0, 62.0],
+				"ort": [Vector3(x + 12.0 * sp, h + 0.6, 29.0), Vector3(x + 15.5 * sp, h + 2.2, 33.5)], "blick": [Vector3(x - 0.5 * sp, h + 0.8, 12.0), Vector3(x + 1.5 * sp, h + 3.0, 12.0)]},
+			# dicht an der Feldseite an der Mauer entlang: die Fuge reißt auf uns zu auf, die Quader fahren quer durchs Bild ein
+			{"bis": 12.0 * s, "rahmen": "boden", "fov": [60.0, 66.0],
+				"ort": [Vector3(_wiese(x + 15.0 * q, h), h + 1.7, -5.2), Vector3(_wiese(x + 18.5 * q, h), h + 3.6, -7.0)], "blick": [Vector3(x - 12.0 * q, h + 0.6, 0.8), Vector3(x - 12.0 * q, h + 2.4, 1.6)]},
+			# Sonderfassung: draußen auf dem Feld, die Quader steigen hinter uns auf und ziehen in hohen Bögen über uns hinweg
+			{"bis": 12.0 * s, "rahmen": "boden", "fov": [64.0, 58.0],
+				"ort": [Vector3(x * 0.3 + 7.0 * sp, 3.0, -66.0), Vector3(x * 0.3 + 5.5 * sp, 4.2, -59.0)], "blick": [Vector3(x, h - 2.0, 0.0), Vector3(x, h + 3.0, 0.0)]},
+		],
+		# --- Aufbau: die Welle läuft, erst langsam, dann schneller ---
+		[
+			# tief von unten vom Feld an der Mauer hoch, die Quader steigen hinter der Kamera auf und ziehen über sie hinweg
+			{"bis": m.details, "rahmen": "boden", "fov": [78.0, 74.0],
+				"ort": [Vector3(clampf(m2 - 12.0 * sp, -22.0, 22.0), 1.5, -27.0), Vector3(clampf(m2 - 8.0 * sp, -22.0, 22.0), 1.7, -28.5)], "blick": [Vector3(a2 - 1.5 * sp, h + 0.0, 0.0), Vector3(b2 + 1.5 * sp, h + 3.5, 0.0)]},
+			# aus der Dorfstraße hoch, die Quader ziehen über die Dächer
+			{"bis": m.details, "rahmen": "boden", "fov": [76.0, 72.0],
+				"ort": [Vector3(0.5, 2.0, 40.0), Vector3(0.4, 2.2, 37.5)], "blick": [Vector3(a2 * 0.5 - 2.0 * sp, h + 1.0, 12.0), Vector3(b2 * 0.5 + 2.0 * sp, h + 4.0, 12.0)]},
+			# am Fuß der Mauer steil nach oben: die Quader fahren hoch über uns ein
+			{"bis": m.details, "rahmen": "boden", "fov": [86.0, 82.0],
+				"ort": [Vector3(m2 - 6.0 * sp, 1.3, -5.2), Vector3(m2 - 4.5 * sp, 1.4, -5.8)], "blick": [Vector3(a2 + 2.0 * sp, h + 2.0, 0.0), Vector3(b2 + 4.0 * sp, h + 5.0, 0.5)]},
+		],
+		# --- Weit weg: die ganze Mauer, die Welle läuft aus, der Schlussstein steigt auf und zieht über die Krone ---
+		[
+			# über dem Dorf
+			{"bis": m.stille, "rahmen": "boden", "fov": [42.0, 39.0],
+				"ort": [Vector3(40.0, 16.0, 104.0), Vector3(37.0, 17.0, 99.0)], "blick": [Vector3(-8.0, h - 1.0, 12.0), Vector3(-8.0, h + 2.5, 12.0)]},
+			# vom Feldweg aus, der Schlussstein kommt über die Krone auf uns zu
+			{"bis": m.stille, "rahmen": "boden", "fov": [50.0, 46.0],
+				"ort": [Vector3(-17.0 * sp, 4.5, -76.0), Vector3(-15.5 * sp, 5.5, -71.0)], "blick": [Vector3(5.0 * sp, h - 3.0, 0.0), Vector3(5.0 * sp, h + 1.0, 0.0)]},
+			# von oben über dem Dorf auf die Krone hinab, dahinter das Feld
+			{"bis": m.stille, "rahmen": "boden", "fov": [50.0, 47.0],
+				"ort": [Vector3(-26.0 * sp, h + 24.0, 68.0), Vector3(-22.0 * sp, h + 22.0, 62.0)], "blick": [Vector3(0.0, h + 1.0, 6.0), Vector3(0.0, h + 2.0, 4.0)]},
+			# Sonderfassung: weit draußen und hoch über dem Feld, die ganze Mauer von vorn
+			{"bis": m.stille, "rahmen": "boden", "fov": [42.0, 38.0],
+				"ort": [Vector3(9.0 * sp, h + 9.0, -112.0), Vector3(7.0 * sp, h + 7.5, -103.0)], "blick": [Vector3(0.0, h - 3.0, 0.0), Vector3(0.0, h + 1.0, 0.0)]},
+		],
+		# --- Schlussstein: er hängt in der Luft, holt aus und schlägt ein ---
+		[
+			# schräg von unten vom Feld
+			{"bis": m.licht, "rahmen": "boden", "fov": [46.0, 54.0],
+				"ort": [Vector3(-10.0 * sp, 6.0, -26.0), Vector3(-11.5 * sp, 5.5, -30.0)], "blick": [Vector3(0.0, h + 2.2, -5.0), Vector3(0.0, h + 1.6, 0.0)]},
+			# auf seiner Höhe von der Seite: er fährt quer durchs Bild in die Mauer
+			{"bis": m.licht, "rahmen": "boden", "fov": [50.0, 57.0],
+				"ort": [Vector3(13.0 * sp, h + 3.8, -17.0), Vector3(15.5 * sp, h + 3.2, -21.0)], "blick": [Vector3(0.0, h + 2.9, -5.5), Vector3(0.0, h + 2.4, 0.0)]},
+			# genau von vorn, streng in der Mitte
+			{"bis": m.licht, "rahmen": "boden", "fov": [40.0, 47.0],
+				"ort": [Vector3(0.0, h - 2.0, -44.0), Vector3(0.0, h - 3.0, -51.0)], "blick": [Vector3(0.0, h + 2.4, -5.0), Vector3(0.0, h + 1.6, 0.0)]},
+		],
+		# --- Belohnung: über die Krone hinweg öffnet sich die neue Aussicht, dann sanft zurück in die Ich-Ansicht ---
+		[
+			{"bis": m.ende, "rahmen": "krone", "fov": [64.0, 62.0], "ich": true,
+				"ort": [Vector3(3.0 * sp, 10.0, 17.0), Vector3(1.0 * sp, 5.5, 10.0)], "blick": [Vector3(10.0, -30.0, -200.0), Vector3(30.0, 90.0, -400.0)]},
+			{"bis": m.ende, "rahmen": "krone", "fov": [60.0, 62.0], "ich": true,
+				"ort": [Vector3(-13.0 * sp, 12.5, 21.0), Vector3(-4.0 * sp, 6.0, 11.0)], "blick": [Vector3(-30.0 * sp, -30.0, -200.0), Vector3(10.0, 80.0, -400.0)]},
+			# Sonderfassung: von weit oben herab
+			{"bis": m.ende, "rahmen": "krone", "fov": [56.0, 62.0], "ich": true,
+				"ort": [Vector3(5.0 * sp, 24.0, 32.0), Vector3(1.0 * sp, 6.5, 11.0)], "blick": [Vector3(0.0, -45.0, -200.0), Vector3(20.0, 100.0, -400.0)]},
+		],
 	]
 
-func hochbau_stellen(k: Camera3D, t: float, plan: Dictionary, h: float, ich: Transform3D, ich_fov: float, wackeln := true) -> void:
+## Auf der Feldseite steht links und rechts hoher Wald bis an die Mauer. Unterhalb der Wipfel bleibt die Kamera über der Wiese.
+static func _wiese(x: float, h: float) -> float:
+	return x if h > 27.0 else clampf(x, -27.0, 33.0)
+
+## Wo die Filmkamera während des Hochbaus steht, alle takt Sekunden, in Metern über dem Mauerfuß (ohne Wackeln).
+## Solange sie an der Krone hängt, steht dort ein Ort weit über allem. Damit hält hochbau.gd die Flugbahnen von ihr fern.
+static func hochbau_orte(plan: Dictionary, h: float, takt: float) -> PackedVector3Array:
 	var liste := einstellungen(plan, h)
+	var orte := PackedVector3Array()
+	var von := 0.0
+	var i := 0
+	for n in int(plan.dauer / takt) + 2:
+		var t := n * takt
+		while i < liste.size() - 1 and t >= liste[i].bis:
+			von = liste[i].bis
+			i += 1
+		var e: Dictionary = liste[i]
+		var u := clampf((t - von) / (e.bis - von), 0.0, 1.0)
+		orte.append((e.ort[0] as Vector3).lerp(e.ort[1], _weich(u)) if e.rahmen == "boden" else Vector3(0.0, 1e6, 0.0))
+	return orte
+
+static func _weich(u: float) -> float:
+	return u * u * (3.0 - 2.0 * u) * 0.7 + u * 0.3 # weich, aber nie ganz stehend
+
+var _liste := [] ## die Einstellungen des laufenden Hochbaus
+var _liste_fuer := [-1, 0.0, null]
+
+func hochbau_stellen(k: Camera3D, t: float, plan: Dictionary, h: float, ich: Transform3D, ich_fov: float, wackeln := true) -> void:
+	if _liste_fuer != [plan.stock, h, plan.wahl]:
+		_liste_fuer = [plan.stock, h, plan.wahl]
+		_liste = einstellungen(plan, h)
+	var liste := _liste
 	var von := 0.0
 	var e: Dictionary = liste[-1]
 	for l: Dictionary in liste:
@@ -136,7 +241,7 @@ func hochbau_stellen(k: Camera3D, t: float, plan: Dictionary, h: float, ich: Tra
 			break
 		von = l.bis
 	var u := clampf((t - von) / (e.bis - von), 0.0, 1.0)
-	var w := u * u * (3.0 - 2.0 * u) * 0.7 + u * 0.3 # weich, aber nie ganz stehend
+	var w := _weich(u)
 	var versatz := Vector3(0.0, -(h + Plan.hub(t)), 0.0) if e.rahmen == "boden" else Vector3.ZERO
 	var ort: Vector3 = (e.ort[0] as Vector3).lerp(e.ort[1], w) + versatz
 	var blick: Vector3 = (e.blick[0] as Vector3).lerp(e.blick[1], w) + versatz

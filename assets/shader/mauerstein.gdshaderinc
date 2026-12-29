@@ -10,12 +10,16 @@ float zufall(vec2 p) { return fract(sin(p.x * 1.71 + p.y * 7.93) * 43.7585); }
 float fuge_x(float spalte, float reihe) { return spalte + 0.5 * mod(reihe, 2.0) + 0.17 * sin(spalte * 2.3 + reihe * 4.1); }
 
 #ifdef FLUG
-// Fliegende Quader beim Hochbau: je Stein Landezeit, Flugdauer, Saat, Art (ab 2 = Kernblock) in INSTANCE_CUSTOM,
-// Startversatz (xyz) und Bogenhöhe in COLOR. Bemalt wird immer nach dem Ruheplatz, darum passt das Muster beim Einrasten nahtlos.
+// Fliegende Quader beim Hochbau: je Stein Landezeit, Flugdauer, Saat, Art in INSTANCE_CUSTOM,
+// Startversatz (xyz) und Bogenhöhe in COLOR. Art: 0 und 1 Verblendstein (Feld, Dorf), 2 Kernblock, 4 Wandvorlage (wächst hoch),
+// 5 Splitter (platzt beim Einschlag ab und fällt: COLOR = Geschwindigkeit xyz und Fallbeschleunigung). Bemalt wird immer nach dem Ruheplatz, darum passt das Muster beim Einrasten nahtlos.
 uniform float zeit = 0.0; // Sekunden seit Beginn des Hochbaus
 uniform float boden_y = 0.0; // Welthöhe des Mauerfußes
 uniform float wucht = 1.0; // 0 = kein Nachfedern
 uniform float glimmen = 1.0; // 0 bei ausgeschalteten Blitzen
+uniform float ruhe = 1000000.0; // ab dieser Zeit steht alles still und ohne Glimmen: dann übernimmt die stehende Mauer
+uniform float dreh = 1.0; // wie stark sich die Steine im Flug drehen
+uniform vec4 stoss = vec4(0.0, 0.0, -100.0, 0.0); // Druckwelle des Schlusssteins durch die Verblendsteine: Mitte x, Mitte y über dem Mauerfuß, Radius, Stärke
 varying float v_kern;
 varying float v_saat;
 varying float v_glut;
@@ -40,14 +44,27 @@ void vertex() {
 	v_saat = z.z;
 	v_glut = 0.0;
 	float u = (zeit - z.x) / z.y + 1.0;
-	if (z.w > 3.5) { // Wandvorlage: wächst von unten hoch, das Muster bleibt dabei stehen
+	float wach = 1.0 - smoothstep(ruhe - 0.45, ruhe - 0.05, zeit); // läuft vor der Übergabe sauber auf 0
+	if (z.w > 4.5) { // Splitter: platzt ab, dreht sich, fällt und wird dabei kleiner
+		float tau = zeit - z.x;
+		float w = tau / z.y;
+		if (tau < 0.0 || w >= 1.0) {
+			VERTEX = mitte + vec3(0.0, -4.0, 0.0);
+		} else {
+			vec3 achse = normalize(vec3(sin(z.z * 37.0), cos(z.z * 53.0), cos(z.z * 37.0)));
+			mat3 d = drehung(achse, tau * (5.0 + 9.0 * fract(z.z * 7.7)));
+			VERTEX = mitte + d * (VERTEX - mitte) * (1.0 - w * w * w) + COLOR.xyz * tau + vec3(0.0, -0.5 * COLOR.w * tau * tau, 0.0);
+			NORMAL = d * NORMAL;
+		}
+		v_ort = vec3(lokal.x * mass.x + z.z * 40.0, lokal.y * mass.y + 20.0, lokal.z * mass.z);
+	} else if (z.w > 3.5) { // Wandvorlage: wächst von unten hoch, das Muster bleibt dabei stehen
 		float w = clamp(u, 0.0, 1.0);
 		float fuss = mitte.y - 0.5 * mass.y;
 		VERTEX.y = fuss + (VERTEX.y - fuss) * (1.0 - pow(1.0 - w, 3.0)) * step(0.0001, w);
 		if (w <= 0.0) VERTEX = mitte - vec3(0.0, 0.5 * mass.y, 0.0);
 		v_ort = VERTEX - vec3(0.0, boden_y, 0.0);
 		v_kern = 0.0;
-		v_glut = step(0.0, u) * exp(-max(zeit - z.x, 0.0) * 4.0);
+		v_glut = step(0.0, u) * exp(-max(zeit - z.x, 0.0) * 4.0) * wach;
 	} else if (u <= 0.0) {
 		VERTEX = mitte; // noch nicht unterwegs: zu einem Punkt geschrumpft
 	} else {
@@ -60,7 +77,7 @@ void vertex() {
 			weg = mix(COLOR.xyz, warte, e) + vec3(0.0, COLOR.w * 4.0 * e * (1.0 - e), 0.0);
 			float rest = (1.0 - e) * (1.0 - e);
 			vec3 achse = normalize(vec3(sin(z.z * 37.0), 0.35 * cos(z.z * 53.0), cos(z.z * 37.0)));
-			mat3 d = drehung(achse, rest * (4.0 + 5.0 * fract(z.z * 7.7)) * mix(1.0, 0.45, v_kern));
+			mat3 d = drehung(achse, rest * (4.0 + 5.0 * fract(z.z * 7.7)) * mix(1.0, 0.45, v_kern) * dreh);
 			VERTEX = mitte + d * (VERTEX - mitte) * smoothstep(0.0, 0.06, u);
 			NORMAL = d * NORMAL;
 		} else if (u < 1.0) { // Einschub mit Wucht
@@ -69,8 +86,14 @@ void vertex() {
 		} else { // Nachfedern
 			float tau = zeit - z.x;
 			float schwer = mix(1.0, 2.6, v_kern);
-			weg = -n * 0.11 * schwer * wucht * exp(-tau * 9.0 / schwer) * sin(tau * 26.0 / schwer);
-			v_glut = exp(-tau * 4.0);
+			weg = -n * 0.11 * schwer * wucht * exp(-tau * 9.0 / schwer) * sin(tau * 26.0 / schwer) * wach;
+			v_glut = exp(-tau * 4.0) * wach;
+			if (v_kern < 0.5 && stoss.w > 0.0) { // die Druckwelle läuft als Ring durch die Mauer: jeder Stein wird kurz herausgedrückt
+				float d = length(vec2(mitte.x - stoss.x, mitte.y - boden_y - stoss.y));
+				float ring = exp(-pow((d - stoss.z) / 5.0, 2.0)) * stoss.w * wach / (1.0 + d * 0.025);
+				weg += n * 0.17 * ring;
+				v_glut += 0.45 * ring;
+			}
 		}
 		VERTEX += weg;
 	}

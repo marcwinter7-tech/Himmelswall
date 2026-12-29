@@ -4,9 +4,12 @@ extends SceneTree
 ##   [--ich]  aus der Ich-Ansicht statt mit der Filmkamera, [--kamera=x,y,z,zx,zy,zz --fov=50] feste Kamera an der Mauer     [--vorlauf=1.0] [--nachlauf=1.0] Sekunden davor und danach
 ##   [--von=3.0 --bis=6.0]  nur diesen Ausschnitt zeichnen (davor wird nichts gezeichnet, das spart ohne Grafikkarte viel Zeit)
 ##   [--bilder=ORDNER --bei=1.0,2.5]  statt eines Films Einzelbilder zu diesen Sekunden (dann ohne --write-movie)
+##   [--gross]  erzwingt die Sonderfassung (sonst nur beim Wechsel der Umgebung), [--wahl=0,1,2,0,1,0]  Fassung der Kamera je Einstellung,
+##   [--muster=atem|links|treppe|rechts|zange|wellen]  Reihenfolge der Welle
 ## Danach: ffmpeg -i /tmp/bau.avi -c:v libx264 -pix_fmt yuv420p -crf 20 bau.mp4
 
 const Welt := preload("res://src/oberflaeche/welt/welt.gd")
+const Plan := preload("res://src/oberflaeche/welt/hochbau_plan.gd")
 var arg := {}
 
 class Einstellungen extends RefCounted:
@@ -17,6 +20,12 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		arg[p[0]] = p[1] if p.size() > 1 else "1"
+	if arg.has("gross"):
+		Plan.pruef["gross"] = true
+	if arg.has("wahl"):
+		Plan.pruef["wahl"] = Array(arg.wahl.split(",")).map(func(t: String) -> int: return int(t))
+	if arg.has("muster"):
+		Plan.pruef["muster"] = arg.muster
 	var e := Einstellungen.new()
 	e.werte.grafik = int(arg.get("grafik", "1"))
 	var w := Welt.new()
@@ -50,7 +59,9 @@ func _initialize() -> void:
 				break
 		if zeit >= 0.0 and not los:
 			los = true
+			var vorher := Time.get_ticks_usec()
 			w._ereignis("hochbau", [stock + 1])
+			print("FILM Start in %.2f ms, %d Quader, Muster %s, Fassungen %s%s" % [(Time.get_ticks_usec() - vorher) / 1000.0, w.bau.quader, w.bau.plan.muster, w.bau.plan.wahl, ", Sonderfassung" if w.bau.plan.gross else ""])
 			_film(w, k, fertig)
 		if (fertig[0] and zeit > float(arg.get("nachlauf", "1.0")) + _ende) or zeit > bis:
 			break
