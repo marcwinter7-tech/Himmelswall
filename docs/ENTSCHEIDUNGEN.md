@@ -1,0 +1,40 @@
+# Entscheidungen Himmelswall
+
+Eine Zeile pro Entscheidung, damit niemand sie versehentlich rückgängig macht.
+
+## Von Marc entschieden
+
+| Datum | Entscheidung | Grund |
+|---|---|---|
+| 29.12.2026 | Konzept Himmelswall (Arbeitstitel) | Marcs Wahl aus drei Konzepten |
+| 29.12.2026 | Windows-Programm mit Selbst-Update nach dem Vorbild von Leons Zimmer, kein Browser | Marc kennt und mag diesen Weg |
+| 29.12.2026 | Ich-Perspektive | Marcs Wahl; Höhe und große Monster wirken so am stärksten |
+| 29.12.2026 | 1 bis 4 Spieler zusammen | Teil von Marcs Spielidee |
+| 29.12.2026 | Geld und Skilltree gemeinsam für das ganze Team | Marcs Wahl |
+| 29.12.2026 | Stil: hochwertiger Comic | Marcs Wahl; auch bei großen Wellen gut erkennbar |
+| 29.12.2026 | Größtenteils selbst schießen, dazu ausbaubare Türme mit Helfern | Marcs Vorgabe |
+| 29.12.2026 | Die Mauer wächst nicht von allein | Marcs Hinweis |
+| 29.12.2026 | Mindestens 15 Stunden Inhalt | Marcs Vorgabe |
+| 29.12.2026 | Durchbruch ist ein milder Rückschlag: eine Welle zurück, kurz weniger Einkommen, nichts Gekauftes geht verloren | Marcs Wahl; niemand steckt fest |
+| 29.12.2026 | 48 Stockwerke und 8 Umgebungen | Marc findet die Anzahl gut |
+| 29.12.2026 | Deutlich mehr Waffen, große Schläge und Turmarten, dazu ein wirklich großer Skilltree | Marc will ein riesiges Spiel mit sehr viel zum Freischalten |
+| 29.12.2026 | Gegner sind lebendig gewordene Landschaft („Brocken“) | Marcs Wahl; eigenständig, jede Umgebung bringt neue Gegner |
+
+## Vorschläge aus dem Spielplan, von Marc am 29.12.2026 mit „A) Passt, weiter“ freigegeben
+
+| Datum | Vorschlag | Grund |
+|---|---|---|
+| 29.12.2026 | Stockwerke kaufen, vorher Anführer besiegen | Hochbauen bleibt eine bewusste Entscheidung |
+| 29.12.2026 | Das Schlachtfeld steigt mit, das Dorf wächst an der Rückwand mit hoch | Sonst wären Gegner in großer Höhe nur Punkte |
+| 29.12.2026 | Jeder Kauf gilt für alle, Mehrheit nur bei Stockwerk und Grundstein | Vermeidet Streit um das gemeinsame Geld |
+| 29.12.2026 | Waffen kosten Münzen, Skills kosten Skillpunkte | Skills konkurrieren nicht mit Waffen um Geld |
+| 29.12.2026 | 30 Waffen, 15 große Schläge, 15 Turmarten, 200 Skills | Genug Auswahl, aber jede Sache hat noch eine eigene Aufgabe |
+| 29.12.2026 | Geldstufen gelten je Waffenfamilie, das Besondere jeder Waffe steckt im Skilltree | Sonst zerfasert das gemeinsame Geld auf 30 Waffen |
+| 29.12.2026 | Rund 230 Skillpunkte bei 526 Punkten Gesamtkosten | Man muss sich entscheiden |
+| 29.12.2026 | Skilltree wird schon in Phase 3 für 200 Skills angelegt | Später kommen nur Daten dazu, kein Umbau |
+| 29.12.2026 | Etwa 13 Runden, rund 18 Stunden | Ergebnis der Rechnung |
+| 29.12.2026 | Neuer Grundstein ab Stockwerk 12 und erst nach 3 neuen Stockwerken | Sonst wären viele winzige Runden am schnellsten |
+| 29.12.2026 | Stockwerke ab dem vierten in vier Bauabschnitten bezahlen | Verkürzt lange Sparphasen |
+| 29.12.2026 | Name „Sternenbrecher“ statt „Sternenzerstörer“ | Sternenzerstörer ist durch einen bekannten Film besetzt |
+| 29.12.2026 | Kein Verdienen, während das Spiel aus ist | Passt zu „größtenteils selbst schießen“ |
+| 29.12.2026 | Update in mehreren kleinen Paketen | Leons Zimmer ist fast an der Dateigrenze von GitHub |
