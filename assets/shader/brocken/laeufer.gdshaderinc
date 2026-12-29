@@ -10,11 +10,13 @@ const vec3 MITTE = vec3(0.0, 1.0, 0.0);
 const float STAUCHPUNKT = 0.6; // darüber wird gestaucht und gestreckt
 const float AUFSETZEN = 0.38; // Anteil eines Schritts, in dem der Fuß am Boden ist
 const float SCHRITT = 0.62; // so weit schwingt ein Bein (Bogenmaß). Passt zu 1,85 Takt je Meter, der Fuß rutscht nicht.
-// Die Schwachstelle: Mitte wie in werte.gd (dort schon mal 1,25). Der Splitter macht nur einen Teil der Körperbewegung mit,
-// das Moos gibt nach, und er entfernt sich nie weiter als SPLITTER_FREI von dem Punkt, den die Regeln treffen.
-const vec3 SPLITTER = vec3(0.0, 1.95, -0.10);
-const float SPLITTER_MIT = 0.6;
-const float SPLITTER_FREI = 0.2;
+// Die Schwachstelle: Die Regeln treffen eine Kugel um TREFFPUNKT (werte.gd, dort schon mal 1,25), der Schwerpunkt der drei
+// Kristalle liegt bei SPLITTER. Der Splitter macht nur einen Teil der Körperbewegung mit, das Moos gibt nach, und sein
+// Schwerpunkt entfernt sich nie weiter als SPLITTER_FREI vom Treffpunkt. Nachmessen: werkzeuge/splitterprobe.gd
+const vec3 TREFFPUNKT = vec3(0.0, 1.95, -0.10);
+const vec3 SPLITTER = vec3(0.04, 1.96, -0.23);
+const float SPLITTER_MIT = 0.55;
+const float SPLITTER_FREI = 0.18;
 
 struct Haltung {
 	float stauch; // 1 normal, darunter gestaucht, darüber gestreckt
@@ -164,8 +166,10 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 	}
 	if (teil == 7) {
 		// Splitter: bleibt bei der Schwachstelle. Nur unter der Erde und beim Sterben geht er ganz mit dem Körper.
-		vec3 weg = begrenzt((rumpf(SPLITTER, h, m) - SPLITTER) * SPLITTER_MIT, SPLITTER_FREI);
-		p = mix(SPLITTER + weg + m * (p0 - SPLITTER), rumpf(p0, h, m), max(begraben, weich(0.0, 0.12, tod)));
+		vec3 platz = SPLITTER + (rumpf(SPLITTER, h, m) - SPLITTER) * SPLITTER_MIT;
+		platz = TREFFPUNKT + begrenzt(platz - TREFFPUNKT, SPLITTER_FREI);
+		mat3 halb = dreh_y(h.dreh * 0.5) * dreh_z(-h.seite * 0.5) * dreh_x(h.vor * 0.5); // er neigt sich nur halb so weit wie der Körper
+		p = mix(platz + halb * (p0 - SPLITTER), rumpf(p0, h, m), max(begraben, weich(0.0, 0.12, tod)));
 		n = m * n;
 		return;
 	}
