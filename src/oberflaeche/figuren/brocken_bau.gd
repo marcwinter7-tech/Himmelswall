@@ -34,6 +34,10 @@ static func stoff(art: String, toenung := Color.WHITE, umriss := true) -> Shader
 			for x: ShaderMaterial in [m, u]:
 				x.set_shader_parameter("gelenk", PackedVector3Array(GELENKE[art]))
 				x.set_shader_parameter("schritt_weite", SCHRITT[art])
+		var masse: Dictionary = bewegung.masse(art)
+		for x: ShaderMaterial in [m, u]:
+			for name: String in masse:
+				x.set_shader_parameter(name, masse[name])
 		if art.begins_with("mensch"):
 			u.set_shader_parameter("farbe_fern", Color("#1a1221")) # das Rissleuchten haben nur Brocken
 		if umriss:

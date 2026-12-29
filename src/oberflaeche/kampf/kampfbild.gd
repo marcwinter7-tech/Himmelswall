@@ -179,7 +179,8 @@ func _stimme(was: String, b: RefCounted, ort: Variant, staerke := 1.0) -> bool:
 	return true
 
 func _laut(was: String, staerke: float, f: Figur) -> void:
-	_stimme(was, f.brocken, f.position, staerke)
+	# "stampft" ist ein schwerer Schritt: Staub und Beben kommen über _stampft, hier nur der Klang
+	_stimme("schritt" if was == "stampft" else was, f.brocken, f.position, staerke)
 	# Wer nah an der Mauer landet, wirbelt beim Aufsetzen ein wenig Staub auf
 	if (was == "schritt" and f.position.z > -45.0) or was == "landet":
 		_teilchen.wolke("staub", 1 if was == "schritt" else 4, f.position, 0.3, 1.2, 0.55 if was == "schritt" else 1.2, 0.5, STAUB)
