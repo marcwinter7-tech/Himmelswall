@@ -21,7 +21,7 @@ var _wort: Label
 var _preis: Label
 var _id := ""
 var _blitz := 0.0
-var _zeilen_stand := [] ## was gerade in den Zeilen steht, damit sie nicht grundlos neu gebaut werden
+var _zeilen_stand := [] ## was gerade in den Zeilen steht und in welchen Farben, damit sie nicht grundlos neu gebaut werden
 
 func einrichten(klang: Node) -> void:
 	theme_type_variation = "Karte"
@@ -59,8 +59,9 @@ func zeigen(w: Dictionary) -> void:
 	_text.text = w.get("text", "")
 	_text.visible = _text.text != ""
 	var zeilen: Array = w.get("zeilen", [])
-	if zeilen != _zeilen_stand:
-		_zeilen_stand = zeilen
+	var stand := [zeilen, Thema.farbenblind]
+	if stand != _zeilen_stand:
+		_zeilen_stand = stand
 		Bauteile.leeren(_zeilen)
 		for z: Array in zeilen:
 			_zeilen.add_child(wertzeile(z[0], z[1], z[2], zeilengroesse, z.size() > 3))

@@ -169,6 +169,8 @@ func _karte_auf() -> void:
 	karte.fokus()
 
 func oeffnen() -> void:
+	if not offen:
+		_geld.gleich(_sitzung.team.d.muenzen)
 	super()
 	# Mit frischen Skillpunkten gleich zur Sternenkarte, das ist der Moment dafür
 	if _sitzung.team.d.skills.is_empty() and karte.kaufbar():

@@ -43,6 +43,14 @@ func muenze_da() -> void:
 		Bewegung.huepfen(bild, 0.16)
 		Bewegung.huepfen(_zahl, 0.05)
 
+## Ohne Feier auf den echten Betrag springen, zum Beispiel wenn der Stand aufgeht
+func gleich(betrag: float) -> void:
+	_gezeigt = betrag
+	_zuletzt = betrag
+	_warten = 0.0
+	_zettel = 0.0
+	dazu.modulate.a = 0.0
+
 ## Jedes Bild: betrag ist das, was das Team wirklich hat
 func zeigen(betrag: float, delta: float) -> void:
 	if _gezeigt < 0.0:

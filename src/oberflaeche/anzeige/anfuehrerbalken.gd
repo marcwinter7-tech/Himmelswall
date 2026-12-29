@@ -32,12 +32,21 @@ func einrichten(sitzung: Node) -> void:
 	add_child(_balken)
 	visible = false
 	sitzung.ereignis.connect(func(name: String, w: Array) -> void:
-		if name == "besiegt" and w[0] == _id and visible:
+		if name == "besiegt" and w[0] == _id:
 			_id = -1
-			_bricht = 0.0
+			_bricht = 0.0 if is_visible_in_tree() else -1.0
 		elif name in ["durchbruch", "hochbau"]:
+			_ruhe()
+	)
+	visibility_changed.connect(func() -> void: # ein Menü ging auf: nicht später nachholen
+		if _bricht >= 0.0 and not is_visible_in_tree():
 			_bricht = -1.0
 	)
+
+func _ruhe() -> void:
+	_bricht = -1.0
+	modulate = Color.WHITE
+	visible = false
 
 func zeigen() -> void:
 	var b: Brocken = null
@@ -50,13 +59,13 @@ func zeigen() -> void:
 		if _bricht >= 0.0:
 			_brechen()
 		else:
-			visible = false
+			_ruhe()
 		return
 	var anteil := b.leben / b.leben_max
 	if b.id != _id:
 		_id = b.id
 		_bricht = -1.0
-		modulate.a = 1.0
+		modulate = Color.WHITE
 		visible = true
 		Bewegung.auftauchen(self, 0.5)
 	elif anteil < _leben - 0.002: # jeder Treffer rüttelt am Balken, ein starker mehr
@@ -80,6 +89,4 @@ func _brechen() -> void:
 		Bewegung.schuetteln(_balken, 5.0 + 9.0 * _bricht / BEBEN)
 		modulate = Color.WHITE.lerp(Color(1.9, 1.7, 1.3) if Bewegung.blitze else Color.WHITE, _bricht / BEBEN)
 	if _bricht > 1.4:
-		_bricht = -1.0
-		modulate = Color.WHITE
-		visible = false
+		_ruhe()

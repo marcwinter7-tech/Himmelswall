@@ -25,6 +25,7 @@ var _beute := 0.0
 var _punkte := 0
 var _satz := ""
 var _satz_zeile: Label
+var _satz_dran := false ## die Satzzeile steht schon, jetzt kommt nichts mehr dazu
 var _titel: Label
 var _unter: Label
 var _muenzen: Label
@@ -68,6 +69,7 @@ func feiern(name: String, beute: float) -> void:
 	_beute = beute
 	_punkte = 0
 	_satz = ""
+	_satz_dran = false
 	_titel.text = name
 	_muenzen.text = "+0"
 	Bauteile.leeren(_punktreihe)
@@ -91,7 +93,7 @@ func punkte(zahl: int) -> bool:
 
 ## Die Welle ist auch noch gehalten: kommt als Satz dazu
 func gehalten(sauber: bool) -> bool:
-	if not laeuft or zeit > FLUG - 0.8:
+	if not laeuft or _satz_dran:
 		return false
 	_satz = "Gehalten, ohne einen Kratzer!" if sauber else "Die Mauer hält!"
 	return true
@@ -140,6 +142,7 @@ func _schritt(i: int, sterne: int) -> void:
 		funken.ring(Funken.mitte(s), 64.0, Thema.TUERKIS, 0.35, 7.0)
 		funken.spruehen("stern", 4, Funken.mitte(s), 10.0, 300.0, 20.0, 0.5, Funken.TUERKIS)
 	elif i == 2 + sterne:
+		_satz_dran = true
 		var text := _satz
 		if text == "" and _punkte > 0:
 			text = "%d Skillpunkte warten am Stand" % _punkte

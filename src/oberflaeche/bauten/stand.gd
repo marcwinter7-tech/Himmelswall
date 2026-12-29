@@ -53,7 +53,8 @@ func bauen(sitzung: Node) -> void:
 
 ## gross: neue Waffe oder neuer Turm
 func _gekauft(gross: bool) -> void:
-	_stauchen.stoss(2.2 if gross else 1.1, 2.2)
+	if Bewegung.wackeln:
+		_stauchen.stoss(2.2 if gross else 1.1, 2.2)
 	_wirbel.wert -= TAU if _wirbel.wert > -TAU else 0.0
 	_kauf = maxf(_kauf, 1.0 if gross else 0.6)
 

@@ -192,5 +192,6 @@ func _teil_malen(t: Dictionary) -> void:
 			if form.is_empty():
 				form = PackedVector2Array([Vector2(-g, -g * 0.4), Vector2(-g * 0.1, -g * 0.8), Vector2(g * 0.9, -g * 0.3), Vector2(g * 0.6, g * 0.7), Vector2(-g * 0.6, g * 0.6)])
 			draw_colored_polygon(form, farbe)
-			form.append(form[0])
-			draw_polyline(form, Color(Thema.UMRISS, farbe.a), 3.0, true)
+			var rand := form.duplicate() # sonst bekäme die gemerkte Form jedes Bild eine Ecke dazu
+			rand.append(form[0])
+			draw_polyline(rand, Color(Thema.UMRISS, farbe.a), 3.0, true)
