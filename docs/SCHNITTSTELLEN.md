@@ -9,15 +9,15 @@ Wer was baut und wie die Teile miteinander reden. Regeln (src/logik) kennen kein
 
 ## Sitzung (src/netz/sitzung.gd)
 Anfangen: `starten(stand, name, farbe)`, `gastgeben(...) -> bool` (false: Port belegt), `beitreten(adresse, name, farbe)`, `beenden()`, `adressen()`. Signale dazu: `verbunden`, `getrennt(grund)`, `spieler_kommt(nr)`, `spieler_geht(nr)`, `meldung(text)`.
-Lesen: `ich, gastgeber, allein, angehalten, team (Team), phase ("pause","welle","durchbruch","bau"), rest, mauer, abstimmung, brocken {id: Brocken}, spieler {nr: {...}}, hoehe()`.
+Lesen: `ich, gastgeber, allein, angehalten, team (Team), phase ("pause" Ruhe ohne Zeitlimit, "vorlauf" geläutet und rest zählt von 3 auf 0, "welle", "durchbruch", "bau"), rest, laeuter (Nummer des Läutenden, 0 = niemand), mauer, abstimmung, brocken {id: Brocken}, spieler {nr: {...}}, hoehe()`.
 Bitten: `kaufen(id), neu_verteilen(), glocke(), stimme(ja), aufhelfen(nr), geschossen(...), treffer(...), lage(...), hinweis_gesehen(id)`.
 Kauf-Kennungen: `schmiede, werkstatt, stockwerk, waffe:pistole, turm:schuetzenturm, skill:ID`. Preis und Sperrgrund: `team.preis(id)`, `team.sperre(id)`.
 Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von anderen Spielern, `ereignis(name, werte)`:
 
 | Name | Werte |
 |---|---|
-| pause | – (20 s Einkaufszeit beginnt, Mauer repariert, Feld leer) |
-| glocke | nr (Pause abgekürzt) |
+| pause | – (Ruhe beginnt, Mauer repariert, Feld leer) |
+| glocke | nr (3 s Vorlauf beginnen, genau einmal je Welle) |
 | welle | kampf_stock, welle (ab 0), Zahl der Brocken |
 | erscheint | Brocken.als_liste() |
 | schaden | brocken_id, menge, wie ("treffer","schwach","front","explosion","turm"), ort, spieler_nr |
@@ -38,7 +38,7 @@ Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von and
 | geht_nicht | nr, grund |
 | neu_verteilt | nr |
 | abstimmung | {} oder {von, rest, ja: [nr]} |
-| hochbau | neues Stockwerk (Werte.BAU_DAUER = 7 s) |
+| hochbau | neues Stockwerk (dauert Werte.BAU_DAUER) |
 | abschnitt_fertig | – (Stockwerk 4 bezahlt: Schlussbild) |
 
 ## Bausteine und ihre Aufrufe
@@ -60,7 +60,7 @@ Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von and
 | `src/spiel.gd` | Titelbild, Sitzung starten oder beitreten, speichern, beenden |
 
 ## Klangnamen
-bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden, pistole_leer, treffer, treffer_schwach, treffer_front, brocken_tot, brocken_schritt, anfuehrer_ruf, anfuehrer_tot, explosion, panzer_bricht, muenze, kauf, geht_nicht, knopf, knopf_drueber, menue_auf, menue_zu, skill, skillpunkte, glocke, welle_start, gehalten, durchbruch, dorfglocke, wurf, einschlag, getroffen, benommen, aufhelfen, turm_schuss, hochbau, stein_setzen, splitter_fall, schritt, sprung, landen, schluss
+vorlauf (je Zählsekunde), glocke_ruhe (alle 10 s in der Ruhe), bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden, pistole_leer, treffer, treffer_schwach, treffer_front, brocken_tot, brocken_schritt, anfuehrer_ruf, anfuehrer_tot, explosion, panzer_bricht, muenze, kauf, geht_nicht, knopf, knopf_drueber, menue_auf, menue_zu, skill, skillpunkte, glocke, welle_start, gehalten, durchbruch, dorfglocke, wurf, einschlag, getroffen, benommen, aufhelfen, turm_schuss, hochbau, stein_setzen, splitter_fall, schritt, sprung, landen, schluss
 
 ## Aussehen
 - Comic: runde, schwere Formen, gebrochene Kanten, kräftige Farben, dunkle Umrisse (nur an Brocken, Figuren, Waffen, Stand, Glocke). Eckfarben statt Texturen, Schatten in Ecken werden beim Bau eingerechnet (`bau.py`).

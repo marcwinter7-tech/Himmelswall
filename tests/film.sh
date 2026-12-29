@@ -13,7 +13,7 @@ h=$(grep -o '"id": "[a-z_]*"' src/daten/hinweise.gd | cut -d'"' -f4 | sed 's/.*/
 stand="${stand%\}},\"hinweise\":[$h]}"
 o=$(mktemp -d)
 XDG_DATA_HOME=$o timeout "${T:-400}" xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --windowed --fixed-fps 30 \
-	--write-movie "$o/roh.avi" res://tests/film.tscn -- --regie --name=Mia --film="$szene" --stand="$stand" "$@" > "$o/log" 2>&1
+	--write-movie "$o/roh.avi" res://tests/film.tscn -- --regie --laeuten=0 --name=Mia --film="$szene" --stand="$stand" "$@" > "$o/log" 2>&1
 grep -E "SCRIPT ERROR|at: .*res://" "$o/log" | sort | uniq -c | head
 von=$(sed -n 's/^KLAPPE //p' "$o/log") bis=$(sed -n 's/^SCHLUSS //p' "$o/log")
 [ -z "$bis" ] && { echo "$szene: kein Ende"; tail -5 "$o/log"; exit 1; }

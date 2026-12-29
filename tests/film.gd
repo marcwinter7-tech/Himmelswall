@@ -32,8 +32,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	get_viewport().disable_3d = not dreht
 	get_viewport().scaling_3d_scale = SCHAERFE
-	if partie and partie.phase == "pause":
-		partie.rest = 20.0 # keine Welle von allein
+	if partie and partie.phase == "pause" and partie.rest > 0.0:
+		partie.rest = 20.0 # in Version 0.1 kam die Welle noch von allein
 	if folgen.is_valid():
 		folgen.call()
 

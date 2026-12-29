@@ -32,6 +32,7 @@
 - Kein `class_name`, keine Autoloads: Update-Pakete werden erst zur Laufzeit geladen. Immer `preload`.
 
 ## Stolperfallen
+- Ohne Läuten kommt keine Welle. In `tests/regie.gd` läutet der Bot selbst, ohne Bot läutet es nach 17 s, `--laeuten=0` schaltet das ab.
 - `godot -s` hängt bei Skriptfehlern für immer: `timeout` davor und das Protokoll lesen.
 - In Lambdas mit `match` muss die schließende Klammer auf eine eigene Zeile.
 - Die Krone der Mauer bleibt bei y = 0, beim Hochbauen sinkt die Welt darunter.
