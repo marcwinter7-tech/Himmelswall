@@ -153,20 +153,22 @@ func _stellen(sorte: String, f: Flug, delta: float) -> void:
 	else:
 		f.groesse = clampf(weit / 22.0, 1.0, 4.0)
 		# Frisch von der Sehne flattert der Pfeil noch kurz, dabei dreht er sich um sich selbst
-		var flattern := 0.10 * exp(-7.0 * f.alter) * sin(f.alter * 75.0)
-		b = b * Basis(Vector3.UP, flattern) * Basis(Vector3.BACK, f.alter * 14.0)
+		var flattern := 0.07 * exp(-7.0 * f.alter) * sin(f.alter * 75.0)
+		var schlingern := Basis(Vector3.UP, flattern) * Basis(Vector3.BACK, f.alter * 14.0)
+		b = b * schlingern
 		b = b.scaled(Vector3.ONE * f.groesse)
 		var lang := minf(f.alter * 0.8, 0.055) * f.tempo.length() / f.groesse
 		f.spur.visible = lang > 0.6
 		if f.spur.visible:
-			f.spur.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0) * Basis.from_scale(Vector3(1.0, lang, 1.0)), Vector3(0.0, 0.0, lang * 0.5))
+			f.spur.transform = Transform3D(schlingern.inverse()) * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0) * Basis.from_scale(Vector3(1.0, lang, 1.0)), Vector3(0.0, 0.0, lang * 0.5)) # liegt immer genau auf der Bahn
 	f.knoten.basis = b
 
-## Im Boden: Der Schaft schaut heraus, zittert aus und verschwindet am Ende sanft
+## Im Boden: Der Schaft schaut heraus, zittert aus und verschwindet am Ende sanft. Er steht steiler, als er flog,
+## sonst sähe man ihn von der Mauer aus nur genau von hinten.
 func _stecken(f: Flug) -> void:
-	var hin := f.tempo.normalized()
+	var hin := (f.tempo.normalized() + Vector3.DOWN * 0.8).normalized()
 	var oben := Vector3.UP if absf(hin.y) < 0.98 else Vector3.RIGHT
 	var zittern := 0.16 * exp(-4.5 * f.alter) * sin(f.alter * 62.0)
 	var b := Basis.looking_at(hin, oben) * Basis(Vector3.RIGHT, zittern)
-	var g := f.groesse * smoothstep(0.0, 0.35, f.rest)
+	var g := lerpf(f.groesse, maxf(1.0, f.groesse * 0.85), minf(1.0, f.alter * 8.0)) * smoothstep(0.0, 0.35, f.rest)
 	f.knoten.transform = Transform3D(b.scaled(Vector3.ONE * maxf(g, 0.001)), f.ort + b.z * HERAUS * g)

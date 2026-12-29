@@ -46,8 +46,9 @@ func einrichten(sitzung: Node, nummer: int) -> void:
 	sitzung.ereignis.connect(_ereignis)
 	_process(0.0)
 
-func _schuss(von: int, _waffe: String, _ort: Vector3, _t: Vector3, _fall: float, ladung: float) -> void:
+func _schuss(von: int, waffe: String, _ort: Vector3, _t: Vector3, _fall: float, ladung: float) -> void:
 	if von == nr:
+		_mensch.waffe = waffe # der Schuss kann schneller da sein als die gemeldete Lage
 		_waffen.geschossen(ladung)
 		_anschlag_rest = 1.4
 
