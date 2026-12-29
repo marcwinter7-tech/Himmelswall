@@ -2,6 +2,7 @@ extends Camera3D
 ## Die Augen des Spielers: Sichtfeld und Zoom, Kopfnicken, Landung, Wackeln, Vorbeugen über die Brüstung, Benommenheit.
 
 const Orte := preload("res://src/daten/orte.gd")
+const Feder := preload("res://src/oberflaeche/figuren/feder.gd")
 const ZOOM := {"jagdbogen": 0.62, "pistole": 0.80}
 
 var wackeln_an := true
@@ -15,6 +16,9 @@ var _dauer := 0.0
 var _rest := 0.0
 var _zeit := 0.0
 var _schubs := Vector3.ZERO ## kurzer Stoß als Drehung in Radiant
+var grund_fov := 66.0 ## Sichtfeld ohne Spannung und Rückstoß, danach richtet sich das Maustempo
+var _ruck := Feder.new(4.6, 0.45) ## x = Sichtfeld in Grad, z = Rollen in Radiant. Beides ändert die Blickrichtung nicht.
+var _spannung := 0.0
 var _benommen := 0.0
 var _sprung_weich := 0.0
 
@@ -33,13 +37,22 @@ func wackeln(staerke: float, dauer: float) -> void:
 func schubs(drehung: Vector3) -> void:
 	_schubs += drehung * (1.0 if wackeln_an else 0.35)
 
+## Rückstoß, der das Zielen nicht stört: Die Bildmitte bleibt genau, wo sie ist
+func rueckstoss(sichtfeld: float, rollen: float) -> void:
+	if wackeln_an:
+		_ruck.stoss(Vector3(sichtfeld, 0.0, rollen), 0.3)
+
 func landung(wucht: float) -> void:
 	_landung = minf(_landung + wucht * 0.018, 0.14)
 
-## Alles Weitere zieht spieler.gd zusammen und ruft das hier einmal je Bild
-func stellen(delta: float, ort: Vector3, gier: float, nick: float, zielt: float, waffe: String, sichtfeld: float, gang: float, phase: float, benommen: bool, bebt: bool) -> void:
+## spannung = wie weit der Bogen gezogen ist. Alles Weitere zieht spieler.gd zusammen und ruft das hier einmal je Bild
+func stellen(delta: float, ort: Vector3, gier: float, nick: float, zielt: float, waffe: String, sichtfeld: float, gang: float, phase: float, benommen: bool, bebt: bool, spannung := 0.0) -> void:
 	_zeit += delta
-	fov = clampf(sichtfeld, 40.0, 110.0) * lerpf(1.0, ZOOM.get(waffe, 0.8), smoothstep(0.0, 1.0, zielt))
+	grund_fov = clampf(sichtfeld, 40.0, 110.0) * lerpf(1.0, ZOOM.get(waffe, 0.8), smoothstep(0.0, 1.0, zielt))
+	# Unter Spannung zieht sich der Blick ein wenig zusammen, beim Schuss springt er auf
+	_spannung = lerpf(_spannung, spannung if wackeln_an else 0.0, 1.0 - exp(-14.0 * delta))
+	_ruck.schritt(delta)
+	fov = grund_fov * (1.0 - 0.035 * _spannung * _spannung) + _ruck.wert.x
 	_benommen = lerpf(_benommen, 1.0 if benommen else 0.0, 1.0 - exp(-(4.0 if benommen else 5.5) * delta))
 	_landung = lerpf(_landung, 0.0, 1.0 - exp(-9.0 * delta))
 	_schubs = _schubs.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * delta))
@@ -63,7 +76,7 @@ func stellen(delta: float, ort: Vector3, gier: float, nick: float, zielt: float,
 	# Benommen: man sinkt in die Knie und alles schwankt
 	p.y -= 0.85 * _benommen
 	p += rechts * sin(_zeit * 1.9) * 0.10 * _benommen
-	var d := Vector3(nick, gier, 0.0) + _schubs
+	var d := Vector3(nick, gier, _ruck.wert.z) + _schubs
 	d.x += (sin(_zeit * 2.3) * 0.07 - 0.16) * _benommen
 	d.z += sin(_zeit * 1.7) * 0.16 * _benommen - cos(phase) * 0.0035 * g
 	if _rest > 0.0:
