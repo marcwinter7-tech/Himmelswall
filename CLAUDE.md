@@ -34,6 +34,7 @@
 - Kein `class_name`, keine Autoloads: Update-Pakete werden erst zur Laufzeit geladen. Immer `preload`.
 
 ## Stolperfallen
+- Die Bodenformel aus `src/logik/gelaende.gd` steht noch einmal in `assets/shader/teilchenflug.gdshaderinc`. Immer beide ändern.
 - `assets/modelle/brocken.glb` ist bei jedem Bau ein wenig anders. Bei Konflikten nie mischen, sondern neu bauen: `python3 werkzeuge/modelle/brocken.py assets/modelle/brocken.glb` (braucht `pip install bpy`), dann importieren.
 - Der sichtbare Splitter muss am Trefferpunkt der Regeln bleiben. Nach Änderungen an einer Bewegung: `tests/splitter.sh`.
 - Lautstärke laufender Klänge nur über Busse ändern, sonst kann Godot abstürzen.
