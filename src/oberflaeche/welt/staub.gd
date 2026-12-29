@@ -1,6 +1,6 @@
 extends Node3D
 ## Staub und Funken: der Hochbau (alles aus dem Plan und der einen Uhr) und die Wolke beim Durchbruch. Vorgebaut, damit nichts ruckelt.
-## Beim Hochbau liegt alles in zwei MultiMeshes in Metern über dem Mauerfuß, die Bewegung steckt in bauwolke.gdshader und funke.gdshader.
+## Beim Hochbau liegt alles in zwei MultiMeshes in Metern über dem Mauerfuß, die Bewegung steckt in bauwolke.gdshader und baufunke.gdshader.
 
 const Netzbau := preload("res://src/oberflaeche/welt/netzbau.gd")
 const Modelle := preload("res://src/oberflaeche/modelle.gd")
@@ -28,7 +28,7 @@ func bauen(unten: Node3D) -> void:
 	_loch = _wolke_bauen(90, " loch", unten, func(r: RandomNumberGenerator, i: int) -> Vector3: return Vector3(r.randf_range(-6, 6), r.randf_range(0, 7), -1.0 if i % 3 else 13.5), 2.4, 6.0)
 	_wolke = Netzbau.stoff("bauwolke")
 	_wolke.render_priority = 2 # nach dem Licht aus der Fuge
-	_funke = Netzbau.stoff("funke")
+	_funke = Netzbau.stoff("baufunke")
 	_funke.render_priority = 3
 	_staub = _schwarm(_wolke, unten)
 	_funken = _schwarm(_funke, unten)

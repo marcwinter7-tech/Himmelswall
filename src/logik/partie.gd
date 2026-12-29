@@ -11,8 +11,9 @@ const Wellenplan := preload("res://src/logik/wellenplan.gd")
 
 var team := Team.new()
 var zufall := RandomNumberGenerator.new()
-var phase := "pause" ## pause, welle, durchbruch, bau
-var rest := Werte.PAUSE_ERSTE ## Sekunden bis zum Ende von Pause, Durchbruch oder Bau
+var phase := "pause" ## pause (Ruhe, bis jemand läutet), vorlauf, welle, durchbruch, bau
+var rest := 0.0 ## Sekunden bis zum Ende von Vorlauf, Durchbruch oder Bau. In der Ruhe und in der Welle ohne Bedeutung.
+var laeuter := 0 ## wer die Glocke geläutet hat, 0: niemand oder schon gegangen
 var mauer := Werte.MAUERKRAFT
 var brocken: Array[Brocken] = []
 var kommen := [] ## noch nicht erschienene Brocken der Welle
@@ -33,7 +34,6 @@ func _init(stand := {}) -> void:
 	zufall.randomize()
 	if not stand.is_empty():
 		team.d = stand
-		rest = Werte.PAUSE
 	mauer = team.mauer_max()
 
 func hoehe() -> float:
@@ -48,6 +48,8 @@ func verlassen(nr: int) -> void:
 	if not spieler.has(nr):
 		return
 	spieler.erase(nr)
+	if nr == laeuter:
+		laeuter = 0 # seine Nummer bekommt vielleicht gleich jemand anderes. Die Welle kommt trotzdem.
 	if phase == "welle" and spieler.size() >= 1 and spieler.size() < staerke:
 		# Der Rest der Welle wird sofort leichter
 		var f: float = Werte.TEAM_LEBEN[spieler.size() - 1] / Werte.TEAM_LEBEN[staerke - 1]
@@ -74,13 +76,14 @@ func schritt(delta: float) -> void:
 	team.d.spielzeit += delta
 	for s: Dictionary in spieler.values():
 		s.benommen = maxf(0.0, s.benommen - delta)
-	if not abstimmung.is_empty():
+	# Ist die Mehrheit schon da, wartet der Bau nur noch auf das Ende der Welle. Dann läuft die Frage nicht mehr ab.
+	if not abstimmung.is_empty() and abstimmung.ja.size() < noetige_stimmen():
 		abstimmung.rest -= delta
 		if abstimmung.rest <= 0.0:
 			abstimmung = {}
 			ereignis.emit("abstimmung", [{}])
 	match phase:
-		"pause":
+		"vorlauf":
 			rest -= delta
 			if rest <= 0.0:
 				welle_starten()
@@ -95,21 +98,26 @@ func schritt(delta: float) -> void:
 			if rest <= 0.0:
 				_pause()
 
-func _pause(dauer := Werte.PAUSE) -> void:
+## Ruhe ohne Zeitlimit: Die nächste Welle kommt erst, wenn jemand läutet
+func _pause() -> void:
 	phase = "pause"
-	rest = dauer
+	rest = 0.0
+	laeuter = 0
 	brocken.clear()
 	mauer = team.mauer_max()
 	ereignis.emit("pause", [])
 	_abstimmung_pruefen()
 
 func glocke(nr: int) -> void:
-	if phase == "pause" and rest > 1.0:
-		rest = 1.0
+	if phase == "pause" and spieler.has(nr):
+		phase = "vorlauf"
+		rest = Werte.VORLAUF
+		laeuter = nr
 		ereignis.emit("glocke", [nr])
 
 func welle_starten() -> void:
 	phase = "welle"
+	rest = 0.0
 	staerke = clampi(spieler.size(), 1, 4)
 	mauer = team.mauer_max()
 	kratzer = 0.0
@@ -408,7 +416,7 @@ func _durchrennen(delta: float) -> void:
 func kaufen(nr: int, id: String) -> void:
 	var grund: String = team.sperre(id)
 	if grund == "" and id == "stockwerk" and phase != "pause":
-		grund = "Hochbauen geht nur zwischen zwei Wellen."
+		grund = "Die Glocke hat schon geläutet. Hochbauen geht nach der Welle." if phase == "vorlauf" else "Hochbauen geht nur zwischen zwei Wellen."
 	if grund != "":
 		ereignis.emit("geht_nicht", [nr, grund])
 		return

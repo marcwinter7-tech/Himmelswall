@@ -117,5 +117,5 @@ class Rechner extends Node:
 			var k: String = modell.einkaufen(sicht)
 			if k != "" and s.abstimmung.is_empty():
 				s.kaufen(k)
-			elif k == "" and s.rest < 12.0:
+			elif k == "" and s.abstimmung.is_empty():
 				s.glocke()

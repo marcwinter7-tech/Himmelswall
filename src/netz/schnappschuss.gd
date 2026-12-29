@@ -3,7 +3,7 @@ extends RefCounted
 ## Ein Brocken braucht 9 Bytes, ein Spieler 24. Geht ein Paket verloren, kommt gleich das nächste.
 
 const Werte := preload("res://src/daten/werte.gd")
-const PHASEN := ["pause", "welle", "durchbruch", "bau"]
+const PHASEN := ["pause", "welle", "durchbruch", "bau", "vorlauf"]
 const Z_VON := -150.0
 const Z_WEITE := 220.0
 const KOPF := 9

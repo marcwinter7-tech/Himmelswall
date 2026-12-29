@@ -47,6 +47,7 @@ func auffrischen() -> void:
 	_werte.add_child(Kaufkarte.wertzeile("Mauerkraft jetzt", "%s / %s" % [Zahlen.kurz(ceilf(maxf(0.0, _sitzung.mauer))), Zahlen.kurz(t.mauer_max())], ""))
 	_werte.add_child(Kaufkarte.wertzeile("Dorfstimmung (so viel Münzen gibt es)", Zahlen.prozent(t.d.stimmung), ""))
 	_werte.add_child(Kaufkarte.wertzeile("Zwischen den Wellen", "wird alles repariert", ""))
+	_werte.add_child(Kaufkarte.wertzeile("Nächste Welle", "erst, wenn jemand läutet", ""))
 	_bild.queue_redraw()
 	if t.d.abschnitt_fertig:
 		karte.zeigen({"bild": Thema.symbol("mauer"), "name": "Fortsetzung folgt", "unter": "Stockwerk %d ist bezahlt" % (s + 1),
@@ -56,7 +57,7 @@ func auffrischen() -> void:
 	var grund: String = t.sperre("stockwerk")
 	var dazu := "" if _sitzung.spieler.size() < 2 else " Die Mehrheit muss zustimmen."
 	if grund == "" and _sitzung.phase != "pause":
-		grund = "Gebaut wird erst nach dieser Welle."
+		grund = "Die Glocke hat geläutet. Gebaut wird nach dieser Welle." if _sitzung.phase == "vorlauf" else "Gebaut wird erst nach dieser Welle."
 	karte.zeigen({"id": "stockwerk", "bild": Thema.symbol("mauer"), "name": "Stockwerk %d bauen" % (s + 1), "unter": "Ihr steht auf Stockwerk %d" % s,
 		"text": ("Der höchste Punkt dieses Abschnitts. Von dort seht ihr, was als Nächstes kommt." if letztes else "Die Mauer schiebt sich mit euch obendrauf nach oben. Stärkere Brocken, aber auch mehr Münzen.") + dazu,
 		"zeilen": [] if letztes else zugewinn(t, s + 1), "preis": t.preis("stockwerk"), "grund": grund})

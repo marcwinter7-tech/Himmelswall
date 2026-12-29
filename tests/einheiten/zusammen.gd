@@ -50,8 +50,7 @@ func test_abstimmung_wer_geht() -> void:
 func test_abstimmung_ueber_die_welle() -> void:
 	var p := partie(2, REICH.duplicate(true))
 	p.kaufen(1, "stockwerk")
-	p.glocke(1)
-	bis(p, "welle")
+	naechste_welle(p, 2)
 	p.stimme(2, true)
 	gleich(p.team.d.stock, 1, "nicht mitten in der Welle")
 	p.kaufen(1, "stockwerk")
@@ -60,8 +59,41 @@ func test_abstimmung_ueber_die_welle() -> void:
 	p.brocken.clear()
 	p.schritt(0.05)
 	gleich([p.team.d.stock, p.phase], [2, "bau"], "gleich nach der Welle wird gebaut")
-	bis(p, "pause", 10.0)
+	ist(bis(p, "pause", Werte.BAU_DAUER + 0.2), "Bau fertig")
 	nahe(p.mauer, 150.0, "neue Mauerkraft")
+
+func test_abstimmung_und_glocke() -> void:
+	# Offene Frage, jemand läutet, die Mehrheit kommt erst im Vorlauf: Die Welle kommt trotzdem, gebaut wird danach
+	var p := partie(3, REICH.duplicate(true))
+	p.kaufen(1, "stockwerk")
+	p.glocke(3)
+	ist(not p.abstimmung.is_empty(), "Läuten beendet die Frage nicht")
+	p.stimme(2, true)
+	gleich([p.phase, p.team.d.stock], ["vorlauf", 1], "im Vorlauf wird nicht mehr gebaut")
+	p.kaufen(3, "stockwerk")
+	ist(ereignisse("geht_nicht").back()[1].contains("schon geläutet"), "und das wird erklärt")
+	ist(bis(p, "welle", 3.2), "die Welle kommt")
+	p.kommen.clear()
+	brocken(p, "laeufer") # tut nichts, hält aber die Welle am Laufen
+	laufen(p, 60.0)
+	gleich([p.phase, p.abstimmung.get("ja")], ["welle", [1, 2]], "beschlossen bleibt beschlossen, auch nach mehr als 30 Sekunden")
+	p.kommen.clear()
+	p.brocken.clear()
+	p.schritt(0.05)
+	gleich([p.team.d.stock, p.phase], [2, "bau"], "gleich nach der Welle wird gebaut")
+	# Ohne Mehrheit läuft die Frage auch in der Welle ab
+	p = partie(3, REICH.duplicate(true))
+	p.kaufen(1, "stockwerk")
+	p.glocke(1)
+	laufen(p, 30.5)
+	gleich(p.abstimmung, {}, "ohne Mehrheit ist nach 30 Sekunden Schluss")
+	# Wer gefragt hat, kann auch Beschlossenes noch zurückziehen
+	p = partie(3, REICH.duplicate(true))
+	p.kaufen(1, "stockwerk")
+	naechste_welle(p, 2)
+	p.stimme(2, true)
+	p.stimme(1, false)
+	gleich(p.abstimmung, {}, "zurückgezogen")
 
 func test_benommen() -> void:
 	var p := partie(2)
@@ -152,9 +184,10 @@ func test_langes_ganzes_spiel() -> void:
 			var k: String = m.einkaufen(p)
 			if k != "":
 				p.kaufen(1, k)
+			else:
+				p.glocke(1)
 	ist(p.team.d.abschnitt_fertig, "Abschnitt geschafft")
 	gleich(p.team.d.punkte, 9, "9 Skillpunkte")
 	ist(p.team.punkte_frei() >= 0, "nie mehr Punkte ausgegeben als da")
 	ist(p.team.d.muenzen >= 0.0, "nie Schulden")
-	laufen(p, 60.0)
-	ist(p.phase in ["pause", "welle"], "danach geht es weiter")
+	ist(naechste_welle(p), "danach geht es weiter")

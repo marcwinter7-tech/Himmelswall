@@ -46,14 +46,15 @@ func einrichten(sitzung: Node, nummer: int) -> void:
 	sitzung.ereignis.connect(_ereignis)
 	_process(0.0)
 
-func _schuss(von: int, _waffe: String, _ort: Vector3, _t: Vector3, _fall: float, _ladung: float) -> void:
+func _schuss(von: int, waffe: String, _ort: Vector3, _t: Vector3, _fall: float, ladung: float) -> void:
 	if von == nr:
-		_waffen.geschossen()
+		_mensch.waffe = waffe # der Schuss kann schneller da sein als die gemeldete Lage
+		_waffen.geschossen(ladung)
 		_anschlag_rest = 1.4
 
 func _ereignis(name: String, werte: Array) -> void:
 	if name == "aufgeholfen" and werte[0] == nr:
-		_mensch.rueckstoss = 0.6
+		_mensch.geschossen(0.4)
 
 func _process(delta: float) -> void:
 	if _sitzung == null or not _sitzung.spieler.has(nr):

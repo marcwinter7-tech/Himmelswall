@@ -12,6 +12,7 @@ const Laufen := preload("res://src/oberflaeche/figuren/spieler_laufen.gd")
 const Kamera := preload("res://src/oberflaeche/figuren/spieler_kamera.gd")
 const Schuss := preload("res://src/oberflaeche/figuren/spieler_schuss.gd")
 const Waffenhand := preload("res://src/oberflaeche/figuren/waffenhand.gd")
+const Feuer := preload("res://src/oberflaeche/figuren/muendungsfeuer.gd")
 const MAUS_TEMPO := 0.0021 ## Radiant je Bildpunkt bei Empfindlichkeit 1
 
 var gesperrt := false ## Menü offen: keine Eingaben
@@ -66,6 +67,8 @@ func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 func _einstellung(_name: String) -> void:
 	kamera.wackeln_an = _einstellungen.werte.wackeln
 	kamera.kopfnicken = 1.0 if _einstellungen.werte.wackeln else 0.0
+	_hand.wackeln_an = _einstellungen.werte.wackeln
+	Feuer.blitze_an = _einstellungen.werte.blitze
 
 # --- Auskunft für die Anzeige ---
 
@@ -90,7 +93,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# Herangezoomt dreht man entsprechend langsamer
-		var f: float = MAUS_TEMPO * _einstellungen.werte.maus * kamera.fov / 66.0
+		var f: float = MAUS_TEMPO * _einstellungen.werte.maus * kamera.grund_fov / 66.0
 		gier = wrapf(gier - e.relative.x * f, -PI, PI)
 		nick = clampf(nick - e.relative.y * f * (-1.0 if _einstellungen.werte.maus_umkehren else 1.0), -1.553, 1.553)
 	elif e.is_action_pressed("waffe1"):
@@ -143,13 +146,13 @@ func _process(delta: float) -> void:
 	var schwank: float = deg_to_rad(Werte.WAFFEN[w.art].wackeln) * w.ladung * _sitzung.team.ruhe() * (0.5 if zielt > 0.5 else 1.0)
 	var g := gier + sin(_zeit * 1.3) * schwank
 	var n := nick + sin(_zeit * 1.9 + 1.0) * schwank
-	kamera.stellen(delta, _laufen.ort, g, n, zielt, _hand.art, _einstellungen.werte.fov, _laufen.gang, _laufen.phase, not wach, _sitzung.phase == "bau")
+	kamera.stellen(delta, _laufen.ort, g, n, zielt, _hand.art, _einstellungen.werte.fov, _laufen.gang, _laufen.phase, not wach, _sitzung.phase == "bau", w.ladung)
 	var blick := Vector2(wrapf(gier - _blick_vorher.x, -PI, PI), nick - _blick_vorher.y)
 	_blick_vorher = Vector2(gier, nick)
 	for k in _schuss.bedienen(delta, eingabe.abzug, frei and _hand.bereit(), zielt > 0.5, kamera, _sitzung, func(links: bool) -> Vector3: return _hand.muendung(kamera, links), kampfbild):
 		_klingen(k, 0.0)
 	_schuss.fliegen(delta, _sitzung, kampfbild)
-	_hand.stellen(delta, w, _sitzung.team, smoothstep(0.0, 1.0, zielt), _laufen.gang, _laufen.phase, blick, _laufen.tempo.y, not wach)
+	_hand.stellen(delta, w, _sitzung.team, smoothstep(0.0, 1.0, zielt), _laufen.gang, _laufen.phase, blick, _laufen.tempo.rotated(Vector3.UP, -gier), not wach)
 	if not bot:
 		_benutzen(delta, frei)
 	_sitzung.lage(_laufen.ort, gier, nick, w.art, w.ladung, _laufen.gang)
@@ -165,7 +168,7 @@ func _benutzen(delta: float, frei: bool) -> void:
 			was = "aufhelfen"
 		elif _nah(Orte.STAND, Orte.STAND_WEITE):
 			was = "stand"
-		elif _sitzung.phase == "pause" and _sitzung.rest > 1.0 and _nah(Orte.GLOCKE, Orte.GLOCKE_WEITE):
+		elif _sitzung.phase == "pause" and _nah(Orte.GLOCKE, Orte.GLOCKE_WEITE):
 			was = "glocke"
 	if was != benutzbar:
 		benutzbar = was
@@ -225,11 +228,14 @@ func _abgefeuert(w: Waffe, ladung: float) -> void:
 	_hand.geschossen(w, ladung, w.warten)
 	if w.art == "pistole":
 		kamera.schubs(Vector3(0.012, randf_range(-0.004, 0.004), randf_range(-0.006, 0.006)))
+		kamera.rueckstoss(1.3, 0.007 * (-1.0 if w.linke_hand else 1.0))
 	else:
 		kamera.schubs(Vector3(0.006 * ladung, 0.0, 0.0))
+		kamera.rueckstoss(1.9 * ladung, -0.006 * ladung)
 
 func _gelandet(wucht: float) -> void:
 	kamera.landung(wucht)
+	_hand.gelandet(wucht)
 	_klingen("landen", 0.0)
 
 func _klingen(name: String, laut: float) -> void:

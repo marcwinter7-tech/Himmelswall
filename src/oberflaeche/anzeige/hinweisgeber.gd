@@ -125,7 +125,7 @@ func _dran(id: String, w: RefCounted) -> bool:
 		"stockwerk": return pause and int(t.d.stock) == 1 and t.anfuehrer_besiegt(1) and t.sperre("stockwerk") == ""
 		"pistole": return pause and t.sperre("waffe:pistole") == ""
 		"turm": return pause and t.d.tuerme.is_empty() and t.sperre("turm:schuetzenturm") == ""
-		"glocke": return pause and _sitzung.rest > 7.0 and _sitzung.rest < 16.0 and int(t.d.statistik.wellen) >= 2
+		"laeuten": return pause
 	return false
 
 func _getan(id: String, w: RefCounted) -> bool:
@@ -143,5 +143,5 @@ func _getan(id: String, w: RefCounted) -> bool:
 		"stockwerk": return int(t.d.stock) > 1
 		"pistole": return "pistole" in t.d.waffen
 		"turm": return not t.d.tuerme.is_empty()
-		"glocke": return _geschehen.has("gelaeutet") or _sitzung.phase != "pause"
+		"laeuten": return _geschehen.has("gelaeutet") or _sitzung.phase != "pause"
 	return false

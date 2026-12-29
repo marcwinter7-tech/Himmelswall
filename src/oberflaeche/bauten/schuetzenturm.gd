@@ -7,6 +7,7 @@ const Geschosse := preload("res://src/logik/geschosse.gd")
 const Stoff := preload("res://src/oberflaeche/figuren/waffen_stoff.gd")
 const Mensch := preload("res://src/oberflaeche/figuren/mensch.gd")
 const Waffen := preload("res://src/oberflaeche/figuren/mensch_waffen.gd")
+const Feder := preload("res://src/oberflaeche/figuren/feder.gd")
 const PLATZ := Vector3(0.0, Orte.TURM_HOEHE, -0.30)
 # Aufbau: Teil, Beginn, Dauer (Sekunden), Fallhöhe
 const ABLAUF := [["turm_schuetze_unten", 0.0, 0.55, 0.0], ["turm_schuetze_oben", 0.45, 0.45, 5.0], ["turm_schuetze_dach", 0.85, 0.50, 7.0]]
@@ -29,6 +30,7 @@ var _ladung := 0.0
 var _pause := 0.0
 var _ziel := 0
 var _zeit := 0.0
+var _ruck := Feder.new(3.4, 0.22) ## Dach und Wimpel zittern nach jedem Schuss leicht nach
 
 func bauen(sitzung: Node, klang: Node, nr: int, sofort: bool) -> void:
 	_sitzung = sitzung
@@ -44,6 +46,7 @@ func bauen(sitzung: Node, klang: Node, nr: int, sofort: bool) -> void:
 	_figur.bauen("mensch_b", Color("#3f8f6a") if nr % 2 == 0 else Color("#8a5aa8"))
 	_waffen = Waffen.new()
 	_waffen.bauen(_figur, false)
+	_figur.nachlegen = minf(0.7, Werte.TUERME.schuetzenturm.takt * 0.55)
 	# Eine kleine Lampe unterm Dach, sonst steht sie im Dunkeln
 	var licht := OmniLight3D.new()
 	licht.position = Vector3(0.0, Orte.TURM_HOEHE + 2.0, -0.7)
@@ -68,6 +71,7 @@ func geschossen(brocken_id: int) -> void:
 	_ladung = 0.0
 	_pause = 0.22
 	_waffen.geschossen()
+	_ruck.stoss(Vector3(0.010, 0.16, 0.0), 0.2)
 	if _klang:
 		_klang.spiele("turm_schuss", global_position + PLATZ, -5.0)
 
@@ -75,7 +79,9 @@ func _process(delta: float) -> void:
 	_zeit += delta
 	if _bau < FERTIG + 1.0:
 		_aufbau(delta)
-	_wimpel.rotation.y = 0.5 + sin(_zeit * 0.7) * 0.35 + sin(_zeit * 2.3) * 0.08
+	var r := _ruck.schritt(delta)
+	_teile[2].rotation.x = r.x
+	_wimpel.rotation.y = r.y + 0.5 + sin(_zeit * 0.7) * 0.35 + sin(_zeit * 2.3) * 0.08
 	_figur_stellen(delta)
 
 func _aufbau(delta: float) -> void:

@@ -4,6 +4,7 @@ extends VBoxContainer
 const Thema := preload("res://src/oberflaeche/anzeige/thema.gd")
 const Bauteile := preload("res://src/oberflaeche/anzeige/bauteile.gd")
 const Balken := preload("res://src/oberflaeche/anzeige/balken.gd")
+const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
 const Zahlen := preload("res://src/logik/zahlen.gd")
 
 var _sitzung: Node
@@ -15,7 +16,6 @@ var _stimmung_text: Label
 var _zeit := 0.0
 var _mit_stimmung := true
 var _vorher := -1.0
-var _ruck := 0.0
 
 ## breit: so lang ist der Balken
 func einrichten(sitzung: Node, breit := 380.0, mit_stimmung := true) -> void:
@@ -43,9 +43,11 @@ func zeigen(delta: float) -> void:
 	_balken.anteil = a
 	_zahl.text = "%s / %s" % [Zahlen.kurz(ceilf(da)), Zahlen.kurz(voll)]
 	if _vorher >= 0.0 and a < _vorher - 0.0001:
-		_ruck = minf(1.0, _ruck + 0.5)
+		Bewegung.quetschen(_bild, 0.09)
+	elif _vorher >= 0.0 and _vorher < 0.985 and a >= 0.999: # frisch geflickt
+		Bewegung.huepfen(_bild, 0.22)
+		Bewegung.huepfen(_zahl, 0.08)
 	_vorher = a
-	_ruck = maxf(0.0, _ruck - delta * 3.0)
 	_zeit += delta
 	var knapp := a < 0.3
 	var puls := 0.5 + 0.5 * sin(_zeit * 9.0)
@@ -54,7 +56,7 @@ func zeigen(delta: float) -> void:
 		f = Thema.gefahr().lerp(Color.WHITE, puls * 0.45)
 	_balken.farbe = f
 	_bild.pivot_offset = _bild.size * 0.5
-	_bild.scale = Vector2.ONE * (1.0 + 0.14 * _ruck + (0.1 * puls if knapp else 0.0))
+	_bild.scale = Vector2.ONE * (1.0 + (0.1 * puls if knapp else 0.0))
 	var st: float = _sitzung.team.d.stimmung
 	_stimmung.visible = _mit_stimmung and st < 0.995
 	if _stimmung.visible:

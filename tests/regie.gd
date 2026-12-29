@@ -7,6 +7,8 @@ extends Node
 ##   --bilder=ORDNER --bei=2,10,30  Bilder zu diesen Spielsekunden               --grafik=2 --name=Mia --farbe=1
 ##   --menue=stand|sterne|pause  dieses Menü öffnen      --blick=gier,nick  ohne Bot fester Blick (Grad), --ort=x,z  Standort
 ##   --pistole       der Bot nimmt immer die Pistole
+##   --laeuten=5     so viele Sekunden nach Beginn der Ruhe die Glocke läuten, 0 = nie. Ohne Angabe läutet der Bot nach dem Einkaufen,
+##                   ohne Bot läutet es nach 17 Sekunden, in einem neuen Spiel zuerst nach 6
 ##   --ohne3d        Welt gar nicht zeichnen, für schnelle Läufe mit Fenster
 ##   --ablauf        prüft Titelbild, Spielen, Menüs, Speichern, Laden und Rückkehr zum Titelbild
 ##   --bis_schluss   erst nach dem Abschnittsende aufhören
@@ -25,6 +27,7 @@ var _mauer: Node
 var _ende := INF
 var _bilder := 0
 var _warten := 0
+var _ruhe := 0.0
 
 func uebernimmt(s: Node) -> bool:
 	spiel = s
@@ -81,13 +84,17 @@ func _ablauf() -> void:
 	m.stand.schliessen()
 	await warte.call(0.3)
 	soll.call(not m.spieler.gesperrt, "Nach dem Stand geht es weiter")
+	s.glocke() # mit Fenster hat das schon die Taste G erledigt
+	await warte.call(0.2)
 	m._oeffnen(m.pause)
 	var rest: float = s.rest
 	await warte.call(0.5)
-	soll.call(s.angehalten and is_equal_approx(rest, s.rest), "Pause hält allein alles an")
+	soll.call(s.angehalten and is_equal_approx(rest, s.rest), "Pause hält allein auch den Vorlauf an")
 	m.pause.schliessen()
 	await warte.call(0.5)
 	soll.call(not s.angehalten and (s.rest < rest or s.phase == "welle"), "Nach der Pause läuft die Zeit")
+	await warte.call(3.0)
+	soll.call(s.phase == "welle", "3 Sekunden nach dem Läuten kommt die Welle")
 	m._oeffnen(m.pause)
 	m.pause._zum_titel()
 	await warte.call(1.5)
@@ -96,6 +103,9 @@ func _ablauf() -> void:
 	await warte.call(1.5)
 	soll.call(spiel.sitzung != null and spiel.sitzung.team.d.schmiede == 2 and spiel.sitzung.team.d.muenzen < 500.0, "Spielstand geladen")
 	soll.call(spiel.sitzung._tisch != null, "Offen für Freunde")
+	soll.call(spiel.sitzung.phase == "pause", "Nach dem Laden ist Ruhe")
+	if DisplayServer.get_name() != "headless":
+		await _an_der_glocke(spiel.mauer, spiel.sitzung, soll, warte)
 	spiel.zurueck()
 	await warte.call(1.5)
 	spiel.einstellungen.werte.adresse = ""
@@ -149,11 +159,23 @@ func _haende(m: Node, s: Node, soll: Callable, warte: Callable) -> void:
 		_druecken("menue", false)
 		await warte.call(0.8)
 		soll.call(not m.stand.offen and m.pause.offen == (i == 1), "Esc, Schritt %d" % (i + 1))
+	soll.call(s.phase == "pause", "Ohne Läuten kommt nichts")
 	_druecken("glocke", true)
 	await warte.call(0.2)
 	_druecken("glocke", false)
+	await warte.call(0.1)
+	soll.call(s.phase == "vorlauf" and s.laeuter == s.ich, "G läutet die Glocke")
+
+## E an der Glocke, nur mit Fenster
+func _an_der_glocke(m: Node, s: Node, soll: Callable, warte: Callable) -> void:
+	m.spieler._laufen.an_stelle(Vector3(7.2, 0, 7.6))
 	await warte.call(0.4)
-	soll.call(s.phase == "welle" or s.rest <= 3.0, "G läutet die Welle ein")
+	soll.call(m.spieler.benutzbar == "glocke", "An der Glocke steht, dass man läuten kann")
+	_druecken("benutzen", true)
+	await warte.call(0.2)
+	_druecken("benutzen", false)
+	await warte.call(0.2)
+	soll.call(s.phase == "vorlauf" and m.spieler.benutzbar == "", "E an der Glocke läutet, danach geht es kein zweites Mal")
 
 func _los() -> void:
 	spiel.platz = int(arg.get("platz", "-1"))
@@ -207,6 +229,7 @@ func _process(delta: float) -> void:
 			bot.guete = float(arg.bot) if arg.bot != "1" else 0.6
 			bot.kauft = arg.get("kaeufer", "1") != "0"
 			bot.nur_pistole = arg.has("pistole")
+			bot.laeutet = not arg.has("laeuten")
 			add_child(bot)
 			bot.einrichten(spiel.sitzung, _mauer.spieler)
 		if arg.has("ort"):
@@ -217,6 +240,7 @@ func _process(delta: float) -> void:
 			_mauer.spieler.bot = true
 			_mauer.spieler.eingabe.blick = Vector2(deg_to_rad(float(b[0])), deg_to_rad(float(b[1])))
 	if spiel.sitzung:
+		_glocke(delta, spiel.sitzung)
 		bericht.mitspieler = maxi(bericht.mitspieler, spiel.sitzung.spieler.size())
 		bericht.gesehen = maxi(bericht.gesehen, spiel.sitzung.brocken.size())
 	# Nur kurz vor einem Bild die Welt zeichnen, das spart ohne Grafikkarte fast die ganze Rechenzeit. Braucht --fixed-fps.
@@ -226,6 +250,14 @@ func _process(delta: float) -> void:
 	if zeit >= _ende:
 		_ende = INF
 		_schluss_machen()
+
+func _glocke(delta: float, s: Node) -> void:
+	_ruhe = _ruhe + delta if _mauer and s.phase == "pause" and not s.angehalten else 0.0
+	if _ruhe == 0.0 or arg.has("ablauf") or arg.has("join") or (bot and not arg.has("laeuten")):
+		return
+	var nach := float(arg.get("laeuten", "17" if s.team.d.statistik.wellen + s.team.d.statistik.durchbrueche > 0 or arg.has("stand") else "6"))
+	if nach > 0.0 and _ruhe >= nach:
+		s.glocke()
 
 func _menue() -> void:
 	await get_tree().create_timer(0.6).timeout

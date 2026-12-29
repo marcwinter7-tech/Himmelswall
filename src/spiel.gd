@@ -9,6 +9,7 @@ const Sitzung := preload("res://src/netz/sitzung.gd")
 const Welt := preload("res://src/oberflaeche/welt/welt.gd")
 const Titelbild := preload("res://src/oberflaeche/menues/titelbild.gd")
 const Vorhang := preload("res://src/oberflaeche/anzeige/vorhang.gd")
+const Ausgang := preload("res://src/ausgang.gd")
 const AufDerMauer := preload("res://src/auf_der_mauer.gd")
 const Nachschub := preload("res://src/update/nachschub.gd")
 const Version := preload("res://src/update/version.gd")
@@ -25,6 +26,7 @@ var _titelbild: Titelbild
 var _vorhang := Vorhang.new()
 var _speichern_in := -1.0
 var _wechselt := false
+var _beendet := false
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
@@ -185,10 +187,13 @@ func speichern() -> void:
 			sitzung.meldung.emit(Spielstand.hinweis)
 
 func beenden() -> void:
+	if _beendet:
+		return
+	_beendet = true
 	speichern()
 	if sitzung:
 		sitzung.beenden()
-	get_tree().quit()
+	Ausgang.gehen(get_tree())
 
 func _notification(was: int) -> void:
 	if was == NOTIFICATION_WM_CLOSE_REQUEST:

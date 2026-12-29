@@ -211,7 +211,7 @@ func _anders(a: Dictionary, b: Dictionary) -> Array:
 func _stoffwerte() -> Dictionary:
 	var z := {}
 	for k: String in Netzbau._stoffe:
-		if k.get_slice(" ", 0) in ["flugstein", "glut", "bauwolke", "funke", "strahl", "schein", "vogel"]:
+		if k.get_slice(" ", 0) in ["flugstein", "glut", "bauwolke", "baufunke", "strahl", "schein", "vogel"]:
 			continue
 		var m: ShaderMaterial = Netzbau._stoffe[k]
 		for u: Dictionary in m.shader.get_shader_uniform_list():

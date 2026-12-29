@@ -41,12 +41,18 @@ func laufen(p: Partie, sekunden: float, schritt := 0.05) -> void:
 		p.schritt(schritt)
 
 ## Lässt die Zeit laufen, bis die Phase erreicht ist. false nach höchstens "sekunden".
+## Von allein läutet niemand: Wer auf die nächste Welle wartet, nimmt naechste_welle().
 func bis(p: Partie, phase: String, sekunden := 120.0) -> bool:
 	for i in int(sekunden / 0.05):
 		if p.phase == phase:
 			return true
 		p.schritt(0.05)
 	return p.phase == phase
+
+## Läutet und wartet den Vorlauf ab
+func naechste_welle(p: Partie, wer := 1) -> bool:
+	p.glocke(wer)
+	return bis(p, "welle", Werte.VORLAUF + 0.2)
 
 ## Setzt einen einzelnen Brocken aufs Feld, alles andere verschwindet
 func brocken(p: Partie, art: String, z := -40.0, x := 0.0) -> RefCounted:

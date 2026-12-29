@@ -2,6 +2,7 @@ extends RefCounted
 ## Kleine Bausteine für alle Menüs und Anzeigen: Texte, Knöpfe, Symbole, Preise, Tasten.
 
 const Thema := preload("res://src/oberflaeche/anzeige/thema.gd")
+const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
 const Eingaben := preload("res://src/eingaben.gd")
 const Werte := preload("res://src/daten/werte.gd")
 const Skilltree := preload("res://src/daten/skilltree.gd")
@@ -68,6 +69,7 @@ static func knopf(inhalt: String, klang: Node, haupt := false, symbol := "") -> 
 
 static func vertonen(b: BaseButton, klang: Node, name := "knopf") -> void:
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	Bewegung.knopf(b)
 	b.mouse_entered.connect(func() -> void:
 		if not b.disabled:
 			ton(klang, "knopf_drueber"))

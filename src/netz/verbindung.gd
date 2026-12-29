@@ -54,9 +54,16 @@ func abholen() -> Array:
 			break
 	return liste
 
+## Eine Gegenstelle kann schon weg sein, obwohl ihr Abschied noch ungelesen in der Liste aus abholen() steht.
+## Dann ist sie nicht mehr "active", und jede andere Frage an sie wäre ein Fehler.
 func senden(an: ENetPacketPeer, kanal: int, daten: PackedByteArray) -> void:
-	if an.get_state() == ENetPacketPeer.STATE_CONNECTED:
+	if an.is_active() and an.get_state() == ENetPacketPeer.STATE_CONNECTED:
 		an.send(kanal, daten, ENetPacketPeer.FLAG_RELIABLE if kanal == SICHER else 0)
+
+## Auflegen, sobald alles Verschickte angekommen ist
+func auflegen(wen: ENetPacketPeer) -> void:
+	if wen.is_active():
+		wen.peer_disconnect_later()
 
 func schliessen() -> void:
 	if _host == null:

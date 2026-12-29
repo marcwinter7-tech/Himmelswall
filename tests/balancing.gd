@@ -1,6 +1,7 @@
 extends SceneTree
 ## Balancing-Prüfung mit den echten Spielregeln: wie lange dauern Stockwerk 1 bis 3, wann kommt der nächste Kauf?
-## Aufruf: godot --headless --path . -s tests/balancing.gd [-- --laeufe=20]
+## Aufruf: godot --headless --path . -s tests/balancing.gd [-- --laeufe=20 --ruhe=17]
+## --ruhe: nach so vielen Sekunden Ruhe wird geläutet. 17 und der Vorlauf ergeben die 20 Sekunden, mit denen der Spielplan rechnet.
 ## Schätzung: Der Schütze ist ein Rechenmodell, kein Mensch.
 
 const Partie := preload("res://src/logik/partie.gd")
@@ -14,6 +15,9 @@ const SKILLWEGE := {
 	"baumeister": ["gute_schule", "flinke_maurer", "sparfuchs", "gute_schule", "gute_schule", "adleraugen", "pfeilhagel"],
 	"keine": [],
 }
+
+const RUHE_ERSTE := 6.0 ## vor der allerersten Welle gibt es noch nichts zu kaufen
+var ruhe := 17.0
 
 func lauf(saat: int, spieler: int, quote: float, schwach: float, skills: Array) -> Dictionary:
 	var p := Partie.new()
@@ -35,6 +39,7 @@ func lauf(saat: int, spieler: int, quote: float, schwach: float, skills: Array) 
 			"abschnitt_fertig": ablauf.fertig = true
 	)
 	var denken := 6.0
+	var ruhig := 0.0
 	while not ablauf.fertig and p.zeit < 3600.0:
 		p.schritt(0.05)
 		for s: RefCounted in schuetzen:
@@ -47,6 +52,10 @@ func lauf(saat: int, spieler: int, quote: float, schwach: float, skills: Array) 
 				p.kaufen(1, k)
 				for i in range(2, spieler + 1):
 					p.stimme(i, true)
+		ruhig = ruhig + 0.05 if p.phase == "pause" else 0.0
+		var soll := minf(ruhe, RUHE_ERSTE) if p.team.d.statistik.wellen + p.team.d.statistik.durchbrueche == 0 else ruhe
+		if p.phase == "pause" and ruhig >= soll - 0.001:
+			p.glocke(randi() % spieler + 1) # wer läutet, ist egal
 	erg.ende = p.zeit
 	erg.team = p.team
 	return erg
@@ -59,6 +68,8 @@ func _init() -> void:
 			nur = int(a.get_slice("=", 1))
 		if a.begins_with("--laeufe="):
 			laeufe = int(a.get_slice("=", 1))
+		if a.begins_with("--ruhe="):
+			ruhe = float(a.get_slice("=", 1))
 	var faelle := [[1, .3, .1, "gemischt"], [1, .5, .15, "gemischt"], [1, .7, .2, "gemischt"], [1, .85, .4, "gemischt"], [2, .6, .2, "gemischt"], [3, .6, .2, "gemischt"], [4, .6, .2, "gemischt"],
 			[1, .6, .2, "keine"], [1, .6, .2, "bogen"], [1, .6, .2, "pistole"], [1, .6, .2, "zerstoerer"], [1, .6, .2, "baumeister"]]
 	for fnr in faelle.size():

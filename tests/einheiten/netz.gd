@@ -215,6 +215,7 @@ func test_gastgeber_weg_und_niemand_da() -> void:
 
 func test_anhalten() -> void:
 	var h := _gastgeber()
+	h.glocke()
 	h.angehalten = true
 	var rest := h._partie.rest
 	for i in 10:
@@ -237,6 +238,10 @@ func test_abstimmung_im_netz() -> void:
 	await _drin(g)
 	g.kaufen("stockwerk")
 	ist(await _bis(func() -> bool: return not g.abstimmung.is_empty() and not h.abstimmung.is_empty()), "Frage steht überall")
+	g.glocke()
+	ist(await _bis(func() -> bool: return g.phase == "vorlauf"), "läuten geht trotz offener Frage")
+	h._partie._pause()
+	ist(await _bis(func() -> bool: return g.phase == "pause"), "Ruhe")
 	gleich([g.abstimmung.von, g.abstimmung.ja], [2, [2]], "wer gefragt hat")
 	var spaet := _gast("Cem")
 	await _drin(spaet)
@@ -244,6 +249,73 @@ func test_abstimmung_im_netz() -> void:
 	h.stimme(true)
 	ist(await _bis(func() -> bool: return g.team.d.stock == 2 and spaet.phase == "bau"), "gebaut")
 	gleich([g.hoehe(), g.abstimmung], [23.0, {}], "Mauer höher, Frage weg")
+	await _ende()
+
+## Zwei gehen im selben Augenblick, während der Gastgeber kurz hängt. Fehlerzeilen von Godot fallen in alle.sh auf.
+## Abschiedsgruß und Auflegen können dabei zusammen abgeholt werden: Der Gruß wird erst gelesen, wenn die Gegenstelle schon weg ist.
+func test_zwei_gehen_zugleich() -> void:
+	var h := _gastgeber()
+	var a := _gast()
+	await _drin(a)
+	var b := _gast("Cem", 2)
+	await _drin(b)
+	var c := _gast("Dora", 3)
+	await _drin(c)
+	h.set_process(false)
+	a.beenden()
+	b.beenden()
+	OS.delay_msec(60)
+	var weg: Array = h._tisch._leitung.abholen().filter(func(e: Array) -> bool: return e[0] == ENetConnection.EVENT_DISCONNECT)
+	gleich(weg.size(), 2, "beide haben aufgelegt")
+	for e: Array in weg:
+		ist(not e[1].is_active(), "Gegenstelle ist schon weg")
+		h._tisch._paket(e[1], Verbindung.SICHER, Botschaft.packen([Botschaft.ENDE]))
+	h.set_process(true)
+	ist(await _bis(func() -> bool: return h.spieler.size() == 2 and c.spieler.size() == 2), "beide sind weg, die anderen bleiben")
+	h.glocke()
+	ist(await _bis(func() -> bool: return c.phase == "vorlauf"), "das Spiel geht weiter")
+	await _ende()
+
+## Ruhe, Läuten und Vorlauf auf allen Rechnern, dazu wer mittendrin kommt oder geht
+func test_glocke_im_netz() -> void:
+	var h := _gastgeber({"welle": 1})
+	var g := _gast()
+	await _drin(g)
+	var gehoert := []
+	h.ereignis.connect(func(n: String, w: Array) -> void: if n in ["glocke", "welle"]: gehoert.append(["h", n, w[0]]))
+	g.ereignis.connect(func(n: String, w: Array) -> void: if n in ["glocke", "welle"]: gehoert.append(["g", n, w[0], g.laeuter]))
+	h._partie.schritt(600.0)
+	for i in 10:
+		await baum.process_frame
+	gleich([h.phase, g.phase, g.rest], ["pause", "pause", 0.0], "Ruhe, solange niemand läutet")
+	var ruhig := _gast("Cem", 2)
+	await _drin(ruhig)
+	gleich([ruhig.phase, ruhig.laeuter, ruhig.team.d.welle], ["pause", 0, 1], "beitreten in der Ruhe")
+	# Mitspieler läutet, mehrfach
+	for i in 5:
+		g.glocke()
+	h.glocke()
+	ist(await _bis(func() -> bool: return g.phase == "vorlauf" and ruhig.phase == "vorlauf"), "Vorlauf überall")
+	var wer: int = h.laeuter
+	gleich([g.laeuter, ruhig.laeuter, h.spieler.has(wer)], [wer, wer, true], "alle wissen, wer es war")
+	ist(absf(h.rest - g.rest) < 0.3 and absf(h.rest - ruhig.rest) < 0.3 and h.rest > 2.0, "gleicher Countdown: %.2f %.2f %.2f" % [h.rest, g.rest, ruhig.rest])
+	# Mitten im Vorlauf kommt jemand dazu
+	var spaet := _gast("Dora", 3)
+	await _drin(spaet)
+	gleich([spaet.phase, spaet.laeuter], ["vorlauf", wer], "wer dazukommt, sieht Vorlauf und Läutenden")
+	ist(absf(h.rest - spaet.rest) < 0.3, "und dieselbe Restzeit")
+	ist(await _bis(func() -> bool: return [h, g, ruhig, spaet].all(func(s: Sitzung) -> bool: return s.phase == "welle")), "Welle überall")
+	gleich(h._partie.staerke, 4, "für vier gebaut")
+	gleich(gehoert.filter(func(e: Array) -> bool: return e[1] == "glocke").size(), 2, "einmal geläutet, einmal je Rechner gemeldet: %s" % [gehoert])
+	# Zurück in die Ruhe, diesmal geht der Läutende mitten im Vorlauf
+	h._partie._pause()
+	ist(await _bis(func() -> bool: return g.phase == "pause" and g.laeuter == 0 and spaet.laeuter == 0), "wieder Ruhe, niemand hat geläutet")
+	spaet.glocke()
+	ist(await _bis(func() -> bool: return g.laeuter == 4), "Dora läutet")
+	spaet.beenden()
+	ist(await _bis(func() -> bool: return g.laeuter == 0 and h.laeuter == 0 and not g.spieler.has(4)), "und geht")
+	gleich([h.phase, g.phase], ["vorlauf", "vorlauf"], "der Vorlauf läuft weiter")
+	ist(await _bis(func() -> bool: return h.phase == "welle" and g.phase == "welle"), "die Welle kommt")
 	await _ende()
 
 ## Ein böswilliger Mitspieler schickt alles Mögliche. Der Gastgeber darf weder abstürzen noch falsche Werte annehmen.

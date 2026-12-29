@@ -1,4 +1,4 @@
-"""Die fünf Stücke. "pause", "welle" und "anfuehrer" sind genau gleich lang (16 Takte bei 72 = 32 Takte bei 144) und
+"""Die sechs Stücke. "pause", "welle" und "anfuehrer" sind genau gleich lang (16 Takte bei 72 = 32 Takte bei 144) und
 haben den gleichen Takt, damit klang.gd mitten im Stück an derselben Stelle überblenden kann.
 "pause" und "welle" haben auch dieselben Harmonien: die Welle ist dasselbe Lied mit Trommeln."""
 import numpy as np
@@ -6,6 +6,7 @@ import numpy as np
 import instrumente as inst
 from bausteine import *
 from mischpult import Mischpult
+from moos import trommel
 from stoffe import bronze
 from thema import *
 
@@ -217,7 +218,65 @@ def schluss():
     return p.fertig(-17.0, False, 21.0), 0, 0
 
 
-STUECKE = {"titel": titel, "pause": pause, "welle": welle, "anfuehrer": anfuehrer, "schluss": schluss}
+def hochbau():
+    """Die Mauer wächst: Die Flöte fragt mit der Geste des Themas, Hörner und Flöte reichen sie höher und höher, der Bass steigt mit den Steinen.
+    Eine halbe Sekunde Stille. Beim Schlussstein (genau 10,0 s) geht D-Dur auf, mit dem Licht singen alle das Thema zu Ende."""
+    r = zufall(606)
+    vor, nach = Mischpult(72, 5, 0.9, 2600, 6), Mischpult(72, 5, 2.6, 5000, 7)
+    s, l = vor.schlag, vor.laenge
+
+    def geste(ab, *toene, v=0.7):
+        """Ton, Quarte darunter, Ton, Schritt nach oben: das Thema in zwei Schlägen, bei weniger Tönen nur sein Anfang."""
+        return [(ab + b, d, m, v + 0.05 * i) for i, ((b, d), m) in enumerate(zip(((0, 0.75), (0.75, 0.25), (1, 0.5), (1.5, 0.5)), toene))]
+
+    def streicher(p, noten, pegel, an, ab, hell, hall=-10, spieler=5):
+        p.spur(inst.streicher(noten, s, l, r, an, ab, hell, spieler), pegel, 0, hall)
+
+    # Vor dem Ruck fast nichts: leere Quinte, ein ferner Ruf. Danach wächst Schlag für Schlag eine Stimme dazu.
+    streicher(vor, [(0.1, 3.9, 38, 0.4), (0.6, 3.4, 45, 0.3), (2, 2, 50, 0.5), (2, 2, 53, 0.4)], -11, 0.9, 0.5, 900)
+    folge = [(4, 2, 38), (6, 1, 40), (7, 1, 41), (8, 1, 43), (9, 1, 45), (10, 1, 47), (11, 0.22, 48)]
+    streicher(vor, [(b, d, m - t, 0.45 + 0.08 * (b - 4)) for b, d, m in folge for t in (0, 12)], -5, 0.12, 0.15, 1000)
+    # Celli laufen im Raster der Steine, ab den Details doppelt so schnell
+    lauf = [(4 + 0.5 * i, 0.5) for i in range(10)] + [(9 + 0.25 * i, 0.25) for i in range(9)]
+    grund = lambda b: [m for ab, _, m in folge if ab <= b][-1]
+    streicher(vor, [(b, d * 0.6, grund(b) + (12, 19, 24, 19)[i % 4], 0.5 + 0.06 * (b - 4) + 0.2 * (i % 2 == 0)) for i, (b, d) in enumerate(lauf)], -9, 0.03, 0.12, 2300, -12)
+    mitte = [(4, 2, 57), (5, 1, 53), (6, 1, 55), (6, 1, 60), (7, 1, 57), (7, 1, 60), (8, 1, 59), (8, 1, 62), (9, 1, 60), (9, 1, 64), (10, 1, 62), (10, 1, 67), (11, 0.22, 64), (11, 0.22, 67)]
+    streicher(vor, [(b, d, m, 0.35 + 0.09 * (b - 4)) for b, d, m in mitte], -6, 0.25, 0.15, 1700)
+    streicher(vor, [(8, 1, 67, 0.4), (9, 1, 69, 0.55), (9, 1, 72, 0.4), (10, 1, 71, 0.75), (10, 1, 74, 0.7), (11, 0.22, 72, 1.0), (11, 0.22, 79, 0.9)], -8, 0.3, 0.12, 3200)
+    vor.spur(inst.floete([(0.4, 0.9, 74, 0.5), (1.3, 0.55, 69, 0.4)], s, l, r, 1.6, 4.6, 0.8), -18, -0.4, -2)
+    vor.spur(inst.floete(geste(6, 72, 67, 72, 74) + geste(8.99, 76, 72, 76, 81) + [(11, 0.22, 84, 0.95)], s, l, r, 1.3, 4.6, 0.8), -5.5, -0.25, -8)
+    vor.spur(inst.hoerner(geste(4, 62, 57, 62, 64, v=0.5) + geste(8, 67, 62, v=0.65) + geste(10, 71, 67, v=0.8) + [(11, 0.22, 72, 0.95)], s, l, r, 0.8), -6, 0.35, -9)
+    # Weiche Trommeln in den Lücken zwischen den Steinen, am Ende ein Wirbel
+    puls = [(2, 0.8), (2.4, 0.3), (3.5, 0.3), (3.75, 0.4), (4.75, 0.45), (5.25, 0.4), (5.75, 0.55), (6.75, 0.55), (7.25, 0.5), (7.75, 0.65), (8.25, 0.55), (8.75, 0.7)]
+    puls += [(9.125 + 0.25 * i, 0.45 + 0.07 * i) for i in range(9)]
+    vor.schlaege([(b, trommel(r, (55, 73.4, 73.4)[i % 3], 0.45, v)) for i, (b, v) in enumerate(puls)], -7, -0.1, -14)
+
+    # Schlussstein: der ganze Akkord steht auf einmal, tief und breit
+    akkorde = [(12, 2, (50, 57, 62, 66)), (14, 0.5, (50, 55, 59, 62)), (14.5, 0.5, (52, 57, 61, 64)), (15, 3.1, (50, 57, 62, 66))]
+    streicher(nach, [(b, d, m - t, 0.9) for b, d, m in ((12, 2, 38), (14, 0.5, 43), (14.5, 0.5, 45), (15, 3.1, 38)) for t in (0, 12)], -2, 0.03, 0.9, 1400)
+    streicher(nach, [(b, d, m, 0.8) for b, d, a in akkorde for m in a], 0, 0.04, 0.9, 2900, -8, 6)
+    # Mit dem Licht das Thema: Hörner, Geigen in Oktaven, Flöte. Es landet auf der großen Terz, zuletzt hebt sich noch die Quinte.
+    thema = geste(13, 74, 69, 74, 76, v=0.75) + [(15, 3, 78, 0.95)]
+    streicher(nach, [(12, 1, 69, 0.9), (12, 1, 74, 0.8), (12, 1, 78, 0.5)] + thema + [(b, d, m - 12, v) for b, d, m, v in thema] + [(16, 2, 81, 0.6), (16, 2, 86, 0.3)], 0, 0.06, 0.9, 4200, -7, 6)
+    nach.spur(inst.hoerner([(12.02, 0.98, 62, 0.8)] + [(b, d, m - 12, v) for b, d, m, v in thema], s, l, r, 0.95), -3.5, -0.4, -7)
+    nach.spur(inst.hoerner([(12.02, 1.98, 54, 0.75), (14, 0.5, 55, 0.7), (14.5, 0.5, 57, 0.75), (15, 3, 57, 0.8)], s, l, r, 0.85), -6, 0.4, -7)
+    nach.spur(inst.floete(thema[:-1] + [(15, 1, 78, 0.8), (16, 2, 81, 0.75)], s, l, r, 1.2, 4.6, 0.8), -5, 0.15, -7)
+    schlaege = [(12, 36.7, 1.0), (12, 73.4, 1.0), (13, 73.4, 0.4), (13.75, 55, 0.35), (14, 73.4, 0.5), (14.5, 55, 0.5), (14.75, 55, 0.45), (15, 73.4, 0.8), (15, 36.7, 0.7), (16, 73.4, 0.35)]
+    nach.schlaege([(b, trommel(r, f, 1.0, v)) for b, f, v in schlaege], -3.5, 0, -10)
+
+    n = proben(16)
+    bogen = db(verlauf(n, [(0, -6), (1.7, -3), (3.3, 2), (6.5, 2.5), (8.2, 2), (8.5, -0.5), (9.3, 0.5)]))
+    tor = verlauf(n, [(0, 1), (9.33, 1), (9.375, 0.3), (9.41, 0.02), (9.5, 0.002), (9.9, 0)])
+    x = vor._summe(False)[:n] * (bogen * tor)[:, None] + nach._summe(False)[:n]
+    x = hoch(raender(x, 0.002, 1.8), 32)
+    x = glocke_eq(verdichten(x * db(-18 - lautheit(x)), -18.0, 1.5, 0.04, 0.3), 260, 0.8, -1.5)
+    x = x + hoch(x, 1300, 1) * 0.5
+    for _ in range(3):
+        x = begrenzen(x * db(-16.0 - lautheit(x)), -2.2)
+    return x, 0, 0
+
+
+STUECKE = {"titel": titel, "pause": pause, "welle": welle, "anfuehrer": anfuehrer, "schluss": schluss, "hochbau": hochbau}
 GUETE = 5
 
 

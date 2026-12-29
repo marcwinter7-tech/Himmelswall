@@ -72,6 +72,17 @@ func _reihen(regal: VBoxContainer, klang: Node, bereich: String, zahl: int, groe
 			_kacheln.append(k)
 		regal.add_child(r)
 
+## Die Kachel zu einer Ware wie "waffe:pistole", sonst null
+func kachel(ware: String) -> Kachel:
+	for k: Kachel in _kacheln:
+		if k.ware == ware:
+			return k
+	return null
+
+## Die Karte, auf der diese Ware gerade zu kaufen ist, sonst null
+func karte_zu(id: String) -> Kaufkarte:
+	return ausbau if id in ["schmiede", "werkstatt"] else (_ware if id == _gewaehlt else null)
+
 func _gibt_es(id: String) -> bool:
 	return (Werte.TUERME if _tuerme else Werte.WAFFEN).has(id)
 

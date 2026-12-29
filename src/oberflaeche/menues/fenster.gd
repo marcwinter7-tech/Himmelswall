@@ -5,6 +5,7 @@ signal geschlossen
 
 const Thema := preload("res://src/oberflaeche/anzeige/thema.gd")
 const Bauteile := preload("res://src/oberflaeche/anzeige/bauteile.gd")
+const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
 
 var offen := false
 var dunkel := 0.55 ## wie stark der Hintergrund abgedunkelt wird
@@ -71,11 +72,14 @@ func _blenden(ziel: float, dauer: float) -> void:
 		_tween.kill()
 	if ziel > 0.0:
 		modulate.a = 0.0
-		_mitte.scale = Vector2(0.97, 0.97)
+		_mitte.scale = Vector2(0.93, 0.93)
 	_mitte.pivot_offset = get_viewport_rect().size * 0.5
 	_tween = create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_tween.tween_property(self, "modulate:a", ziel, dauer)
-	_tween.tween_property(_mitte, "scale", Vector2.ONE if ziel > 0.0 else Vector2(0.98, 0.98), dauer)
+	if ziel > 0.0: # schnappt auf und federt kurz nach
+		_tween.tween_property(_mitte, "scale", Vector2.ONE, dauer * 2.0).set_trans(Tween.TRANS_BACK)
+	else:
+		_tween.tween_property(_mitte, "scale", Vector2(0.96, 0.96), dauer).set_ease(Tween.EASE_IN)
 	if ziel <= 0.0:
 		_tween.chain().tween_callback(hide)
 

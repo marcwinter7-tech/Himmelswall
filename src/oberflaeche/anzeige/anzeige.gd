@@ -41,6 +41,7 @@ var _uebersicht: Uebersicht
 var _hinweis: Hinweisgeber
 var _benutzen: HBoxContainer
 var _benutzen_text: Label
+var _benutzen_was := ""
 
 func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node, spieler: Node) -> void:
 	_sitzung = sitzung
@@ -136,7 +137,8 @@ static func _legen(eltern: Node, c: Control, ax: float, ay: float, dx := 0.0, dy
 
 func _benutzen_zeigen(was: String) -> void:
 	_benutzen.visible = was != ""
-	_benutzen_text.text = {"stand": "Stand öffnen", "glocke": "Glocke läuten, die nächste Welle kommt sofort", "aufhelfen": "Halten zum Aufhelfen"}.get(was, "")
+	_benutzen_was = was
+	_benutzen_text.text = {"stand": "Stand öffnen", "aufhelfen": "Halten zum Aufhelfen"}.get(was, "")
 
 ## Waffe in der Hand. Der Spieler gibt sie als Funktion oder als Eigenschaft her.
 func _waffe() -> RefCounted:
@@ -159,6 +161,8 @@ func _process(delta: float) -> void:
 		_munition.zeigen(w)
 		_kreuz.zeigen(delta, w)
 		_pfeile.zeigen(delta)
+		if _benutzen_was == "glocke": # was kommt, kann sich ändern, während man davorsteht
+			_benutzen_text.text = "Glocke läuten: %s kommt" % (Wellentafel.anfuehrername(_sitzung) if _sitzung.team.ist_anfuehrerwelle() else Wellentafel.welle_von(_sitzung))
 		_benutzen.modulate.a = 0.0 if _sitzung.spieler.get(_sitzung.ich, {}).get("benommen", 0.0) > 0.0 else 1.0
 	_geld.zeigen(delta)
 	_hinweis.zeigen(0.0 if _sitzung.angehalten else delta, w, frei and not tab)

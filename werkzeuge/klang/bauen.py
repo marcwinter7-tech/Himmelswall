@@ -1,4 +1,4 @@
-"""Baut alle Klänge neu: ~/bl/bin/python werkzeuge/klang/bauen.py [effekte|musik|umgebung ...]
+"""Baut alle Klänge neu: ~/bl/bin/python werkzeuge/klang/bauen.py [effekte|musik|umgebung|Name eines Effekts ...]
 Danach einmal `godot --headless --path . --import` laufen lassen. Dauer rund drei Minuten."""
 import re
 import sys
@@ -24,8 +24,9 @@ def schleife_eintragen(pfad, tempo, schlaege):
 
 if __name__ == "__main__":
     was = sys.argv[1:] or ["effekte", "musik", "umgebung"]
-    if "effekte" in was:
-        effekte.bauen()
+    einzeln = [w for w in was if w in effekte.LISTE]
+    if "effekte" in was or einzeln:
+        effekte.bauen(einzeln)
     if "musik" in was:
         for name, (tempo, schlaege) in musik.bauen().items():
             schleife_eintragen(ZIEL / "musik" / f"{name}.ogg", tempo, schlaege)

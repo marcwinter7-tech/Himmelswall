@@ -35,7 +35,7 @@ Ihr steht zu viert oder allein oben drauf und schießt. Mit dem Geld baut ihr Wa
 ## 2. Kernschleife
 
 1. **Welle abwehren.** Brocken (so heißen die Monster) laufen auf die Mauer zu. Ihr schießt sie ab, jeder besiegte Brocken gibt Münzen.
-2. **Kurze Pause.** 20 Sekunden zum Einkaufen. Wer nicht warten will, läutet die Glocke, und die nächste Welle kommt sofort.
+2. **Ruhe, so lange ihr wollt.** [Marc] Keine Uhr läuft. Die nächste Welle kommt erst, wenn jemand die Glocke läutet, mit G oder an der Glocke. Alle sehen, wer es war, nach 3 Sekunden Vorlauf geht es los. Eine begonnene Welle wird durchgezogen, bis sie gehalten ist oder die Mauer durchbricht.
 3. **Ausgeben.** Am Stand entscheidet ihr: Waffen, Türme oder sparen für das nächste Stockwerk?
 4. **Anführer besiegen.** Die letzte Welle eines Stockwerks bringt einen Anführer. Ist er besiegt, dürft ihr hochbauen.
 5. **Hochbauen.** Die Mauer schiebt sich mit euch obendrauf nach oben, mit Staub, Beben und neuer Aussicht. Danach gibt es mehr Geld pro Gegner, stärkere Brocken und oft etwas Neues.
@@ -340,7 +340,7 @@ Ziel: Nach 10 Minuten willst du wissen, was über dem nächsten Stockwerk kommt.
 | Minute | Was passiert | Was es auslösen soll |
 |---|---|---|
 | 0:00 | Ihr steht auf einer Mauer, die jetzt schon alle Dächer überragt. Hinter euch das Dorf, vor euch Wiese, am Himmel der Riss. Hinweis: „Halten zum Spannen, loslassen zum Schießen“ | Staunen, sofort schießen |
-| 0:10 | Welle 1: sechs Moosläufer. Münzen fliegen euch zu | erster Erfolg |
+| 0:10 | Ihr läutet die Glocke. Welle 1: sechs Moosläufer. Münzen fliegen euch zu | erster Erfolg |
 | 0:50 | Der Stand leuchtet auf: erste Schmiedestufe für 14 Münzen | Pfeile sind spürbar stärker |
 | 1:30 | Welle 2, danach reicht es für zwei weitere Stufen | es geht schnell voran |
 | 2:15 | Welle 3 mit dem ersten Anführer | erste kleine Spannung |
@@ -440,6 +440,7 @@ Zwei Programme haben das geprüft: eines rechnet das ganze Spiel Welle für Well
 | zu viert | Minute 94 | 15,5 h |
 
 - **15 Stunden:** Alle Fälle in der Tabelle liegen darüber, zu viert am knappsten. Wird es in echt zu kurz, machen wir das Fundament etwas teurer, das verlängert das Spiel am zuverlässigsten.
+- **Annahme zur Ruhe:** Alle Zeiten rechnen mit 20 Sekunden zwischen zwei Wellen (17 Sekunden einkaufen, 3 Sekunden Vorlauf). Wer länger einkauft oder schneller läutet, verschiebt nur die Uhr, an Geld und Gegnern ändert sich nichts.
 - **Erste Käufe:** nach etwa 50 Sekunden der erste, in den ersten 12 Minuten rund 22. Selbst wer nur jeden dritten Schuss trifft, kommt durch, braucht aber etwa 18 statt 12 Minuten. Stockwerk 2 kommt nach etwa 3, Stockwerk 3 nach etwa 7 Minuten.
 - **Zeit zwischen zwei Käufen:** im Schnitt 1,3 Minuten in Runde 1, gegen Ende etwa 3,5 Minuten. Die längste Pause war 9 Minuten. Die Skillpunkte und die vielen kleinen Turm- und Familienkäufe sind dabei nur grob enthalten, in echt dürfte es also öfter etwas zu tun geben.
 - **Etwas Neues:** in Runde 1 alle 5 bis 15 Minuten, später spätestens nach rund einer Stunde. Jedes Stockwerk bringt eine Waffe, einen Ruf, einen Turm oder einen neuen Gegner.
@@ -515,7 +516,7 @@ Jede Umgebung bringt ihre 5 bis 9 Waffen, Rufe und Türme samt Skills gleich mit
 | Nahes und fernes Ziel | Welle, Bauabschnitt, Wächter, Riss am Himmel | Beim Sparen auf ein Stockwerk passierte lange nichts | Bezahlung in vier sichtbaren Bauabschnitten |
 | Spürbare Upgrades, echte Entscheidungen | Schmiede, Familie, Turm oder Stockwerk, Skilltree mit rund 230 von 526 Punkten | Bei 30 Waffen hätte jede eigene Verbesserungen gebraucht, das Geld wäre zerfasert | Geldstufen gelten je Familie, das Besondere jeder Waffe steckt im Skilltree. Jeder Kauf gilt für alle |
 | Regelmäßig Neues | jedes Stockwerk bringt etwas Neues, dazu fast jede Runde ein Geschenk | Viele neue Dinge wären nur stärkere Kopien gewesen | Jede Waffe, jeder Ruf und jeder Turm hat eine eigene Aufgabe |
-| Keine Leerläufe | Glocke, Sturmglocke, hoher Start | Späte Runden begannen mit bis zu 70 Minuten Bekanntem | Start näher am Rekord, billigere bekannte Stockwerke, jetzt höchstens rund 55 Minuten |
+| Keine Leerläufe | Glocke (ihr bestimmt, wann es weitergeht), Sturmglocke, hoher Start | Späte Runden begannen mit bis zu 70 Minuten Bekanntem | Start näher am Rekord, billigere bekannte Stockwerke, jetzt höchstens rund 55 Minuten |
 | Keine übermächtige Strategie | gemischt ist am schnellsten | Viele winzige Runden waren mit Abstand am schnellsten | Neuer Grundstein erst nach 3 neuen Stockwerken |
 | Prestige lohnt sich und verändert | Material mit Vor- und Nachteil, Schichten | Man hätte immer dasselbe Material genommen | Neue Materialien geben den größeren Dauerbonus |
 | Klares Feedback, lesbare Zahlen | Abschnitt 12 und kurze Zahlen | – | – |

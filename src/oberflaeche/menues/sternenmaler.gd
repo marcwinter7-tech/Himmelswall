@@ -12,6 +12,7 @@ enum {SCHLAEFT, ZU, KAUFBAR, HAT}
 var lage := Lage.holen()
 var stand := {} ## Kennung: [Zustand, Anteil gekaufter Stufen]
 var nur_kaufbar := false
+var groessen := {} ## Kennung: Vielfaches der Größe, solange ein Stern gerade springt
 var _namen := {} ## Kennung: [Zeilen, Schriftgröße bei Zoom 1]
 var _zufall := {}
 
@@ -155,7 +156,7 @@ func _linie(c: Control, l: Array, ab: Vector2, zoom: float, zeit: float) -> void
 func _knoten(c: Control, k: Dictionary, p: Vector2, zoom: float, zeit: float, gewaehlt: bool) -> void:
 	var z: int = stand[k.id][0]
 	var voll: float = stand[k.id][1]
-	var r: float = GROESSE[k.art] * zoom
+	var r: float = GROESSE[k.art] * zoom * float(groessen.get(k.id, 1.0))
 	var f := _farbe(k)
 	var schein := Thema.bild("tafeln/schein")
 	var still: bool = nur_kaufbar and z != KAUFBAR and k.art != "dorf"
