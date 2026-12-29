@@ -4,7 +4,7 @@ extends Node3D
 ## lässt sich überspringen, und die Steine sitzen am Ende genau im Verband der stehenden Mauer.
 
 signal beben(staerke: float, dauer: float) ## für die Ich-Ansicht
-signal marke(name: String) ## ruck, aufbau, details, stille, schluss, licht, ende: jeweils einmal
+signal marke(name: String) ## ruck, aufbau, details, stille, schluss, licht, titel, ende: jeweils einmal
 signal fertig
 
 const Plan := preload("res://src/oberflaeche/welt/hochbau_plan.gd")

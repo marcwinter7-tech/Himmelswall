@@ -5,7 +5,7 @@ extends RefCounted
 
 const S := 5.0 / 12.0 ## ein Schlag der Musik in Sekunden; alle Marken liegen auf diesem Raster
 ## Marken in Schlägen, bei jedem Stockwerk gleich (die Musik ist fest darauf gebaut)
-const MARKEN := {"ruck": 4.0, "aufbau": 8.0, "details": 18.0, "stille": 22.5, "schluss": 24.0, "licht": 26.0, "ende": 32.0}
+const MARKEN := {"ruck": 4.0, "aufbau": 8.0, "details": 18.0, "stille": 22.5, "schluss": 24.0, "licht": 26.0, "titel": 28.0, "ende": 32.0}
 ## Schläge, auf denen Kernblöcke einrasten: erst langsam, dann jeder, dann jeder halbe
 const TAKTE := [8.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 18.5, 19.0, 19.5, 20.0, 20.5, 21.0, 21.5, 22.0, 22.5]
 ## Wie viele Blöcke je Takt in der Nähe (hörbar) und in der Ferne (laufen nur mit)

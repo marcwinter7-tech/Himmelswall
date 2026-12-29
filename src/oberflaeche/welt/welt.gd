@@ -46,6 +46,7 @@ var _film := false ## der Hochbau wird gerade mit der Filmkamera gezeigt
 var _stimmung := -1.0
 
 func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
+	process_priority = 5 # nach dem Hochbau (0): die Helligkeit gehört zum selben Bild wie der Einschlag
 	_sitzung = sitzung
 	_einstellungen = einstellungen
 	for k: Node in [himmel, riss, krone, unten, staub, bau, fahrt, titel]:
@@ -111,6 +112,7 @@ func stock_setzen(stock: int) -> void:
 	mauerwerk.stock_zeigen(h)
 	rueckwand.stock_zeigen(stock, h)
 	dorf.stock_zeigen(stock)
+	riss.stock_zeigen(stock) # mit jedem Stockwerk rückt der Riss näher
 
 ## 1,0 = Fest mit Wimpeln, 0,7 = dunkle Fenster und geflickte Dächer
 func stimmung_setzen(s: float) -> void:
@@ -182,13 +184,7 @@ func _hochbauen(stock: int) -> void:
 
 func _bau_marke(name: String) -> void:
 	match name:
-		"details":
-			# Begleiter, die den Bau selbst begleiten (bau_stellen), zeigen ihr neues Stockwerk selbst
-			if not rueckwand.has_method("bau_stellen"):
-				rueckwand.stock_zeigen(_stock, Werte.MAUER_HOEHE[clampi(_stock, 1, 4)], true)
-			if not dorf.has_method("bau_stellen"):
-				dorf.stock_zeigen(_stock, true)
-		"licht":
+		"titel":
 			titel.zeigen(_stock)
 
 func _process(_delta: float) -> void:

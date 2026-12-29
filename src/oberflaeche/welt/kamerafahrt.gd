@@ -98,7 +98,7 @@ func _process(_delta: float) -> void:
 func _hochbau_bild() -> void:
 	hochbau_stellen(_bau_kamera, _bau.zeit, _bau.plan, _bau.alt_hoch, _ich.global_transform, _ich.fov, _wackeln)
 
-## Die sechs Einstellungen des Hochbaus für diesen Plan. Jede gibt es in mehreren Fassungen (fassungen), plan.wahl sucht aus:
+## Die sieben Einstellungen des Hochbaus für diesen Plan. Jede gibt es in mehreren Fassungen (fassungen), plan.wahl sucht aus:
 ## so sieht kein Stockwerk aus wie das davor. "boden": Ort in Metern über dem Mauerfuß, "krone": Weltkoordinaten (Laufweg bei y = 0).
 ## Orte und Blickziele gleiten weich von a nach b. x wird je nach Stockwerk gespiegelt.
 static func einstellungen(plan: Dictionary, h: float) -> Array:
@@ -106,7 +106,17 @@ static func einstellungen(plan: Dictionary, h: float) -> Array:
 	var liste := []
 	for i in alle.size():
 		liste.append(alle[i][clampi(int(plan.wahl[i]), 0, alle[i].size() - 1)])
+	liste.insert(liste.size() - 1, _jubel(plan))
 	return liste
+
+## Zwischen Schlussstein und Belohnung: mitten im Dorf, die Leute springen und reißen die Arme hoch. Die Dorfbewohner stehen
+## bei jedem Stockwerk an denselben Plätzen (dorfleben.gd), darum wird hier nichts gespiegelt; je Stockwerk eine andere Gruppe.
+static func _jubel(plan: Dictionary) -> Dictionary:
+	var fassung: Array = [
+		[Vector3(9.0, 2.2, 30.0), Vector3(8.3, 2.0, 30.5), Vector3(-3.0, 1.6, 36.0), Vector3(-3.0, 1.9, 36.0), 50.0],
+		[Vector3(2.6, 1.4, 18.8), Vector3(2.5, 1.5, 18.2), Vector3(2.0, 2.2, 30.0), Vector3(2.0, 2.5, 30.0), 55.0],
+	][posmod(int(plan.stock), 2)]
+	return {"bis": plan.marken.titel, "rahmen": "boden", "fov": [fassung[4], fassung[4] - 3.0], "ort": [fassung[0], fassung[1]], "blick": [fassung[2], fassung[3]]}
 
 ## Alle Fassungen aller Einstellungen: [Einstellung][Fassung]. Die Seite, von der die nahen Blöcke kommen, steht passend
 ## dazu in hochbau_plan.gd (SEITE_JE_FASSUNG); wer hier eine Fassung ergänzt, trägt sie dort nach (FASSUNGEN).
@@ -123,8 +133,9 @@ static func fassungen(plan: Dictionary, h: float) -> Array:
 		# --- Auftakt: die Mauer steht still, alles hält den Atem an ---
 		[
 			# von der Dorfstraße aus, über den Dächern
-			{"bis": m.ruck, "rahmen": "boden", "fov": [50.0, 47.0],
-				"ort": [Vector3(0.5, 2.3, 47.0), Vector3(0.4, 2.5, 44.5)], "blick": [Vector3(0.0, h - 5.0, 12.0), Vector3(0.0, h - 2.5, 12.0)]},
+			# (der Blick bleibt flach genug, dass die Leute auf der Straße im Bild bleiben: sie schauen hoch)
+			{"bis": m.ruck, "rahmen": "boden", "fov": [56.0, 52.0],
+				"ort": [Vector3(2.2, 1.2, 43.6), Vector3(2.2, 1.3, 42.4)], "blick": [Vector3(1.5, h * 0.42, 12.0), Vector3(1.5, h * 0.5, 12.0)]},
 			# tief im Gras vor der Mauer, sie ragt über uns auf
 			{"bis": m.ruck, "rahmen": "boden", "fov": [52.0, 49.0],
 				"ort": [Vector3(9.0 * sp, 1.2, -47.0), Vector3(8.0 * sp, 1.4, -44.0)], "blick": [Vector3(-2.0 * sp, h - 5.0, 0.0), Vector3(-2.0 * sp, h - 2.0, 0.0)]},

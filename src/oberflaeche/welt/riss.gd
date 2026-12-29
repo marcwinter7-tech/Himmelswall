@@ -112,7 +112,7 @@ func bau_stellen(t: float) -> void:
 	var m: Dictionary = _bau.marken
 	# Zwei Drittel des Wegs während des Baus, den Rest mit einem Zug, wenn das Licht durchbricht
 	var weg: float = 0.6 * smoothstep(m.ruck, m.schluss, t)
-	var tau: float = t - m.licht
+	var tau: float = t - m.titel # dann schaut die Kamera über die Krone zu ihm hinauf
 	if tau > 0.0:
 		weg += 0.4 * (1.0 - exp(-tau * 3.2) * cos(tau * 4.0)) * smoothstep(0.0, 0.25, tau)
 		weg = lerpf(weg, 1.0, smoothstep(m.ende - 0.8, m.ende, t))

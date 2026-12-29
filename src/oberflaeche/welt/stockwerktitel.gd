@@ -40,7 +40,7 @@ func _legen() -> void:
 	_hinweis.position = Vector2(g.x - 390.0, g.y - 60.0)
 
 ## Die Zahl schlägt groß ein, bleibt kurz stehen und verblasst
-func zeigen(stock: int, dauer := 3.4) -> void:
+func zeigen(stock: int, dauer := 2.9) -> void:
 	if not is_inside_tree():
 		return
 	_legen()
