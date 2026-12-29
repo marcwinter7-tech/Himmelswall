@@ -251,6 +251,31 @@ func test_abstimmung_im_netz() -> void:
 	gleich([g.hoehe(), g.abstimmung], [23.0, {}], "Mauer höher, Frage weg")
 	await _ende()
 
+## Zwei gehen im selben Augenblick, während der Gastgeber kurz hängt. Fehlerzeilen von Godot fallen in alle.sh auf.
+## Abschiedsgruß und Auflegen können dabei zusammen abgeholt werden: Der Gruß wird erst gelesen, wenn die Gegenstelle schon weg ist.
+func test_zwei_gehen_zugleich() -> void:
+	var h := _gastgeber()
+	var a := _gast()
+	await _drin(a)
+	var b := _gast("Cem", 2)
+	await _drin(b)
+	var c := _gast("Dora", 3)
+	await _drin(c)
+	h.set_process(false)
+	a.beenden()
+	b.beenden()
+	OS.delay_msec(60)
+	var weg: Array = h._tisch._leitung.abholen().filter(func(e: Array) -> bool: return e[0] == ENetConnection.EVENT_DISCONNECT)
+	gleich(weg.size(), 2, "beide haben aufgelegt")
+	for e: Array in weg:
+		ist(not e[1].is_active(), "Gegenstelle ist schon weg")
+		h._tisch._paket(e[1], Verbindung.SICHER, Botschaft.packen([Botschaft.ENDE]))
+	h.set_process(true)
+	ist(await _bis(func() -> bool: return h.spieler.size() == 2 and c.spieler.size() == 2), "beide sind weg, die anderen bleiben")
+	h.glocke()
+	ist(await _bis(func() -> bool: return c.phase == "vorlauf"), "das Spiel geht weiter")
+	await _ende()
+
 ## Ruhe, Läuten und Vorlauf auf allen Rechnern, dazu wer mittendrin kommt oder geht
 func test_glocke_im_netz() -> void:
 	var h := _gastgeber({"welle": 1})
