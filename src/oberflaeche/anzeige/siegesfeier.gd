@@ -49,7 +49,7 @@ func einrichten() -> void:
 	var beute := Bauteile.reihe(44, [_muenzreihe, _punktreihe])
 	beute.alignment = BoxContainer.ALIGNMENT_CENTER
 	beute.custom_minimum_size.y = 70.0
-	_satz_zeile = Bauteile.titel(" ", 34)
+	_satz_zeile = Bauteile.titel(" ", 40)
 	_satz_zeile.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_alles = Bauteile.spalte(4, [_kopf, beute, _satz_zeile])
 	add_child(_alles)
@@ -146,7 +146,7 @@ func _schritt(i: int, sterne: int) -> void:
 		if text != "":
 			_satz_zeile.text = text
 			_satz_zeile.modulate.a = 1.0
-			_satz_zeile.add_theme_color_override("font_color", Thema.gut().lightened(0.25) if _satz != "" else Thema.TUERKIS)
+			_satz_zeile.add_theme_color_override("font_color", Thema.gut().lightened(0.5) if _satz != "" else Thema.TUERKIS)
 			Bewegung.auftauchen(_satz_zeile, 0.6)
 	else:
 		_wegfliegen(funken)

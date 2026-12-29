@@ -13,7 +13,7 @@ const SCHWERE := 24.0
 const NULL := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3(0, -500, 0))
 
 var _mm: MultiMesh
-var _teile: Array[Dictionary] = [] ## je Münze leer oder {ort, tempo, alter, warten, dreh, eile, boden, kippt, seite}
+var _teile: Array[Dictionary] = [] ## je Münze leer oder {ort, tempo, alter, warten, dreh, eile, boden, kippt, seite, groesse}
 var _naechste := 0
 var _fliegen := 0
 
@@ -38,7 +38,7 @@ func werfen(ort: Vector3, zahl: int, weite: float) -> void:
 			_fliegen -= 1
 		_teile[_naechste] = {"ort": ort + Vector3(r.x, randf(), r.y) * weite, "tempo": Vector3(r.x * 5.5, hoch, r.y * 5.5) * (1.0 if not gross else 1.35),
 			"alter": -0.018 * i if gross else 0.0, "warten": (1.15 if gross else 0.62) + i * (0.028 if gross else 0.05), "dreh": randf() * TAU, "eile": randf_range(9, 17),
-			"boden": ort.y - 3.1 * weite + 0.25, "kippt": randf_range(0.2, 1.1), "seite": randf_range(-1, 1)}
+			"boden": ort.y - 3.1 * weite + 0.25, "kippt": randf_range(0.2, 1.1), "seite": randf_range(-1, 1), "groesse": 2.1 if gross else 1.2}
 		_fliegen += 1
 		_naechste = (_naechste + 1) % ZAHL
 
@@ -54,7 +54,7 @@ func schritt(delta: float, spieler_ort: Vector3) -> void:
 		if t.alter < 0.0: # die Fontäne schießt nacheinander hoch
 			_mm.set_instance_transform(i, NULL)
 			continue
-		var g := _ploppen(t.alter)
+		var g: float = _ploppen(t.alter) * t.groesse
 		var streck := 1.0
 		if t.alter < t.warten:
 			_springen(t, delta)
@@ -68,7 +68,7 @@ func schritt(delta: float, spieler_ort: Vector3) -> void:
 			t.ort += richtung * minf(weit, (7.0 + a * a * 190.0 + a * 60.0) * delta) + (quer + Vector3(0, maxf(0.0, 1.0 - a * 1.8) * 12.0, 0)) * delta
 			t.eile = minf(26.0, t.eile + delta * 22.0)
 			streck = 1.0 + minf(0.35, a * 0.5)
-			g *= clampf(weit / 6.0, 0.25, 1.0)
+			g *= clampf(weit / (6.0 * t.groesse), 0.2, 1.0)
 			if weit < 1.2 or a > 4.0:
 				_teile[i] = {}
 				_fliegen -= 1

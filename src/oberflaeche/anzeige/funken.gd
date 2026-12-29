@@ -61,7 +61,7 @@ func zerbrechen(feld: Rect2, stuecke: int, farbe: Color) -> void:
 		var form := PackedVector2Array([Vector2(-b * 0.5 + schief[0], -h), Vector2(b * 0.5 + schief[1], -h), Vector2(b * 0.5 - schief[1], h), Vector2(-b * 0.5 - schief[0], h)])
 		var seite := (i + 0.5) / stuecke - 0.5
 		_neu({"sorte": "scherbe", "form": form, "ort": feld.position + Vector2(b * (i + 0.5), h), "tempo": Vector2(seite * 1150.0 + randf_range(-80, 80), randf_range(-520, -260)), "schwere": 1700.0,
-			"groesse": 1.0, "dauer": randf_range(0.5, 0.68), "farbe": farbe.lerp(Thema.MESSING, randf() * 0.35), "drehtempo": randf_range(-7, 7), "dreh": 0.0})
+			"groesse": 1.0, "dauer": randf_range(0.38, 0.52), "farbe": farbe.lerp(Thema.MESSING, randf() * 0.35), "drehtempo": randf_range(-7, 7), "dreh": 0.0})
 
 func ring(ort: Vector2, weite: float, farbe: Color, dauer := 0.5, dick := 10.0) -> void:
 	_form({"art": "ring", "ort": ort, "weite": weite, "farbe": farbe, "dauer": dauer, "dick": dick})
