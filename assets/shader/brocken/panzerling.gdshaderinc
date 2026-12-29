@@ -114,7 +114,7 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 		prall = weich(0.485, 0.515, hieb) * (1.0 - weich(0.515, 0.7, hieb));
 		float hall = nachhall(hieb - 0.5, 34.0, 8.0);
 		float zittern = sin(uhr * 55.0) * weich(0.2, 0.38, hieb) * aus;
-		h.schub.z += -0.46 * aus + 0.24 * vorn + 0.05 * hall;
+		h.schub.z += -0.46 * aus + 0.38 * vorn + 0.05 * hall;
 		h.schub.x += 0.012 * zittern;
 		h.schub.y += -0.09 * aus + 0.07 * prall;
 		h.vor += 0.10 * aus + 0.10 * prall - 0.05 * hall;
