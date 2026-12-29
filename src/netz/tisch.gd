@@ -115,12 +115,12 @@ func _begruessen(g: ENetPacketPeer, d: Dictionary) -> void:
 
 func _ablehnen(g: ENetPacketPeer, grund: String, hier: String) -> void:
 	_senden(g, [Botschaft.ABGELEHNT, grund])
-	g.peer_disconnect_later()
+	_leitung.auflegen(g)
 	_gaeste.erase(g)
 	_sitzung.meldung.emit(hier)
 
 func _auflegen(g: ENetPacketPeer) -> void:
-	g.peer_disconnect_later()
+	_leitung.auflegen(g)
 	_gegangen(g)
 
 func _gegangen(g: ENetPacketPeer) -> void:
