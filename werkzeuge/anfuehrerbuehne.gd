@@ -33,6 +33,8 @@ func _szene_nah() -> void:
 				_dann(t, func() -> void: _treffen(b[0], "treffer", 6.0))
 			_dann(4.2, func() -> void: _treffen(b[0], "schwach", 18.0))
 		"3":
+			for l: Node in root.find_children("*", "DirectionalLight3D", true, false):
+				l.rotation_degrees = Vector3(-40, 140, 0) # sonst steht er im Schatten der Mauer und man sieht nichts
 			_dann(0.05, func() -> void:
 				neu.call(-6.0, -9.0 if art != "anfuehrer3" else -10.5)
 				_folgen(b[0], Vector3(3.6, 0.7, -1.0) * hoch, hoch * 0.95, true))
