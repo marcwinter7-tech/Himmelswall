@@ -29,12 +29,15 @@ static func alle(shader: String) -> Array[ShaderMaterial]:
 var _p := PackedVector3Array()
 var _n := PackedVector3Array()
 var _i := PackedInt32Array()
+var _f := PackedColorArray()
+var farbe := Color.WHITE ## Eckfarbe der folgenden Flächen (hoch 1/2,2 wie in den Modellen)
 
 func viereck(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	var o := _p.size()
 	var n := (c - a).cross(b - a).normalized()
 	_p.append_array([a, b, c, d])
 	_n.append_array([n, n, n, n])
+	_f.append_array([farbe, farbe, farbe, farbe])
 	_i.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
 
 ## Kasten zwischen zwei Ecken, oben schmaler um einzug (x, z)
@@ -53,6 +56,7 @@ func fertig(m: Material, eltern: Node, schatten := true) -> MeshInstance3D:
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = _p
 	a[Mesh.ARRAY_NORMAL] = _n
+	a[Mesh.ARRAY_COLOR] = _f
 	a[Mesh.ARRAY_INDEX] = _i
 	return aufstellen(aus_feldern(a), m, eltern, schatten)
 

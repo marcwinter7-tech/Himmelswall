@@ -51,6 +51,7 @@ void fragment() {
 		f = mix(f, st, fels);
 	}
 	f *= 1.0 - 0.20 * wolkenschatten(p, TIME);
+	f = mix(f, vec3(0.80, 0.76, 0.56), wellenfront(p) * 0.8); // die Druckwelle: ein heller Staubring läuft über den Boden
 	ALBEDO = f;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

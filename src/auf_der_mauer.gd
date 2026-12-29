@@ -27,6 +27,8 @@ var _regie := Klangregie.new()
 var _sitzung: Node
 var _andere := {} ## Nummer: Mitspieler
 var _vorfuehrung := false ## ein kurzer Film läuft: niemand kann etwas tun
+var _film_laeuft := false ## der Hochbau läuft als Film und lässt sich mit der Leertaste überspringen
+var _bauklang: Object
 
 func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	_sitzung = sitzung
@@ -41,6 +43,8 @@ func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	spieler.einrichten(sitzung, einstellungen, klang)
 	anzeige.einrichten(sitzung, einstellungen, klang, spieler)
 	_regie.einrichten(sitzung, klang)
+	if klang.has_method("hochbau"): # Klang und Musik zum Hochbau lesen denselben Zeitplan wie das Bild
+		_bauklang = klang.hochbau()
 	var oben := CanvasLayer.new()
 	oben.layer = anzeige.layer + 1
 	add_child(oben)
@@ -61,7 +65,7 @@ func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	sitzung.ereignis.connect(func(name: String, w: Array) -> void:
 		match name:
 			"abschnitt_fertig": _abschluss()
-			"hochbau": _zusehen(func() -> void: await welt.hochbaubild(spieler.kamera))
+			"hochbau": _hochbau()
 			"durchbruch": _zusehen(func() -> void: await welt.durchbruchbild(spieler.kamera, float(w[0])))
 	)
 	_maus()
@@ -102,6 +106,13 @@ func _maus() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if frei else Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(e: InputEvent) -> void:
+	if _film_laeuft and e.is_action_pressed("springen"):
+		get_viewport().set_input_as_handled()
+		_film_laeuft = false
+		welt.hochbau_ueberspringen() # nur der eigene Bildschirm, die Partie läuft für alle weiter
+		if _bauklang:
+			_bauklang.abbrechen()
+		return
 	if e.is_action_pressed("menue") and not menue_offen():
 		get_viewport().set_input_as_handled()
 		_oeffnen(pause)
@@ -126,6 +137,18 @@ func _zusehen(film: Callable) -> void:
 	_vorfuehren(true)
 	await film.call()
 	_vorfuehren(false)
+
+## Der Hochbau als Film mit eigener Kamera. Wer die Leertaste drückt, sieht sofort die fertige Mauer.
+func _hochbau() -> void:
+	if not welt.bau.laeuft:
+		return
+	_film_laeuft = true
+	anzeige.visible = false
+	if _bauklang:
+		_bauklang.starten(welt.bau.plan, func() -> float: return welt.bau.zeit)
+	await _zusehen(func() -> void: await welt.hochbaubild(spieler.kamera))
+	_film_laeuft = false
+	anzeige.visible = true
 
 func _abschluss() -> void:
 	_vorfuehren(true)

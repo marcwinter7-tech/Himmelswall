@@ -4,6 +4,7 @@ extends Node3D
 
 const Netzbau := preload("res://src/oberflaeche/welt/netzbau.gd")
 const Modelle := preload("res://src/oberflaeche/modelle.gd")
+const Plan := preload("res://src/oberflaeche/welt/hochbau_plan.gd")
 
 const HOCH := 36.0
 const WEIT := 124.0
@@ -16,6 +17,7 @@ var _teile: ShaderMaterial
 var _gesimse := []
 var _loch: MeshInstance3D
 var _haufen: Array[MeshInstance3D] = []
+var _schluss := {} ## Stockwerk: [Schlussstein, Mauerhöhe davor]
 
 func bauen() -> void:
 	_stein = Netzbau.stoff("mauerstein", {"kante": KANTE}, " wand")
@@ -115,11 +117,35 @@ func _efeu() -> void:
 			orte.append(Transform3D(Basis.from_euler(Vector3(0, PI if vorn else 0.0, 0)).scaled(Vector3(r.randf_range(0.9, 1.5), r.randf_range(0.9, 1.7), 1.2)), Vector3(x, -0.2, -0.45 if vorn else 12.45)))
 		Netzbau.menge(Modelle.netz(["efeu_a", "efeu_b"][art]), orte, self, _teile, false)
 
-## Gesimse über der Krone ausblenden
+## Gesimse und Schlusssteine über der Krone ausblenden
 func stock_zeigen(hoehe: float) -> void:
 	for i in GESIMSE.size():
 		for g: Node3D in _gesimse[i]:
 			g.visible = GESIMSE[i] < hoehe - 1.0
+	for n: int in _schluss:
+		_schluss[n][0].visible = _schluss[n][1] + 5.0 < hoehe
+
+## Der Schlussstein eines Stockwerks: sitzt auf der Feldseite in der Mitte, alt_hoch ist die Mauerhöhe vor diesem Stockwerk.
+## Sein Ruheplatz ist (0, alt_hoch + Plan.SCHLUSS_HOEHE[0], 0). Beim Hochbau fliegt er dorthin (hochbau.gd).
+func schlussstein(stock: int, alt_hoch: float) -> Node3D:
+	if not _schluss.has(stock):
+		var b := Netzbau.new()
+		b.farbe = Color(0.78, 0.74, 0.66)
+		b.kasten(Vector3(-2.8, 0.0, -0.8), Vector3(2.8, 4.5, 0.9), Vector2(-0.6, 0.0))
+		b.farbe = Color(0.88, 0.70, 0.30) # Messing
+		b.kasten(Vector3(-1.3, 1.2, -0.95), Vector3(1.3, 3.6, -0.78), Vector2(0.0, 0.0))
+		var m := b.fertig(Netzbau.stoff("nahstoff"), self)
+		m.position = Vector3(0.0, alt_hoch + Plan.SCHLUSS_HOEHE[0], 0.0)
+		_schluss[stock] = [m, alt_hoch]
+	return _schluss[stock][0]
+
+## Welthöhen, über denen die Mauer (stein) und alles, was an ihr hängt (teile), nicht gezeichnet werden. Normal ist beides KANTE.
+func kante_setzen(stein: float, teile: float) -> void:
+	for m in Netzbau.alle("mauerstein wand"):
+		m.set_shader_parameter("kante", stein)
+	for n: String in ["nahstoff wand", "haus wand"]:
+		for m in Netzbau.alle(n):
+			m.set_shader_parameter("kante", teile)
 
 ## Loch bei x aufbrechen. Die Öffnung wächst in einem Augenblick auf volle Größe.
 func aufbrechen(x: float) -> void:

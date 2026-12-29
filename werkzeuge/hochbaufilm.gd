@@ -1,0 +1,80 @@
+extends SceneTree
+## Nimmt den Hochbau als Film auf, ohne Partie: nur Welt und Kamera. Zum Beurteilen von Ablauf, Kamera und Timing.
+## Aufruf: xvfb-run -a godot --path . --audio-driver Dummy --write-movie /tmp/bau.avi --fixed-fps 30 -s werkzeuge/hochbaufilm.gd --windowed --resolution 1280x720 -- [--stock=1] [--grafik=1]
+##   [--ich]  aus der Ich-Ansicht statt mit der Filmkamera     [--vorlauf=1.0] [--nachlauf=1.0] Sekunden davor und danach
+##   [--von=3.0 --bis=6.0]  nur diesen Ausschnitt zeichnen (davor wird nichts gezeichnet, das spart ohne Grafikkarte viel Zeit)
+##   [--bilder=ORDNER --bei=1.0,2.5]  statt eines Films Einzelbilder zu diesen Sekunden (dann ohne --write-movie)
+## Danach: ffmpeg -i /tmp/bau.avi -c:v libx264 -pix_fmt yuv420p -crf 20 bau.mp4
+
+const Welt := preload("res://src/oberflaeche/welt/welt.gd")
+var arg := {}
+
+class Einstellungen extends RefCounted:
+	signal geaendert(name: String)
+	var werte := {"grafik": 1, "wackeln": 1.0, "blitze": true}
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var p := a.trim_prefix("--").split("=", true, 1)
+		arg[p[0]] = p[1] if p.size() > 1 else "1"
+	var e := Einstellungen.new()
+	e.werte.grafik = int(arg.get("grafik", "1"))
+	var w := Welt.new()
+	root.add_child(w)
+	w.einrichten(null, e)
+	var stock := int(arg.get("stock", "1"))
+	w.stock_setzen(stock)
+	var k := Camera3D.new()
+	k.fov = 78.0
+	k.far = 4000.0
+	root.add_child(k)
+	k.make_current()
+	k.look_at_from_position(Vector3(0.0, 1.7, 2.6), Vector3(0.0, 0.5, -40.0))
+	w.beben.connect(func(staerke: float, dauer: float) -> void: _wackeln(k, staerke, dauer))
+	await process_frame
+	var von := float(arg.get("von", "0"))
+	var bis := float(arg.get("bis", "1e9"))
+	var zeit := -float(arg.get("vorlauf", "1.0"))
+	var fertig := [false]
+	var los := false
+	var bei := Array(arg.get("bei", "").split(",", false)).map(func(t: String) -> float: return float(t))
+	while true:
+		# Ohne Grafikkarte kostet jedes gezeichnete Bild viel: außerhalb des Ausschnitts nicht zeichnen. Braucht --fixed-fps.
+		RenderingServer.render_loop_enabled = zeit >= von - 0.2 and zeit <= bis
+		if arg.has("bei"): # Einzelbilder statt Film: nur kurz vor jedem Bild zeichnen
+			RenderingServer.render_loop_enabled = not bei.is_empty() and zeit >= bei[0] - 0.12
+			if not bei.is_empty() and zeit >= bei[0]:
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("%s/b_%05.2f.png" % [arg.get("bilder", "/tmp"), bei.pop_front()])
+			if bei.is_empty():
+				break
+		if zeit >= 0.0 and not los:
+			los = true
+			w._ereignis("hochbau", [stock + 1])
+			_film(w, k, fertig)
+		if (fertig[0] and zeit > float(arg.get("nachlauf", "1.0")) + _ende) or zeit > bis:
+			break
+		await process_frame
+		zeit += root.get_process_delta_time()
+		if fertig[0] and _ende == 0.0:
+			_ende = zeit
+	RenderingServer.render_loop_enabled = false
+	print("FILM fertig nach %.2f s" % zeit)
+	quit()
+
+var _ende := 0.0
+
+func _film(w: Node3D, k: Camera3D, fertig: Array) -> void:
+	if arg.has("ich"):
+		await w.bau.fertig
+	else:
+		await w.hochbaubild(k)
+	fertig[0] = true
+
+func _wackeln(k: Camera3D, staerke: float, dauer: float) -> void:
+	if not arg.has("ich"):
+		return
+	var t := create_tween()
+	t.tween_method(func(x: float) -> void:
+		k.h_offset = sin(x * 71.0) * 0.02 * staerke * (1.0 - x)
+		k.v_offset = sin(x * 93.0) * 0.03 * staerke * (1.0 - x), 0.0, 1.0, dauer)

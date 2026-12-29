@@ -16,6 +16,11 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float welle = sin(TIME * 1.6 + w.x * 0.22 + w.z * 0.13) + 0.6 * sin(TIME * 3.7 + w.x * 0.9);
 	VERTEX.x += welle * hoch * hoch * 0.13 * wind;
+	float front = wellenfront(o.xz);
+	if (front > 0.0) { // von der Druckwelle weggedrückt
+		vec2 fort = normalize(o.xz - druckwelle.xy);
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(fort.x, -0.45, fort.y, 0.0)).xyz * hoch * front * 0.55;
+	}
 	NORMAL = normalize((inverse(MODEL_MATRIX) * vec4(0.0, 1.0, 0.0, 0.0)).xyz); // wie der Boden beleuchtet
 }
 
