@@ -3,7 +3,7 @@
 		["klang", "assets/klang/"],
 		["bilder", "assets/modelle/"],
 		["bilder", "assets/bilder/"],
-		["bilder", "assets/schriften/"]
+		["bilder", "assets/schrift/"]
 	],
 	"sonst": "kern",
 	"nie_im_paket": ["start.gd", "start.gdc", "start.gd.remap", "start.tscn", "start.tscn.remap", "project.binary", "update.pub", "exe_pakete.json"],

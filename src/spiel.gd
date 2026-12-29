@@ -126,6 +126,7 @@ func beitreten(adresse: String) -> void:
 		if sitzung: # die Verbindung kann in der Zwischenzeit abgerissen sein
 			_aufstellen()
 		else:
+			_vorhang.auf()
 			_wechselt = false)
 	sitzung.getrennt.connect(func(grund: String) -> void: zurueck(grund))
 	sitzung.beitreten(adresse, einstellungen.werte.name, einstellungen.werte.farbe)

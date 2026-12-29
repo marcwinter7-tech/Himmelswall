@@ -7,7 +7,7 @@ Eine Zeile pro Entscheidung, damit niemand sie versehentlich rückgängig macht.
 | Datum | Entscheidung | Grund |
 |---|---|---|
 | 29.12.2026 | Konzept Himmelswall (Arbeitstitel) | Marcs Wahl aus drei Konzepten |
-| 29.12.2026 | Windows-Programm mit Selbst-Update nach dem Vorbild von Leons Zimmer, kein Browser | Marc kennt und mag diesen Weg |
+| 29.12.2026 | Windows-Programm mit Selbst-Update nach dem Vorbild eines früheren Spiels, kein Browser | Marc kennt und mag diesen Weg |
 | 29.12.2026 | Ich-Perspektive | Marcs Wahl; Höhe und große Monster wirken so am stärksten |
 | 29.12.2026 | 1 bis 4 Spieler zusammen | Teil von Marcs Spielidee |
 | 29.12.2026 | Geld und Skilltree gemeinsam für das ganze Team | Marcs Wahl |
@@ -37,4 +37,17 @@ Eine Zeile pro Entscheidung, damit niemand sie versehentlich rückgängig macht.
 | 29.12.2026 | Stockwerke ab dem vierten in vier Bauabschnitten bezahlen | Verkürzt lange Sparphasen |
 | 29.12.2026 | Name „Sternenbrecher“ statt „Sternenzerstörer“ | Sternenzerstörer ist durch einen bekannten Film besetzt |
 | 29.12.2026 | Kein Verdienen, während das Spiel aus ist | Passt zu „größtenteils selbst schießen“ |
-| 29.12.2026 | Update in mehreren kleinen Paketen | Leons Zimmer ist fast an der Dateigrenze von GitHub |
+| 29.12.2026 | Update in mehreren kleinen Paketen | GitHub nimmt keine Datei über 100 MB |
+
+## Beim Bauen von Phase 3 festgelegt (technische Kleinigkeiten, jederzeit änderbar)
+
+| Datum | Entscheidung | Grund |
+|---|---|---|
+| 29.12.2026 | Moosläufer sind rund 2,5 m groß statt kniehoch, Brocken leuchten in der Ferne violett umrandet | Sonst findet man sie auf 100 m in der grünen Wiese nicht |
+| 29.12.2026 | Tod durch die Schwachstelle löst einen kleinen Knall aus („Splitterknall“) | Damit die Zerstörer-Skills schon ohne Sprengwaffen etwas bewirken |
+| 29.12.2026 | Beim Hochbauen und beim Durchbruch übernimmt für 6 Sekunden eine eigene Kamera | Von oben sieht man weder das Wachsen noch das Loch |
+| 29.12.2026 | Ist der Anführer besiegt und noch kein Stockwerk gekauft, wechseln sich die letzten beiden Wellen ab | Es geht weiter, ohne dass man feststeckt |
+| 29.12.2026 | Die Pistole verliert ab 45 m Schaden | Der Bogen bleibt für die Ferne wichtig |
+| 29.12.2026 | Treffer bestimmt der Rechner des Schützen, alles andere der Gastgeber | Zielen fühlt sich auch mit Verzögerung richtig an |
+| 29.12.2026 | Eigene geprüfte Netzpakete statt der eingebauten Fernaufrufe | Fremde Pakete können nichts auslösen, was nicht vorgesehen ist |
+| 29.12.2026 | Sichtfeld 66 Grad als Vorgabe | Bei 78 waren die Brocken zu klein |

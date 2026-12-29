@@ -1,0 +1,38 @@
+# Himmelswall
+
+3D-Incremental-Game für 1 bis 4 Spieler: Mauer halten, ausbauen, höher bauen. Godot 4.8, GDScript, Windows-Programm mit Selbst-Update. Mit Marc immer Deutsch und einfach reden.
+
+## Befehle
+- Starten: `godot --path .` (nach dem Klonen einmal `godot --headless --path . --import`)
+- Alle Tests: `tests/alle.sh` (rund 2 Minuten, spielt auch allein und zu viert durch). Balancing: `tests/balancing.sh 2`
+- Spiel ohne Mensch, für Bilder und Proben: Angaben stehen oben in `tests/regie.gd`
+- Windows-EXE: `werkzeuge/exe_bauen.sh`, Ergebnis in `bau/`. Update freigeben: `version.txt` hochzählen, `werkzeuge/freigeben.sh`, dann `update/` nach main
+
+## Ordner
+- `src/logik` Spielregeln ohne Bild (`partie.gd` Ablauf, `team.gd` Geld, Preise, Skills, `waffe.gd`, `geschosse.gd`, `brocken.gd`)
+- `src/daten` alle Balancing-Werte (`werte.gd`), Skilltree (`skills.json`), Orte, Hinweise
+- `src/netz` Mehrspieler; `sitzung.gd` ist die einzige Quelle für alles, was angezeigt wird, auch allein
+- `src/speichern` Spielstände mit Versionsnummer, Einstellungen
+- `src/oberflaeche` Welt, Bauten, Figuren, Kampfbild, Anzeige, Menüs
+- `src/klang` Klänge abspielen, Musikwahl
+- `src/update`, `start.gd` Selbst-Update; `start.gd` steckt fest in der EXE
+- `src/spiel.gd` Titelbild, Starten, Beitreten, Speichern; `src/auf_der_mauer.gd` baut eine laufende Partie auf
+- `assets` Modelle, Bilder, Klänge, Schriften, Shader (alles selbst gebaut, Schriften OFL)
+- `werkzeuge` Bauskripte: Modelle (Blender), Bilder, Klänge, Pakete
+- `tests` Tests, automatische Spieler, Balancing
+- `docs` SPIELPLAN, SKILLTREE, SCHNITTSTELLEN (wer redet wie mit wem), ENTSCHEIDUNGEN, IDEEN
+
+## Wichtig
+- Keine Zahl fürs Balancing außerhalb von `src/daten`. Nach jeder Änderung daran `tests/balancing.sh`.
+- `src/logik` kennt kein Bild. Oberfläche ändert nie selbst etwas, sie bittet die Sitzung.
+- Neues Feld im Spielstand: Vorgabe in `Team.neu()` genügt. Andere Bedeutung: `VERSION` und `schritte` in `spielstand.gd`.
+- Der private Update-Schlüssel gehört nie ins Repository oder in einen Export. Hier steht nichts Privates, das Repository ist öffentlich.
+- Kein `class_name`, keine Autoloads: Update-Pakete werden erst zur Laufzeit geladen. Immer `preload`.
+
+## Stolperfallen
+- `godot -s` hängt bei Skriptfehlern für immer: `timeout` davor und das Protokoll lesen.
+- In Lambdas mit `match` muss die schließende Klammer auf eine eigene Zeile.
+- Die Krone der Mauer bleibt bei y = 0, beim Hochbauen sinkt die Welt darunter.
+- Modelle: Tönung und Glühen stecken in UV, Körperteil und Biegung in UV2 (`werkzeuge/modelle/bau.py`). Shader-Instanzwerte brauchen feste `instance_index`.
+- Bilder ohne Grafikkarte: mit `--fixed-fps 20` und `--bilder` (zeichnet die Welt nur kurz vor jedem Bild). Beim Beenden hängt Godot dort selten.
+- GitHub nimmt keine Datei über 100 MB, darum drei Pakete (kern, bilder, klang). Die EXE gehört nicht ins Repository.

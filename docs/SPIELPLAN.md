@@ -1,6 +1,6 @@
 # Spielplan: Himmelswall (Arbeitstitel)
 
-Stand: 29.12.2026, zweite Fassung, **von Marc freigegeben**. Als Nächstes kommt Phase 3. Noch ist nichts gebaut. Dieser Plan beschreibt, was gebaut werden soll.
+Stand: 29.12.2026, zweite Fassung, **von Marc freigegeben**. Phase 3 (die ersten 10 Minuten, Kapitel 9) ist gebaut und wartet auf Marcs Urteil. Alles andere beschreibt, was noch gebaut werden soll.
 
 **So liest du den Plan**
 - **[Marc]** heißt: Das hast du entschieden.
@@ -22,7 +22,7 @@ Ihr steht zu viert oder allein oben drauf und schießt. Mit dem Geld baut ihr Wa
 
 ### Was schon feststeht [Marc]
 - Ich-Perspektive in 3D, 1 bis 4 Spieler, hochwertiger Comic-Stil.
-- Windows-Programm, das sich selbst aktualisiert, nach dem Vorbild von Leons Zimmer. Kein Browser.
+- Windows-Programm, das sich selbst aktualisiert, nach dem Vorbild eines früheren Spiels. Kein Browser.
 - Geld und Skilltree gehören dem ganzen Team.
 - Ihr schießt größtenteils selbst. Ausbaubare Türme mit Helfern unterstützen euch und werden irgendwann richtig stark.
 - Die Mauer wächst nur, wenn ihr sie ausbaut, nie von allein.
@@ -466,7 +466,7 @@ Zwei Programme haben das geprüft: eines rechnet das ganze Spiel Welle für Well
 
 ## 13. Technik in Kurzform
 
-- **Baukasten:** Godot, wie bei Leons Zimmer. Eigenes GitHub-Repository und eigener Update-Schlüssel.
+- **Baukasten:** Godot. Eigenes GitHub-Repository und eigener Update-Schlüssel.
 - **Update:** beim Start, in mehreren kleineren Paketen wegen der Dateigrenze von GitHub. Klappt es nicht, startet die vorhandene Version.
 - **Zusammenspiel:** Einer ist Gastgeber, bis zu drei treten über seine Adresse bei. Alle brauchen dieselbe Version.
 - **Speichern:** automatisch nach jeder Welle und jedem Kauf, drei Spielstände, dazu immer eine Sicherheitskopie. Jeder Spielstand hat eine Versionsnummer und wird nach Updates umgewandelt.

@@ -5,9 +5,10 @@ Wer was baut und wie die Teile miteinander reden. Regeln (src/logik) kennen kein
 ## Koordinaten und Maße
 - 1 Einheit = 1 Meter. y = 0 ist der Laufweg oben auf der Mauer, -z das Schlachtfeld, +z das Dorf, x entlang der Mauer. Feste Orte: `src/daten/orte.gd`.
 - Mauer: 12 m tief (z 0 bis 12). Der Boden liegt bei `-sitzung.hoehe()` (17, 23, 29 m), draußen plus `Gelaende.huegel(x, z)`. Beim Hochbauen sinkt die Welt unter der Krone ab, die Krone bleibt.
-- Menschen sind 1,75 m groß, Moosläufer rund 2 m, Anführer 7 bis 13 m.
+- Menschen sind 1,75 m groß, Moosläufer rund 2,5 m, Anführer 7 bis 13 m.
 
 ## Sitzung (src/netz/sitzung.gd)
+Anfangen: `starten(stand, name, farbe)`, `gastgeben(...) -> bool` (false: Port belegt), `beitreten(adresse, name, farbe)`, `beenden()`, `adressen()`. Signale dazu: `verbunden`, `getrennt(grund)`, `spieler_kommt(nr)`, `spieler_geht(nr)`, `meldung(text)`.
 Lesen: `ich, gastgeber, allein, angehalten, team (Team), phase ("pause","welle","durchbruch","bau"), rest, mauer, abstimmung, brocken {id: Brocken}, spieler {nr: {...}}, hoehe()`.
 Bitten: `kaufen(id), neu_verteilen(), glocke(), stimme(ja), aufhelfen(nr), geschossen(...), treffer(...), lage(...), hinweis_gesehen(id)`.
 Kauf-Kennungen: `schmiede, werkstatt, stockwerk, waffe:pistole, turm:schuetzenturm, skill:ID`. Preis und Sperrgrund: `team.preis(id)`, `team.sperre(id)`.
@@ -43,17 +44,20 @@ Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von and
 ## Bausteine und ihre Aufrufe
 | Datei | Aufruf |
 |---|---|
-| `src/oberflaeche/welt/welt.gd` (Node3D) | `einrichten(sitzung, einstellungen)`; sitzung darf null sein (Titelbild). `titel_kamera() -> Transform3D`, `schlussbild(kamera: Camera3D)` bewegt die Kamera rund 12 s und kehrt zurück (await), `stimmung_setzen(0.7..1)`, `turm_zeigen(platz, art)` |
-| `src/oberflaeche/figuren/spieler.gd` (Node3D) | eigener Spieler. `einrichten(sitzung, einstellungen, klang)`; `gesperrt: bool` (Menü offen); `eingabe` Dictionary, das ein Bot überschreibt: `{lauf: Vector2, blick: Vector2 (gier, nick in Radiant), abzug, zielen, springen, rennen: bool}`; `bot: bool`; Signale `treffer_gelandet(schwach)`, `benutzen_moeglich(was: String)`, `stand_oeffnen` |
+| `src/oberflaeche/welt/welt.gd` (Node3D) | `einrichten(sitzung, einstellungen)`; sitzung darf null sein (Titelbild). `titel_kamera() -> Transform3D`, `schlussbild(kamera: Camera3D)` bewegt die Kamera rund 12 s und kehrt zurück (await), `stimmung_setzen(0.7..1)`, `turm_zeigen(platz, art)`, `hochbaubild(kamera)`, `durchbruchbild(kamera, x)` (beide 6 s, await), Signal `beben(staerke, dauer)` |
+| `src/oberflaeche/bauten/bauten.gd` (Node3D) | Stand, Glocke, Türme. `einrichten(sitzung, einstellungen, klang)`, `pfeil_ort(platz)` |
+| `src/oberflaeche/figuren/spieler.gd` (Node3D) | eigener Spieler. `einrichten(sitzung, einstellungen, klang)`; `gesperrt: bool` (Menü offen); `eingabe` Dictionary, das ein Bot überschreibt: `{lauf: Vector2, blick: Vector2 (gier, nick in Radiant), abzug, zielen, springen, rennen: bool}`; `bot: bool`; `vorfuehrung: bool` (eine Filmkamera läuft); `waffe()`, `wackeln(staerke, dauer)`; Signale `treffer_gelandet(schwach)`, `benutzen_moeglich(was: String)`, `stand_oeffnen` |
 | `src/oberflaeche/figuren/mitspieler.gd` (Node3D) | `einrichten(sitzung, nr)`, zeigt andere Spieler |
-| `src/oberflaeche/kampf/kampfbild.gd` (Node3D) | zeigt Brocken, Geschosse, Effekte. `einrichten(sitzung, einstellungen, klang)`, `schuss_zeigen(waffe, ort, tempo, fall, ladung, eigenes)` |
+| `src/oberflaeche/kampf/kampfbild.gd` (Node3D) | zeigt Brocken, Geschosse, Effekte. `einrichten(sitzung, einstellungen, klang)`, `schuss_zeigen(waffe, ort, tempo, fall, ladung, eigenes, nummer)`, `schuss_endet(nummer, art, ort)`, Signal `beben` |
 | `src/oberflaeche/anzeige/anzeige.gd` (CanvasLayer) | `einrichten(sitzung, einstellungen, klang, spieler)` |
 | `src/oberflaeche/menues/titelbild.gd` (Control) | Signale `spielen(platz: int, mit_freunden: bool)`, `beitreten(adresse: String)`, `beenden`; `einrichten(einstellungen, klang, speicher)`; `melden(text)` |
-| `src/oberflaeche/menues/standmenue.gd`, `pausenmenue.gd`, `einstellungsmenue.gd` | `einrichten(...)`, `oeffnen()`, `schliessen()`, Signal `geschlossen`; pausenmenue zusätzlich `zum_titel` |
-| `src/klang/klang.gd` (Node) | `einrichten(einstellungen)`, `spiele(name, ort = null, laut_db = 0.0, hoehe = 1.0)`, `musik(name)` ("titel","pause","welle","anfuehrer","schluss",""), `umgebung(stimmung)` |
+| `src/oberflaeche/menues/standmenue.gd`, `pausenmenue.gd`, `schlusstafel.gd`, `einstellungsmenue.gd` | `einrichten(...)`, `oeffnen()`, `schliessen()`, Signal `geschlossen`; pausenmenue und schlusstafel zusätzlich `zum_titel` |
+| `src/klang/klang.gd` (Node) | `einrichten(einstellungen)`, `spiele(name, ort = null, laut_db = 0.0, hoehe = 1.0)`, `musik(name)` ("titel","pause","welle","anfuehrer","schluss",""), `umgebung(stimmung)` (unter 0 blendet aus), `stille(name)` |
+| `src/klang/klangregie.gd` (Node) | `einrichten(sitzung, klang)`: Musikwahl und Klänge der großen Ereignisse |
 | `src/speichern/spielstand.gd` | `static laden(platz) -> Dictionary`, `speichern(platz, d) -> bool`, `uebersicht() -> Array` (3 Plätze: {leer, stock, spielzeit, datum}), `loeschen(platz)` |
 | `src/speichern/einstellungen.gd` | `werte`, `setzen(name, wert)`, Signal `geaendert(name)` |
-| `src/spiel.gd` | führt alles zusammen |
+| `src/auf_der_mauer.gd` (Node3D) | `einrichten(sitzung, einstellungen, klang)` stellt eine laufende Partie auf, regelt Menüs und Maus, Signal `zum_titel` |
+| `src/spiel.gd` | Titelbild, Sitzung starten oder beitreten, speichern, beenden |
 
 ## Klangnamen
 bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden, pistole_leer, treffer, treffer_schwach, treffer_front, brocken_tot, brocken_schritt, anfuehrer_ruf, anfuehrer_tot, explosion, panzer_bricht, muenze, kauf, geht_nicht, knopf, knopf_drueber, menue_auf, menue_zu, skill, skillpunkte, glocke, welle_start, gehalten, durchbruch, dorfglocke, wurf, einschlag, getroffen, benommen, aufhelfen, turm_schuss, hochbau, stein_setzen, splitter_fall, schritt, sprung, landen, schluss
