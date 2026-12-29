@@ -269,6 +269,111 @@ def truemmer(name, saat, n, weit):
     for i in range(4): balken(m, (r.uniform(-weit, weit) * .6, .1, r.uniform(-1.5, 1.5)), (r.uniform(-weit, weit) * .6, r.uniform(1.2, 2.6), r.uniform(-1, 1)), .22, HOLZ_D)
     return m
 
+# --- Schlussstein: der letzte Stein eines Stockwerks. Körper in drei Fassungen, dazu die Prunkfassung; die Zahl setzt schlussstein.gd aus den Ziffern ---
+S_FLAECHE, S_KANTE, S_FELD, S_RUECK = '#d8c7a2', '#fff1d0', '#bba888', '#8c7f70'
+GOLD, GOLD_H, GOLD_D, BAND, BAND_H = '#dda63a', '#ffdb7a', '#9a6420', '#48424f', '#736c7c'
+
+def schichten(m, umriss, lagen, deckel, o=Matrix(), rauh=0., rueck=None, glut=0., kerben=(), hart=False):
+    """Körper aus Ringen: umriss(e) gibt die Punkte (x, y) gegen den Uhrzeiger, e = nach innen gerückt; lagen = (e, z, Farbe) von hinten nach vorn.
+    kerben = Punkte mit abgeschlagener Vorderkante, hart = jede Fläche eben wie mit dem Meißel gehauen"""
+    bm = bmesh.new(); n = len(umriss(0)); W = [(m.r.uniform(-rauh, rauh), m.r.uniform(-rauh, rauh), m.r.uniform(-rauh, rauh)) for _ in range(n)]; R, F = [], []
+    for e, z, f in lagen:
+        vorn = 1. if z > 0 else 0.
+        P = umriss(e); Q = umriss(e + .13)
+        if kerben and z > .5 and e < .2: P = [q if i in kerben else p for i, (p, q) in enumerate(zip(P, Q))]
+        R.append([bm.verts.new((x + w[0], y + w[1], z + w[2] * vorn)) for (x, y), w in zip(P, W)]); F += [f] * n
+    for a, b in zip(R, R[1:]):
+        for i in range(n): j = (i + 1) % n; bm.faces.new((a[i], a[j], b[j], b[i]))
+    mitte = [bm.verts.new(v.co) for v in R[-1]]; F += [deckel] * n; bm.faces.new(mitte)  # eigene Punkte: das Feld bleibt eben
+    if rueck: bm.faces.new([bm.verts.new(v.co) for v in R[0]][::-1]); F += [rueck] * n
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); k = len(m.c); fa = bm.verts.layers.int.new('farbe')
+    for v, i in zip(bm.verts, range(len(F))): v[fa] = i
+    if hart: bmesh.ops.split_edges(bm, edges=bm.edges[:])
+    bm.normal_update(); L = [v[fa] for v in bm.verts]; m.dazu(bm, S_FLAECHE, o, streu=0, glut=glut); T = [1 + m.r.uniform(-1, 1) * min(rauh * 2, .07) for _ in F]
+    for i, j in enumerate(L): m.c[k + i] = hexf(F[j]) * T[j]
+    return m
+
+def vieleck(P, bogen=0.):
+    """Umriss aus Eckpunkten, der sich gleichmäßig nach innen rücken lässt"""
+    P = [Vector(p) for p in P]; n = len(P)
+    def u(e):
+        r = []
+        for i in range(n):
+            a, b = (P[i] - P[i - 1]).normalized(), (P[(i + 1) % n] - P[i]).normalized(); na, nb = Vector((-a.y, a.x)), Vector((-b.y, b.x)); q = na + nb
+            r.append(P[i] + q * (e / max(.2, 1 + na.dot(nb))))
+        for i in range(n):  # zu kurz gewordene Kanten fallen zu einem Punkt zusammen, statt umzuklappen
+            j = (i + 1) % n
+            if (r[j] - r[i]).dot(P[j] - P[i]) < 0: r[i] = r[j] = (r[i] + r[j]) / 2
+        return r
+    return u
+
+def kreis(R, n=24, flach=1.): return lambda e: [((R - e) * math.cos(i * math.tau / n), (R - e) * flach * math.sin(i * math.tau / n)) for i in range(n)]
+
+def niete(m, x, y, z, r=.1, farbe=BAND, hell=BAND_H, ecken=8, hoch=.09):
+    return schichten(m, kreis(r, ecken), [(0, 0, farbe), (0, hoch * .4, farbe), (r * .45, hoch, hell)], hell, ort(x, y, z))
+
+def raute(m, x, y, z, b, h, farbe=GOLD, hell=GOLD_H, dunkel=GOLD_D, hoch=.12, glut=0.):
+    """Geschliffene Raute: vier Flächen, oben hell, unten dunkel"""
+    P = [(b, 0), (0, h), (-b, 0), (0, -h)]
+    for i in range(4):
+        A, B = P[i], P[(i + 1) % 4]; bm = bmesh.new(); [bm.verts.new(p) for p in ((A[0], A[1], 0), (B[0], B[1], 0), (0, 0, hoch))]; bm.verts.ensure_lookup_table(); bm.faces.new(bm.verts[:]); bm.normal_update()
+        m.dazu(bm, (hell, farbe, dunkel, farbe)[(i + 1) % 4] if i != 1 else hell, ort(x, y, z), streu=.02, glut=glut)
+
+def schlussstein(name, saat, fassung):
+    """Keilstein 4,6 m hoch, oben breiter, Rücken steckt in der Wand (-z), Ursprung unten Mitte. Ragt rund 1 m vor."""
+    m = Modell(name, saat); r = m.r; gross = fassung == 'gross'; B0, B1, H = 2.86, 3.62, 4.2; breit = lambda y: B0 + (B1 - B0) * y / H; c = .2
+    P = [(x, 0) for x in (-B0 + c, -1.6, -.4, .9, 1.9, B0 - c)] + [(breit(y), y) for y in (c, 1.1, 1.9, 3.0, H - c)] + [(x, H) for x in (B1 - c, 1.7, .5, -.8, -2.0, -B1 + c)] + [(-breit(y), y) for y in (H - c, 3.1, 2.2, 1.2, c)]
+    K = {'a': (3, 8, 14), 'b': (1, 12, 19), 'c': (4, 10, 17), 'gross': (2, 18)}[fassung]
+    schichten(m, vieleck(P), [(.22, -2.4, S_RUECK), (.0, -2.1, S_RUECK), (.03, -1.1, '#bfae8d'), (0, -.1, S_FLAECHE), (0, .66, S_FLAECHE), (.07, .84, S_KANTE), (.19, .93, S_KANTE), (.62, .95, S_FLAECHE), (.70, .88, S_KANTE), (.75, .72, S_FELD)], S_FLAECHE, rauh=.035, rueck=S_RUECK, glut=.07, kerben=K, hart=True)
+    hell = dict(glut=.07, farbe2=S_KANTE, misch=lambda q, n: .85 * max(0, 1 - max(abs(n.x), abs(n.y), abs(n.z)) ** 6) + .15 * max(0, n.y))
+    m.kiste((7.34, .26, 1.4), S_FLAECHE, ort(0, 4.1, .33), fase=.07, seg=1, wackel=.02, streu=.02, **hell); m.kiste((7.6, .4, 1.6), '#e2d2ae', ort(0, 4.38, .34), fase=.1, wackel=.02, streu=.02, **hell)
+    y0 = 2.1; rand = lambda z: [(0, z - .5, GOLD_D), (0, z - .08, GOLD_D), (.045, z, GOLD_H), (.09, z + .01, GOLD_H), (.2, z, GOLD), (.24, z - .03, GOLD_D), (.27, z - .1, GOLD_D)]
+    if gross:
+        for i in range(28):  # Strahlenkranz
+            a = (i + .5) * math.tau / 28; q = abs(math.cos(a)); L = (1.78 if i % 2 else 1.92) + q ** 3 * (.42 if i % 2 else .72); w = .115 if i % 2 else .15
+            for s, f in ((-1, GOLD_H), (1, GOLD)):
+                bm = bmesh.new(); V = [bm.verts.new(p) for p in ((1.4, s * w * 1.1, .985), (1.4, 0, 1.10), (L, 0, 1.0), (1.7, s * w, .985))]; bm.faces.new(V if s > 0 else V[::-1]); bm.normal_update()
+                if bm.faces[:][0].normal.z < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:]); bm.normal_update()
+                m.dazu(bm, f if math.cos(a) * s < 0 or q < .2 else (GOLD if f == GOLD_H else GOLD_D), ort(0, y0, 0) @ dreh(z=math.degrees(a)), streu=.02, glut=.15)
+        schichten(m, kreis(1.62, 24), rand(1.12), '#8f2233', ort(0, y0, 0), glut=.12)
+        schichten(m, kreis(1.32, 24), [(0, .98, GOLD_D), (0, 1.05, GOLD), (.03, 1.065, GOLD_H), (.06, 1.05, GOLD), (.06, 1.01, GOLD_D)], '#8f2233', ort(0, y0, 0), glut=.1)
+        m.kiste((7.68, .1, 1.6), GOLD, ort(0, 4.33, .38), fase=.03, seg=1, streu=0, glut=.12)
+        for x, b in ((0, .34), (-1.5, .2), (1.5, .2), (-2.9, .2), (2.9, .2)):
+            schichten(m, vieleck([(b + .1, 0), (0, b + .1), (-b - .1, 0), (0, -b - .1)]), [(0, 0, GOLD_D), (0, .06, GOLD), (.05, .1, GOLD_H)], GOLD, ort(x, 4.33, 1.12), glut=.12); raute(m, x, 4.33, 1.21, b * .8, b * .8, '#ff9a2e', '#ffd27a', '#e2601a', hoch=.16, glut=.8)
+    else:
+        w, h = 1.92, 1.16; k = {'a': [(w, -h + .4), (w, h - .4), (w - .4, h), (-w + .4, h), (-w, h - .4), (-w, -h + .4), (-w + .4, -h), (w - .4, -h)], 'b': [(w + .22, 0), (w - .3, h), (-w + .3, h), (-w - .22, 0), (-w + .3, -h), (w - .3, -h)],
+            'c': [(math.copysign(abs(math.cos(t)) ** .5, math.cos(t)) * w, math.copysign(abs(math.sin(t)) ** .5, math.sin(t)) * h) for t in [(i + .5) * math.tau / 16 for i in range(16)]]}[fassung]
+        schichten(m, vieleck(k), rand(1.04), '#e3b04a', ort(0, y0, 0), rauh=.004, glut=.1)
+        for x in (-1, 1): niete(m, x * (w - .42), y0 + h - .36, .93, .07, GOLD_D, GOLD_H, 6, .05); niete(m, x * (w - .42), y0 - h + .36, .93, .07, GOLD_D, GOLD_H, 6, .05)
+        # Zier auf der Deckplatte
+        if fassung == 'a': [raute(m, x, 4.38, 1.13, b, b * .8) for x, b in ((0, .24), (-2.2, .15), (2.2, .15))]
+        elif fassung == 'b': [niete(m, x, 4.38, 1.12, b, GOLD, GOLD_H, 10, .12) for x, b in ((0, .17), (-.6, .1), (.6, .1), (-2.6, .13), (2.6, .13))]
+        else: [raute(m, x, 4.38, 1.13, .3, .13) for x in (-1.6, 0, 1.6)]
+    for x in (-1, 1):  # Eisenbänder fassen den Stein, daran hängen die Hebeösen
+        X = breit(y0); i0 = 2.3 if gross else 1.95
+        m.kiste((X + .1 - i0, .44, .56), BAND, ort(x * (X + .1 + i0) / 2, y0, .76), fase=.05, seg=1, farbe2=BAND_H, misch=lambda q, n: 1 - max(abs(n.x), abs(n.y), abs(n.z)) ** 6); m.kiste((.16, .5, 3.2), BAND, ort(x * (X + .06), y0, -.6), fase=.05, seg=1, farbe2=BAND_H, misch=lambda q, n: 1 - max(abs(n.x), abs(n.y), abs(n.z)) ** 6)
+        niete(m, x * (X - .2), y0 + .0, 1.03, .11, BAND_H, '#a39cab'); X -= .62
+        m.rohr([(x * X + .33 * math.sin(a), y0 - .24 - .33 * math.cos(a), 1.16 + .05 * math.cos(a)) for a in [j * math.tau / 12 for j in range(13)]], .07, BAND_H, ecken=5, streu=0); niete(m, x * X, y0 + .06, 1.02, .14, BAND, BAND_H, 8, .22)
+        for y in ((.62, 3.58) if gross else (.55, 3.68)):
+            q = breit(y) - .36
+            if fassung == 'a': niete(m, x * q, y, .91, .12)
+            elif fassung == 'b': raute(m, x * q, y, .93, .15, .15, S_FLAECHE, S_KANTE, S_FELD)
+            else: raute(m, x * q, y, .93, .15, .15)
+    return m
+
+def ziffer(name, breite, balken):
+    """Römische Ziffer, 1 m hoch, Mitte bei x = 0, y = 0, Fuß bei z = 0. Weiß, die Farbe gibt schlussstein.gd. balken = vier Ecken und Höhe"""
+    m = Modell(name, 5)
+    for P, z in balken: schichten(m, vieleck([(x - breite / 2, y - .5) for x, y in P]), [(0, 0, '#a8a8a8'), (0, z - .035, '#a8a8a8'), (.03, z, '#ffffff')], '#e4e4e4')
+    return m
+
+def ziffern():
+    q = lambda x0, x1, y0, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]; s = lambda a, b, d: [(a, 0), (a + d, 0), (b + d, 1), (b, 1)]
+    return [ziffer('ziffer_i', .40, [(q(.1, .3, 0, 1), .15), (q(0, .4, 0, .11), .14), (q(0, .4, .89, 1), .14)]),
+        ziffer('ziffer_v', .84, [(s(.33, .05, .22), .15), (s(.36, .64, .15), .14), (q(0, .34, .89, 1), .13), (q(.52, .84, .89, 1), .13)]),
+        ziffer('ziffer_x', .84, [(s(.58, .04, .22), .15), (s(.05, .63, .15), .14), (q(0, .3, .89, 1), .13), (q(.54, .84, .89, 1), .13), (q(0, .3, 0, .11), .13), (q(.54, .84, 0, .11), .13)]),
+        ziffer('ziffer_l', .66, [(q(.08, .28, 0, 1), .15), (q(0, .62, 0, .13), .14), (q(.5, .66, 0, .3), .13), (q(0, .4, .89, 1), .13)])]
+
 if __name__ == '__main__':
     leeren()
     M = [(krone_boden(), .5), (bruestung('bruestung_a', 21), .9), (bruestung('bruestung_b', 32), .9), (bruestung('bruestung_c', 43), .9), (gelaender(), .5), (krone_fern(), 1.2), (gesims('gesims', 0), 1.2), (gesims('krone_gesims', 1), 1.6),
@@ -276,6 +381,7 @@ if __name__ == '__main__':
         (haengehaus('haengehaus_a', 1, 3.6, 2.8, 2.5), 1.4), (haengehaus('haengehaus_b', 2, 4.6, 3.2, 2.5, True, True), 1.6), (haengehaus('haengehaus_c', 3, 2.7, 2.6, 2.4), 1.4), (treppe(), 1.0), (steg(), .8),
         (fass(), .6), (kiste(), .5), (koecher(), .4), (sack(), .4), (laterne(), .5), (wandlaterne(), .4), (fahnenmast(), .5), (bannerstange(), 0), (absperrung(), .5), (fundament(), .6), (loch(), 3.0), (truemmer('truemmer_a', 5, 34, 4.5), 1.5), (truemmer('truemmer_b', 6, 16, 2.6), 1.2)]
     M += [(a, .9) for a in aufzug()]
+    M += [(schlussstein('schlussstein_' + f, 50 + i, f), 1.3) for i, f in enumerate(('a', 'b', 'c', 'gross'))] + [(z, 0) for z in ziffern()]
     for m, w in M:
         if w: m.netz(weite=w, boden=0 if m.name in ('fass', 'kiste', 'koecher', 'sack', 'laterne', 'absperrung', 'fundament', 'fahnenmast') else None)
         else: m.netz(ao=0)
