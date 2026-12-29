@@ -205,7 +205,7 @@ func _rolle(f: Dictionary, t: float, m: Dictionary, schlag: float) -> void:
 	var b: float = t - m.schluss - v * 0.07
 	var duckt := smoothstep(0.0, 0.10, b) * smoothstep(0.85, 0.42, b)
 	# Jubel, bis zum Ende, dann stehen alle wieder ruhig
-	var c: float = t - m.licht - v * 0.30
+	var c: float = t - m.licht + 0.25 - v * 0.30 # die Ersten reißen die Arme hoch, kurz bevor die Kamera zu ihnen schneidet
 	var jubelt: float = smoothstep(0.0, 0.18, c) * smoothstep(m.ende - 0.05, m.ende - 0.4, t)
 	var staunt: float = smoothstep(m.ruck + 0.7 + v * 0.8, m.ruck + 1.2 + v * 0.8, t) * smoothstep(m.schluss + 0.05, m.schluss - 0.1, t)
 
