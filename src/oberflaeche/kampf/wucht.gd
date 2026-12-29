@@ -96,7 +96,7 @@ func knall(ort: Vector3, groesse: float, dauer: float, farbe: Color) -> void:
 	k.knoten.position = ort
 	k.knoten.rotation = Vector3(randf(), randf(), randf()) * TAU
 	k.knoten.set_instance_shader_parameter("farbe", Vector3(farbe.r, farbe.g, farbe.b))
-	k.knoten.set_instance_shader_parameter("hell", 1.0 if blitze else 0.25)
+	k.knoten.set_instance_shader_parameter("hell", 1.0 if blitze else 0.12)
 
 ## Weit weg: Stücke größer, damit man sie noch sieht
 func _fern(ort: Vector3) -> float:

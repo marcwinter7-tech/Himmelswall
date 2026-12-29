@@ -28,6 +28,8 @@ var bilder := 0
 var ohne := 0
 var _naechster := 1.6
 var _zahl := 0
+var _sprung := 1e9
+var _da := 1.5 ## ab dann ist er aufgetaucht
 
 func _initialize() -> void:
 	await process_frame
@@ -39,6 +41,10 @@ func _initialize() -> void:
 	var w: Dictionary = Werte.BROCKEN[art]
 	feld = float(w.schwach[3]) * 4.0 + 1.5
 	# Nur der Splitter wird gezeichnet, alles andere fällt aus dem Bild. Die Bewegung ist die echte der Art.
+	if Arten.fuer(art).FIGUR == Arten.Alt.FIGUR:
+		print("SPLITTER: Die Art %s bewegt sich noch auf die alte Weise, die Probe misst nur Arten mit eigener Bewegung." % art)
+		quit(2)
+		return
 	var pfad: String = (Arten.fuer(art).FIGUR as Shader).resource_path.replace(".gdshader", ".gdshaderinc")
 	var probe := Shader.new()
 	probe.code = "shader_type spatial;\nrender_mode unshaded;\n#include \"%s\"\nvoid vertex() {\n\tfloat teil = UV2.x;\n\tbewegen(UV2, VERTEX, NORMAL);\n\tif (int(teil + 0.5) != 7) VERTEX = vec3(0.0, -9999.0, 0.0);\n}\nvoid fragment() { ALBEDO = vec3(1.0, 0.0, 1.0); }\n" % pfad
@@ -58,6 +64,7 @@ func _initialize() -> void:
 	figur = Figur.new()
 	root.add_child(figur)
 	figur.einrichten(b, true)
+	_da = figur.bewegung.auftauch_dauer + 0.25
 	figur.figur.material_override = stoff
 	figur.figur.extra_cull_margin = 9999.0
 	for i in 2:
@@ -82,6 +89,7 @@ func _process(delta: float) -> bool:
 	zeit += delta
 	if zeit > 9.0 and zeit < 9.1:
 		b.z = b.stand_z() - 6.0 # die lange Strecke abkürzen
+		_sprung = zeit
 	if b.z < b.stand_z():
 		b.z = minf(b.z + Werte.BROCKEN[art].tempo * delta, b.stand_z())
 	b.steht = b.z >= b.stand_z() - 0.01
@@ -94,7 +102,8 @@ func _process(delta: float) -> bool:
 	var ziel := b.schwachpunkt()
 	augen[0].global_transform = Transform3D(Basis.IDENTITY, ziel + Vector3(0, 0, 20))
 	augen[1].global_transform = Transform3D(Basis(Vector3.UP, PI / 2.0), ziel + Vector3(20, 0, 0))
-	_messen.call_deferred(ziel, zeit)
+	# Nach dem Sprung dreht die Figur weich in die neue Richtung nach, im Spiel springt niemand: diese Bilder zählen nicht
+	_messen.call_deferred(ziel, zeit if zeit < _sprung or zeit > _sprung + 1.3 else -1.0)
 	if zeit >= float(arg.get("dauer", "22")):
 		var grenze := float(arg.get("grenze", str(float(Werte.BROCKEN[art].schwach[3]) * 0.45)))
 		var schlimm: float = maxf(weit.laufen, weit.mauer)
@@ -124,9 +133,8 @@ func _messen(ziel: Vector3, wann: float) -> void:
 					sy += y
 					n += 1
 		if n == 0:
-			if wann > 1.4:
+			if wann > _da:
 				ohne += 1
-			if wann > 1.4:
 				weit["laufen" if not b.steht else "mauer"] = 99.0
 			return
 		var m := feld / PUNKTE
@@ -140,11 +148,11 @@ func _messen(ziel: Vector3, wann: float) -> void:
 	bilder += 1
 	if wann < 0.0:
 		return
-	var phase := "auftauchen" if wann < 1.5 else ("mauer" if b.steht else "laufen")
+	var phase := "auftauchen" if wann < _da else ("mauer" if b.steht else "laufen")
 	if ab.length() > weit[phase]:
 		weit[phase] = ab.length()
 		wo[phase] = str(ab.snapped(Vector3.ONE * 0.01))
-	if wann >= 1.5:
+	if wann >= _da:
 		summe += ab.length()
 		mittel += ab
 		gezaehlt += 1

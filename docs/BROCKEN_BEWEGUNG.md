@@ -18,14 +18,18 @@ Vorbild ist der Moosläufer: `bewegung/laeufer.gd` und `assets/shader/brocken/la
 | `assets/shader/brocken/ART.gdshaderinc`, `ART.gdshader`, `ART_umriss.gdshader` | nur wer die Art baut |
 | `werkzeuge/modelle/brocken_ART.py` | nur wer die Art baut |
 | `bewegung/grund.gd`, `bewegung/arten.gd`, `bewegung/alt.gd`, `assets/shader/brocken/kern.gdshaderinc`, `haut.gdshaderinc`, `linie.gdshaderinc`, `werkzeuge/modelle/brocken_teile.py`, `brocken.py` | gemeinsam, nicht ändern. Fehlt dort etwas, in der eigenen Datei überschreiben oder ergänzen und in der Übergabe nennen |
-| `assets/modelle/brocken.glb` | wird gebaut. Beim Zusammenführen nicht von Hand mischen, sondern neu bauen: `python3 werkzeuge/modelle/brocken.py assets/modelle/brocken.glb` |
+| `assets/modelle/brocken.glb` | wird gebaut und ist bei jedem Bau ein wenig anders (Reihenfolge der Dreiecke), auch ohne Änderung. Zwei Zweige haben dort also immer einen Konflikt. Nicht mischen, sondern nach dem Zusammenführen neu bauen: `python3 werkzeuge/modelle/brocken.py assets/modelle/brocken.glb` |
 
-Die drei Anführer teilen sich `bewegung/anfuehrer.gd` und `brocken_anfuehrer.py`. `arten.gd` verweist schon auf alle Dateien, dort muss niemand etwas eintragen.
+`arten.gd` verweist schon auf alle Dateien, dort muss niemand etwas eintragen.
+
+Die drei Anführer teilen sich `bewegung/anfuehrer.gd`, einen Shader und `brocken_anfuehrer.py`. Was bei ihnen verschieden ist:
+- Maße für den Shader (Drehpunkte, Schrittweite): `static func masse(art) -> Dictionary` überschreiben, Name des `uniform` im Shader und Wert. `brocken_bau.gd` setzt sie für Figur und Umriss, je Art einmal. Das sind gewöhnliche `uniform`, sie brauchen keinen der 16 Plätze.
+- Kennwerte (Takt, Wucht, Federn): Im `_init` ist die Art noch nicht bekannt. In `einrichten(f, b, frisch)` nach `b.art` setzen, dann `super.einrichten(f, b, frisch)`.
 
 ## Eine Art umstellen
 
 1. Shader anlegen: `laeufer.gdshader` und `laeufer_umriss.gdshader` kopieren und umbenennen (je drei Zeilen), dazu ein eigenes `ART.gdshaderinc` mit `#include "kern.gdshaderinc"` und `void bewegen(vec2 uv2, inout vec3 p, inout vec3 n)`. Maße und Drehpunkte der Art stehen als Konstanten oben in dieser Datei (die alten Werte: `GELENKE` in `brocken_bau.gd`).
-2. In `bewegung/ART.gd` statt von `alt.gd` von `grund.gd` erben, `FIGUR` und `UMRISS` auf die neuen Shader setzen, im `_init` die Kennwerte einstellen (Schritte je Meter, Wucht, Federn, Dauer von Auftauchen und Tod). Was anders ablaufen soll, überschreiben, zum Beispiel `werfen()` beim Werfer oder `treffer()` beim Panzerling.
+2. In `bewegung/ART.gd` statt von `alt.gd` von `grund.gd` erben, `FIGUR` und `UMRISS` auf die neuen Shader setzen, im `_init` die Kennwerte einstellen (Schritte je Meter, Wucht, Federn, Dauer von Auftauchen und Tod). Was anders ablaufen soll, überschreiben, zum Beispiel `treffer()` beim Panzerling. Für den Werfer gibt es `wurfarm` und `stein`: in `werfen()` und `schritt()` setzen, sie kommen im Shader als `tat.z` und `tat.w` an. `platz_hoehe()` sagt, wie hoch über der normalen Körpermitte die Stücke beim Platzen erscheinen, wenn die Todesbewegung ihn anhebt.
 3. Im Modell (`brocken_ART.py`) festlegen, was locker sitzt: `locker(m, ab, fuss, laenge)` aus `brocken_teile.py` oder `biege=` beim Bauen. Neue Körperteil-Nummern sind erlaubt (Moosläufer: 6 Brauen, 10 Maul, 11 Zähne). Dann das Modell neu bauen und `godot --headless --path . --import`.
 4. Ansehen und nachmessen (siehe unten).
 
@@ -50,15 +54,20 @@ Im Modell steht je Punkt in UV2: zuerst die Nummer des Körperteils, dann wie lo
 - **Der Splitter bleibt, wo die Regeln ihn treffen.** Der Kristall (Körperteil 7) macht die Körperbewegung nur gedämpft mit und sein Schwerpunkt bleibt in einem festen Umkreis um den Treffpunkt aus `werte.gd` (beim Moosläufer `TREFFPUNKT`, `SPLITTER_MIT`, `SPLITTER_FREI`). Frei ist er nur, solange er noch im Boden steckt und wenn er stirbt. Nachmessen mit `werkzeuge/splitterprobe.gd`, das Ergebnis muss `"gut": true` sein. Das Werkzeug sucht die Bewegung neben dem Shader der Figur: `ART.gdshader` und `ART.gdshaderinc` müssen gleich heißen.
 - **Treffer sind nur fürs Auge.** Zucken, Taumeln und Hit-Stop (`halt`) ändern weder Ort noch Tempo in den Regeln. Im Hit-Stop steht nur diese eine Figur, nie die Spielzeit.
 - **Wer stirbt, fängt keine Schüsse mehr ab.** Die Regeln haben den Brocken schon entfernt, wenn die Todesbewegung beginnt. Sie ist kurz (`tod_dauer`), danach kommt das Signal `geplatzt`.
-- **Schritte und Schläge melden.** `meldet.emit("schritt", wucht)` genau in dem Bild, in dem der Fuß aufsetzt, `"holt_aus"`, wenn die Bewegung beginnt, `"hieb"` beim Einschlag. Daran hängen Klang, Staub und Beben. Weitere: `auftauchen`, `erde`, `landet`, `schuetteln`, `taumeln`, `platzt`.
-- **Einstellungen.** "Helle Blitze" aus: `blitze` ist dann falsch, der Trefferblitz bleibt gedämpft. Die Kamera bebt nur über das Signal `beben` vom Kampfbild, die Kamera beachtet dabei "Wackeln".
+- **Schritte und Schläge melden**, genau in dem Bild, in dem es geschieht. Daran hängen Klang, Staub und Beben:
+  - `meldet.emit("schritt", wucht)`: leichter Schritt, Klang und nahe der Mauer ein wenig Staub.
+  - `"stampft"`: schwerer Schritt der Großen, Klang, viel Staub und ab Wucht 0.9 bebt die Kamera. Je Schritt entweder `schritt` oder `stampft`, nie beides.
+  - `"holt_aus"`, wenn der Schlag beginnt, `"hieb"` beim Einschlag (Klang, Staub, Beben wie `stampft`).
+  - `erde` (Erde spritzt), `landet`, `schuetteln`, `taumeln`, `platzt` (Ende der Todesbewegung). Den Klang beim Auftauchen spielt das Kampfbild selbst.
+  - Soll der Staub unter dem Fuß oder an der Faust aufwirbeln statt in der Mitte: `wo(was)` überschreiben (Meter, z nach vorn).
+- **Einstellungen.** "Helle Blitze" aus: `blitze` ist dann falsch, vom weißen Trefferblitz bleibt nur `MATT` (15 %). Eigene helle Effekte genauso dämpfen. Die Kamera bebt nur über das Signal `beben` vom Kampfbild, die Kamera beachtet dabei "Wackeln".
 - **Kein Balancing im Shader.** Maße der Figur ja, aber keine Zahl, die das Spiel schwerer oder leichter macht.
 - **Sparsam rechnen.** Teure Abschnitte in `if (wert > 0.0)` setzen, wenn sie meist ruhen (Hieb, Auftauchen, Tod). Der Wert gilt für die ganze Figur, das kostet dann fast nichts.
 
 ## Ansehen und messen
 
 - Bühne mit echtem Kampfbild: `xvfb-run -a godot --path . --fixed-fps 30 -s werkzeuge/brockenbuehne.gd -- --szene=nah --art=ART --kahl --bilder=/tmp/nah` (Bilder zu einem Film: `ffmpeg -framerate 30 -i /tmp/nah/%05d.png film.mp4`). `--szene=mauer` zeigt eine Welle von der Mauer aus, `--szene=menge --zahl=60` misst die Leistung.
-- Splitter: `xvfb-run -a godot --path . --fixed-fps 30 -s werkzeuge/splitterprobe.gd -- --art=ART`
+- Splitter: `xvfb-run -a godot --path . --fixed-fps 30 -s werkzeuge/splitterprobe.gd -- --art=ART`. Die Probe misst nur den Ort. Ob der Splitter im Körper versinkt, sieht sie nicht: von oben ansehen, so wie der Spieler von der Mauer schaut. Beim Moosläufer bleibt das Moos rund um den Splitter deshalb bei ihm (`KRAGEN`).
 - Standbild mit festen Werten: `werkzeuge/schaukasten.gd`, zum Beispiel `--wert=tat:0.5/1/0/1`
-- Im echten Spiel: `tests/film.sh ZIEL.mp4 brocken --art=ART`
+- Im echten Spiel: `tests/film.sh ZIEL.mp4 brocken --art=ART` (das Werkzeug kommt erst beim Zusammenführen der Pakete ins Repository)
 - Ohne Grafikkarte braucht Godot für Bilder einen Vulkan-Treiber, der auf dem Prozessor rechnet (Paket `mesa-vulkan-drivers`).

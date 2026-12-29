@@ -47,7 +47,7 @@ func schritt(delta: float, weg: float, vor: bool, _dreht: float) -> void:
 		figur.set_instance_shader_parameter("wachsen", w * (1.0 + 0.35 * sin(w * PI)))
 
 func treffer(wie: String, _richtung: Vector3) -> void:
-	blitz = (1.0 if wie == "schwach" else 0.65) * (1.0 if blitze else 0.35)
+	blitz = (1.0 if wie == "schwach" else 0.65) * (1.0 if blitze else MATT)
 
 func werfen() -> void:
 	_wurf = 0.0

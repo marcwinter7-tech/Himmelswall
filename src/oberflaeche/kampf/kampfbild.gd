@@ -177,7 +177,8 @@ func _stimme(was: String, b: RefCounted, ort: Variant, staerke := 1.0) -> bool:
 	return true
 
 func _laut(was: String, staerke: float, f: Figur) -> void:
-	if not _stimme(was, f.brocken, f.position, staerke) and was == "ruf":
+	# "stampft" ist ein schwerer Schritt: Staub und Beben kommen über _stampft, hier nur der Klang. "landet" ist nur Staub.
+	if was != "landet" and not _stimme("schritt" if was == "stampft" else was, f.brocken, f.position, staerke) and was == "ruf":
 		_ton("anfuehrer_ruf", f.position, 2.0)
 	if was == "ruf":
 		# Erst holt der Anführer Luft, beim Schrei fegt der Staub in zwei Wellen über die Wiese
@@ -334,7 +335,8 @@ func _wurf(id: int, von: Vector3, nach: Vector3) -> void:
 		f.werfen()
 		if f.bewegung.has_method("abwurf"): # der Stein verlässt die Hand dort, wo man sie sieht
 			von = f.figur.to_global(f.bewegung.abwurf())
-	_ton("wurf", von)
+	if f == null or not _stimme("wurf", f.brocken, von):
+		_ton("wurf", von)
 	_bahnen.felsen(von, nach, Werte.WURF_FLUG, Callable())
 	var k: Dictionary = _kreise[0]
 	for x in _kreise:
