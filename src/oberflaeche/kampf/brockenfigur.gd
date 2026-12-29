@@ -3,7 +3,7 @@ extends Node3D
 ## Wie er sich bewegt, rechnet die Datei seiner Art in bewegung/ aus.
 
 signal stampft(ort: Vector3, wucht: float) ## Staub und Beben: Schläge an der Mauer, Schritte der Großen
-signal laut(was: String, staerke: float) ## für den Klang: schritt, holt_aus, hieb, auftauchen, landet, schuetteln, taumeln
+signal laut(was: String, staerke: float) ## für den Klang: schritt, stampft (schwerer Schritt), holt_aus, hieb, landet, schuetteln, taumeln
 signal erde(ort: Vector3, staerke: float) ## Erde fliegt beim Auftauchen und Abschütteln
 signal geplatzt ## die Todesbewegung ist zu Ende, jetzt fliegen die Stücke
 
@@ -11,6 +11,7 @@ const Werte := preload("res://src/daten/werte.gd")
 const Bau := preload("res://src/oberflaeche/figuren/brocken_bau.gd")
 const Arten := preload("res://src/oberflaeche/kampf/bewegung/arten.gd")
 const BALKEN := preload("res://assets/shader/lebensbalken.gdshader")
+const RAND := 1.6 ## Meter (am Modell), um die eine Figur beim Bewegen über ihre Maße hinausragen darf, ohne am Bildrand zu verschwinden
 const HOCH := {"laeufer": 3.5, "panzerling": 4.0, "werfer": 5.9, "anfuehrer1": 0.0, "anfuehrer2": 0.0, "anfuehrer3": 0.0}
 
 static var _balkenstoff: ShaderMaterial
@@ -29,6 +30,7 @@ func einrichten(b: RefCounted, frisch: bool) -> void:
 	brocken = b
 	figur = Bau.bauen(b.art)
 	figur.scale = Vector3.ONE * float(Werte.BROCKEN[b.art].get("groesse", 1.0))
+	figur.extra_cull_margin = RAND * figur.scale.x # Hüpfen, Aufbäumen und Hochfliegen reichen über die Maße des Modells hinaus
 	add_child(figur)
 	if HOCH[b.art] > 0.0:
 		if _balkenstoff == null:
@@ -81,13 +83,18 @@ func _richtung(von: Vector3) -> Vector3:
 		r = Vector3(0.0, -0.3, -1.0) # von der Mauer her
 	return r.normalized().rotated(Vector3.UP, -_dreh)
 
+func _stelle(was: String) -> Vector3:
+	return (bewegung.wo(was) as Vector3).rotated(Vector3.UP, rotation.y)
+
 func _meldet(was: String, staerke: float) -> void:
 	match was:
 		"platzt": geplatzt.emit()
 		"erde": erde.emit(position, staerke)
-		"stampft": stampft.emit(position, staerke)
+		"stampft":
+			stampft.emit(position + _stelle(was), staerke)
+			laut.emit(was, staerke)
 		"hieb":
-			stampft.emit(position + Vector3(0, 1.2, 1.2), staerke)
+			stampft.emit(position + Vector3(0, 1.2, 1.2) + _stelle(was), staerke)
 			laut.emit(was, staerke)
 		_: laut.emit(was, staerke)
 
