@@ -13,6 +13,7 @@ void vertex() {
 	v.xyz += nv * dicke * clamp(10.0 / weit, 0.3, 1.0) * punkt;
 	v.z -= punkt * 1.5; // etwas nach hinten, damit keine Linien auf die Vorderseite rutschen
 	POSITION = PROJECTION_MATRIX * v;
+	if (IN_SHADOW_PASS) POSITION = vec4(2.0, 2.0, 2.0, 1.0); // Linien werfen keinen Schatten
 }
 
 void fragment() { ALBEDO = farbe; }

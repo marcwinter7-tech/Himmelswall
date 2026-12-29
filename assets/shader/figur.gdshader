@@ -10,7 +10,7 @@ varying vec3 v_farbe;
 
 void vertex() {
 	v_glut = UV.x;
-	v_farbe = mix(eckfarbe(COLOR.rgb), eckfarbe(COLOR.rgb) * toenung * 1.6, clamp(1.0 - UV.y, 0.0, 1.0));
+	v_farbe = mix(eckfarbe(COLOR.rgb), eckfarbe(COLOR.rgb) * toenung * 1.6, clamp(UV.y, 0.0, 1.0));
 	if (UV.x > 0.95) v_farbe *= 1.0 + 0.25 * sin(TIME * 3.0 + takt * 0.1); // Splitter pulsieren
 	bewegen(UV2.x, VERTEX, NORMAL);
 	VERTEX *= wachsen;
