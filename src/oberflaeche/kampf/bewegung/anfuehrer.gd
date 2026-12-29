@@ -31,6 +31,7 @@ var _kopf_ziel := Vector3.ZERO ## drehen, nicken, neigen
 var _schau_rest := 1.0
 var _arme := Feder.new(30.0, 4.2, 0.35)
 var _taumel_rest := 0.0
+var _abbruch := false ## ein Treffer auf den Splitter hat ihn beim Ausholen erwischt
 var _zuck_rest := 0.0
 
 func _init() -> void:
@@ -56,7 +57,7 @@ func einrichten(f: MeshInstance3D, b: RefCounted, frisch: bool) -> void:
 	if b.front_weg:
 		_wut = 1.0
 		_wut_soll = 1.0
-	_ruf_nah = not frisch or b.z > RUF_NAH
+	_ruf_nah = b.z > RUF_NAH
 	super(f, b, frisch)
 
 func schritt(delta: float, weg: float, vor: bool, dreht: float) -> void:
@@ -91,17 +92,28 @@ func wo(was: String) -> Vector3:
 	return Vector3.ZERO
 
 ## Wo er den Stein loslässt, von der Figur aus gesehen
-func wurf_ort() -> Vector3:
+func abwurf() -> Vector3:
 	return Vector3(4.4, 11.5, 2.5)
 
 func _hauen(delta: float) -> void:
-	if hieb <= 0.0 and (_ruf > 0.0 or _wurf > 0.0 or taumel > 0.35):
-		return # eins nach dem anderen
+	if _abbruch: # aus dem Ausholen gerissen: Die Faust sinkt zurück
+		hieb = move_toward(hieb, 0.0, delta * 1.6)
+		_abbruch = hieb > 0.0
+		return
+	if hieb <= 0.0:
+		if _ruf > 0.0 or _wurf > 0.0 or taumel > 0.35 or not brocken.steht or brocken.schaden <= 0.0:
+			return # eins nach dem anderen
+		_hieb_pause -= delta
+		if _hieb_pause > 0.0:
+			return
+		seite = -seite
 	var alt := hieb
-	super(delta)
+	hieb += delta * hieb_tempo
 	if alt < hieb_treffer and hieb >= hieb_treffer:
-		locker.tempo += Vector3(0.0, -2.5, 1.0)
-	if alt > 0.0 and hieb <= 0.0:
+		meldet.emit("hieb", hieb_wucht)
+		locker.tempo += Vector3(0.0, -2.5, 3.5)
+	if hieb >= 1.0:
+		hieb = 0.0
 		_hieb_pause = randf_range(_art.pause[0], _art.pause[1]) * (1.0 - 0.6 * _wut)
 
 func _auftauchen(delta: float) -> void:
@@ -205,7 +217,10 @@ func treffer(wie: String, richtung: Vector3) -> void:
 	if da < 1.0 or tod >= 0.0:
 		return
 	var r := Vector3(richtung.x, 0.0, richtung.z)
-	if wie == "schwach" and _taumel_rest <= 0.0 and _ruf <= 0.0 and _wurf <= 0.0 and hieb <= 0.0:
+	# An der Mauer bringt ihn nur ab und zu ein Treffer aus dem Ausholen, sonst sähe man ihn nie zuschlagen
+	var frei := hieb <= 0.0 or (hieb < 0.38 and _taumel_rest < -2.0)
+	if wie == "schwach" and _taumel_rest <= 0.0 and _ruf <= 0.0 and _wurf <= 0.0 and frei:
+		_abbruch = hieb > 0.0
 		# Aus dem Tritt gebracht: kurz einfrieren, dann rudern die Arme, die Knie geben nach. Nur fürs Auge.
 		_taumel_rest = TAUMEL_PAUSE
 		halt = halt_dauer
@@ -235,6 +250,7 @@ func sterben(_wie: String, richtung: Vector3) -> bool:
 	taumel = 0.0
 	_ruf = 0.0
 	_wurf = 0.0
+	_abbruch = false
 	blitz = 1.0 if blitze else 0.35
 	koerper.tempo += Vector3(richtung.x, 0.0, richtung.z) * 0.9
 	locker.tempo += richtung * 3.0
