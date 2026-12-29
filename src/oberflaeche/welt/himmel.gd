@@ -102,7 +102,11 @@ func grafik(stufe: int) -> void:
 	if not is_inside_tree():
 		await tree_entered
 	var v := get_viewport()
-	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][stufe]
+	var glaettung: int = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][stufe]
+	# Godot übersetzt Shader nur für die Kantenglättung aus den Projekteinstellungen im Voraus. Ohne diese Zeile wird auf
+	# hoher Grafik alles erst beim ersten Auftauchen übersetzt, und es ruckelt (gemessen: 38 Mal allein im Hochbau).
+	ProjectSettings.set_setting("rendering/anti_aliasing/quality/msaa_3d", glaettung)
+	v.msaa_3d = glaettung
 	v.scaling_3d_scale = [0.8, 1.0, 1.0][stufe]
 
 func _process(delta: float) -> void:

@@ -51,7 +51,7 @@ func _initialize() -> void:
 	var bei := Array(arg.get("bei", "").split(",", false)).map(func(t: String) -> float: return float(t))
 	while true:
 		# Ohne Grafikkarte kostet jedes gezeichnete Bild viel: außerhalb des Ausschnitts nicht zeichnen. Braucht --fixed-fps.
-		RenderingServer.render_loop_enabled = zeit >= von - 0.2 and zeit <= bis
+		RenderingServer.render_loop_enabled = (zeit >= von - 0.2 and zeit <= bis) or arg.has("zeiten")
 		if arg.has("bei"): # Einzelbilder statt Film: nur kurz vor jedem Bild zeichnen
 			RenderingServer.render_loop_enabled = not bei.is_empty() and zeit >= bei[0] - 0.12
 			if not bei.is_empty() and zeit >= bei[0]:
@@ -61,6 +61,7 @@ func _initialize() -> void:
 				break
 		if zeit >= 0.0 and not los:
 			los = true
+			_vorher = [_uebersetzt(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW), _uebersetzt(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE)]
 			var vorher := Time.get_ticks_usec()
 			w._ereignis("hochbau", [stock + 1])
 			print("FILM Start in %.2f ms, %d Quader, Muster %s, Fassungen %s%s" % [(Time.get_ticks_usec() - vorher) / 1000.0, w.bau.quader, w.bau.plan.muster, w.bau.plan.wahl, ", Sonderfassung" if w.bau.plan.gross else ""])
@@ -80,9 +81,14 @@ func _initialize() -> void:
 			if _letzt > 0 and zeit > -0.5:
 				_dauern.append([zeit, (jetzt - _letzt) / 1000.0])
 			_letzt = jetzt
+			var s := [_uebersetzt(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW), _uebersetzt(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE)]
+			if los and s != _stand:
+				print("BILDZEIT bei %.2f s neu übersetzt: %d beim Zeichnen, %d beim ersten Zeigen" % [zeit, s[0] - _stand[0], s[1] - _stand[1]])
+			_stand = s
 		if fertig[0] and _ende == 0.0:
 			_ende = zeit
 	if arg.has("zeiten"):
+		print("BILDZEIT Shader erst im Film übersetzt: %d beim Zeichnen (ruckelt), %d beim ersten Zeigen (im Hintergrund)" % [_uebersetzt(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW) - _vorher[0], _uebersetzt(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) - _vorher[1]])
 		var ms: Array = _dauern.map(func(d: Array) -> float: return d[1])
 		ms.sort()
 		var mitte: float = ms[ms.size() / 2]
@@ -97,6 +103,11 @@ func _initialize() -> void:
 var _ende := 0.0
 var _letzt := 0
 var _dauern: Array = []
+var _vorher := [0, 0]
+var _stand := [0, 0]
+
+func _uebersetzt(was: RenderingServer.RenderingInfo) -> int:
+	return RenderingServer.get_rendering_info(was)
 
 func _film(w: Node3D, k: Camera3D, fertig: Array) -> void:
 	if arg.has("kamera"): # feste Kamera, die an der Mauer hängt: x,y,z,zielx,ziely,zielz in Metern über dem Mauerfuß
