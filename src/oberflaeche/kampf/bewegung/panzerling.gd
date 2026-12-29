@@ -92,7 +92,7 @@ func _federn(delta: float) -> void:
 			locker.tempo.y -= 1.6
 			klappern(0.9)
 			if tod < 0.0:
-				meldet.emit("schritt", 1.0)
+				meldet.emit("stampft", 0.85)
 
 func _miene(delta: float) -> void:
 	super(delta)
@@ -130,6 +130,13 @@ func sterben(wie: String, richtung: Vector3) -> bool:
 
 func platz_hoehe() -> float:
 	return 0.9 if tod_art == 2 else (-0.4 if tod_art == 0 else 0.3)
+
+## Staub: beim Herunterkrachen unter den Vorderbeinen, beim Rammen vor den Hörnern statt mitten im Körper
+func wo(was: String) -> Vector3:
+	match was:
+		"stampft": return Vector3(0.0, 0.0, 0.7)
+		"hieb": return Vector3(0.0, 0.2, 0.9)
+	return Vector3.ZERO
 
 func _senden() -> void:
 	super()

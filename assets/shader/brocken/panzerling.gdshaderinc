@@ -18,6 +18,7 @@ const vec3 TREFFPUNKT = vec3(0.0, 2.75, -1.75);
 const vec3 SPLITTER = vec3(0.03, 2.43, -1.83);
 const float SPLITTER_MIT = 0.6;
 const float SPLITTER_FREI = 0.30; // schon in Ruhe liegt der Schwerpunkt 0,33 unter dem Treffpunkt, weil die Kristalle im Moos stecken
+const vec2 KRAGEN = vec2(0.5, 1.1); // Abstand vom Splitter, bis zu dem das Moos ganz bei ihm bleibt, und ab dem es ganz dem Körper folgt
 // Die drei Plattenreihen, von unten nach oben, wie REIHEN in werkzeuge/modelle/brocken_panzerling.py
 const vec3 REIHE[3] = { vec3(0.0, 1.72, 0.48), vec3(0.0, 2.2, 0.12), vec3(0.0, 2.55, -0.48) };
 const vec4 PLATTE[3] = { vec4(2.0, 0.4189, -0.2443, 0.525), vec4(2.0, 0.4608, -0.6981, 0.55), vec4(1.5, 0.5236, -1.1519, 0.55) }; // Platz in der Mitte, Winkel je Platz, Neigung, halbe Länge
@@ -51,6 +52,16 @@ void rumpf(inout vec3 p, inout vec3 n, Haltung h, float laengs) {
 	p = m * (p - DREHPUNKT) + DREHPUNKT;
 	p = (p - MITTE) * h.dick + MITTE + h.schub;
 	n = m * n;
+}
+
+// Wo der Schwerpunkt des Splitters gerade ist, und wohin ihn der Körper ohne Bremse trüge
+vec3 splitterplatz(Haltung h, out vec3 koerper) {
+	vec3 egal = vec3(0.0, 1.0, 0.0);
+	koerper = SPLITTER;
+	rumpf(koerper, egal, h, 0.0);
+	vec3 platz = SPLITTER + (koerper - SPLITTER) * SPLITTER_MIT;
+	platz.y += 0.45 * huf.y; // beim Aufbäumen reckt er sich über den Schild, näher an den Treffpunkt
+	return TREFFPUNKT + begrenzt(platz - TREFFPUNKT, SPLITTER_FREI);
 }
 
 // So weit steht eine Platte nach einem Stoß ab: Sie prallt auf, springt weg, prallt wieder auf
@@ -132,7 +143,8 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 	h.schub.y -= 0.06 * ducken;
 	kopf += vec3(0.0, 0.07, -0.24) * ducken;
 	float hoch = huf.y;
-	h.vor -= 0.40 * hoch;
+	h.vor -= 0.29 * hoch;
+	h.schub.y -= 0.20 * hoch; // das Hinterteil knickt ein. Höher darf der Schild nicht kommen, sonst verdeckt er von der Mauer aus den Splitter.
 	h.stauch *= 1.0 + 0.05 * hoch;
 	kopf += vec3(0.0, 0.05, 0.10) * hoch;
 	if (taumel > 0.0) {
@@ -215,10 +227,8 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 	}
 	if (teil == 7) {
 		// Splitter: bleibt bei der Schwachstelle. Nur unter der Erde und beim Sterben geht er ganz mit dem Körper.
-		vec3 platz = SPLITTER, egal = n;
-		rumpf(platz, egal, h, 0.0);
-		platz = SPLITTER + (platz - SPLITTER) * SPLITTER_MIT;
-		platz = TREFFPUNKT + begrenzt(platz - TREFFPUNKT, SPLITTER_FREI);
+		vec3 egal;
+		vec3 platz = splitterplatz(h, egal);
 		mat3 halb = dreh_y(h.dreh.x * 0.5) * dreh_z(-h.seite.x * 0.5) * dreh_x(h.vor * 0.5);
 		vec3 ruhig = platz + halb * (p0 - SPLITTER);
 		rumpf(p, n, h, 0.0);
@@ -284,4 +294,11 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 		p.x += sin(TIME * 1.9 + p.z * 5.0 + eigen * 40.0) * 0.015 * locker;
 	}
 	rumpf(p, n, h, weich(-1.7, 0.9, p0.z));
+	// Rund um den Splitter gibt das Moos nach und bleibt bei ihm, sonst würde er beim Aufbäumen und Ausholen darin versinken
+	float kragen = (1.0 - weich(KRAGEN.x, KRAGEN.y, length(p0.xz - SPLITTER.xz))) * weich(1.5, 2.0, p0.y) * (1.0 - max(begraben, weich(0.0, 0.12, tod)));
+	if (kragen > 0.0) {
+		vec3 koerper;
+		vec3 platz = splitterplatz(h, koerper);
+		p += (platz - koerper) * kragen;
+	}
 }
