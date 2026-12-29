@@ -1,7 +1,7 @@
 extends SceneTree
 ## Nimmt den Hochbau als Film auf, ohne Partie: nur Welt und Kamera. Zum Beurteilen von Ablauf, Kamera und Timing.
 ## Aufruf: xvfb-run -a godot --path . --audio-driver Dummy --write-movie /tmp/bau.avi --fixed-fps 30 -s werkzeuge/hochbaufilm.gd --windowed --resolution 1280x720 -- [--stock=1] [--grafik=1]
-##   [--ich]  aus der Ich-Ansicht statt mit der Filmkamera     [--vorlauf=1.0] [--nachlauf=1.0] Sekunden davor und danach
+##   [--ich]  aus der Ich-Ansicht statt mit der Filmkamera, [--kamera=x,y,z,zx,zy,zz --fov=50] feste Kamera an der Mauer     [--vorlauf=1.0] [--nachlauf=1.0] Sekunden davor und danach
 ##   [--von=3.0 --bis=6.0]  nur diesen Ausschnitt zeichnen (davor wird nichts gezeichnet, das spart ohne Grafikkarte viel Zeit)
 ##   [--bilder=ORDNER --bei=1.0,2.5]  statt eines Films Einzelbilder zu diesen Sekunden (dann ohne --write-movie)
 ## Danach: ffmpeg -i /tmp/bau.avi -c:v libx264 -pix_fmt yuv420p -crf 20 bau.mp4
@@ -65,7 +65,14 @@ func _initialize() -> void:
 var _ende := 0.0
 
 func _film(w: Node3D, k: Camera3D, fertig: Array) -> void:
-	if arg.has("ich"):
+	if arg.has("kamera"): # feste Kamera, die an der Mauer hängt: x,y,z,zielx,ziely,zielz in Metern über dem Mauerfuß
+		var z: PackedFloat64Array = arg.kamera.split_floats(",")
+		k.reparent(w.unten)
+		k.position = Vector3(z[0], z[1], z[2])
+		k.basis = Basis.looking_at(Vector3(z[3], z[4], z[5]) - k.position)
+		k.fov = float(arg.get("fov", "50"))
+		await w.bau.fertig
+	elif arg.has("ich"):
 		await w.bau.fertig
 	else:
 		await w.hochbaubild(k)

@@ -19,6 +19,7 @@ const Kamerafahrt := preload("res://src/oberflaeche/welt/kamerafahrt.gd")
 const Hochbau := preload("res://src/oberflaeche/welt/hochbau.gd")
 const Stockwerktitel := preload("res://src/oberflaeche/welt/stockwerktitel.gd")
 
+const ZUSATZ := ["baulicht", "voegel"] ## eigene Knoten mit bauen(welt), die nur den Hochbau begleiten
 const TITEL_STOCK := 3 ## so hoch steht die Mauer auf dem Titelbild
 
 var himmel := Himmel.new()
@@ -35,6 +36,7 @@ var staub := Staub.new()
 var fahrt := Kamerafahrt.new()
 var bau := Hochbau.new()
 var titel := Stockwerktitel.new()
+var zusatz := {} ## Name aus ZUSATZ: Knoten
 
 var _sitzung: Node
 var _einstellungen: RefCounted
@@ -63,6 +65,16 @@ func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
 	staub.bauen(unten)
 	fahrt.bauen()
 	bau.bauen(unten, krone, mauerwerk)
+	# Begleiter des Hochbaus, siehe hochbau.gd (teile). Zusätzliche Bausteine kommen dazu, sobald es ihre Datei gibt.
+	bau.teile = [staub, krone, mauerwerk, rueckwand, himmel, riss, boden, bewuchs, dorf, leben]
+	for name: String in ZUSATZ:
+		var pfad := "res://src/oberflaeche/welt/%s.gd" % name
+		if ResourceLoader.exists(pfad):
+			var k: Node = (load(pfad) as GDScript).new()
+			add_child(k)
+			k.bauen(self)
+			bau.teile.append(k)
+			zusatz[name] = k
 	bau.beben.connect(func(staerke: float, dauer: float) -> void: beben.emit(staerke, dauer))
 	bau.marke.connect(_bau_marke)
 	bau.fertig.connect(_bau_fertig)

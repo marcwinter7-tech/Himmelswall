@@ -21,6 +21,10 @@ var zeit := 0.0
 var plan := {}
 var alt_hoch := 17.0 ## Mauerhöhe vor dem Bau
 var schlussstein: Node3D
+## Alles, was den Bau begleitet (Staub, Licht, Dorf, Details ...). Jedes Teil darf drei Aufrufe haben, alle freiwillig:
+## bau_setzen(plan, alt_hoch, grafik, blitze) einmal zu Beginn, bau_stellen(t) in jedem Bild (reine Funktion der Zeit,
+## t darf auch springen), bau_ende() am Schluss und nach dem Überspringen (fertiger Zustand).
+var teile: Array = []
 
 var _unten: Node3D
 var _krone: Node3D
@@ -118,6 +122,9 @@ func starten(stock: int, von_hoch: float) -> void:
 	zeit = 0.0
 	laeuft = true
 	_zeigen(true)
+	for teil: Object in teile:
+		if teil.has_method("bau_setzen"):
+			teil.bau_setzen(plan, alt_hoch, _grafik, _blitze)
 	stellen(0.0)
 
 ## Verblendsteine: je Zelle des Verbands ein Quader, genau wie ihn der Mauerstein-Shader malt
@@ -282,6 +289,9 @@ func _ende() -> void:
 	zeit = plan.dauer
 	stellen(zeit)
 	_zeigen(false)
+	for teil: Object in teile:
+		if teil.has_method("bau_ende"):
+			teil.bau_ende()
 	fertig.emit()
 
 ## Stellt alles auf den Zeitpunkt t. Reine Funktion der Zeit.
@@ -310,6 +320,9 @@ func stellen(t: float) -> void:
 		v.position.y = alt_hoch
 		v.scale.y = maxf(hub - 1.4, 0.01)
 	_schlussstein_stellen(t)
+	for teil: Object in teile:
+		if teil.has_method("bau_stellen"):
+			teil.bau_stellen(t)
 	# Druckwelle über Wiese und Gras
 	var tau: float = t - plan.marken.schluss
 	var welle := Vector4(0.0, 0.0, -100.0, 0.0)
