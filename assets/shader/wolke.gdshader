@@ -3,11 +3,18 @@ shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 uniform vec3 zur_sonne = vec3(0.6, 0.7, 0.4);
 instance uniform float violett = 0.0; // Schein des Risses
+uniform float stoss = 0.0; // Druckwelle des Hochbaus: die Wolken weichen in Metern von der Mauer zurück
+uniform vec3 mitte = vec3(0.0, 0.53, -0.85); // um diese Richtung öffnet sich der Himmel
 varying vec3 v_n;
 varying float v_ecke;
 varying float v_fern;
 
 void vertex() {
+	vec3 ort = MODEL_MATRIX[3].xyz;
+	vec3 seit = ort - mitte * dot(ort, mitte);
+	float nah = smoothstep(1.0, 0.15, length(seit) / length(ort)); // nur wer im Weg ist, muss weg
+	vec3 weg = (normalize(seit) * (0.35 + nah) + normalize(ort) * 0.5) * stoss;
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * weg;
 	v_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	v_ecke = COLOR.g;
 	v_fern = length((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);

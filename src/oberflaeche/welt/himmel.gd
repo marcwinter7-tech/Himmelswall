@@ -10,6 +10,10 @@ const ZUR_SONNE := Vector3(0.62, 0.70, 0.36) ## von links hinter der Mauer: Broc
 var umgebung := Environment.new()
 var sonne := DirectionalLight3D.new()
 var _wolken: Array[MeshInstance3D] = []
+var _wolkenstoff: ShaderMaterial
+var _schein: ShaderMaterial
+var _aufhellung: MeshInstance3D
+var _bau := {} ## Plan des laufenden Hochbaus
 
 func bauen() -> void:
 	var h := ShaderMaterial.new()
@@ -64,7 +68,8 @@ func bauen() -> void:
 	_wolken_bauen()
 
 func _wolken_bauen() -> void:
-	var stoff := Netzbau.stoff("wolke", {"zur_sonne": ZUR_SONNE.normalized()})
+	var stoff := Netzbau.stoff("wolke", {"zur_sonne": ZUR_SONNE.normalized(), "mitte": Riss.richtung()})
+	_wolkenstoff = stoff
 	var r := RandomNumberGenerator.new()
 	r.seed = 12
 	# [Richtung in Grad, Höhe über dem Horizont in Grad, Entfernung, Größe, violetter Schein]
@@ -79,6 +84,14 @@ func _wolken_bauen() -> void:
 		if w.size() > 4:
 			m.set_instance_shader_parameter("violett", w[4])
 		_wolken.append(m)
+	# Hellt nach dem Hochbau den Himmel über dem Tal auf. Eigene Fläche statt himmel.gdshader: der bleibt fest, sonst wird das Umgebungslicht neu berechnet.
+	var q := QuadMesh.new()
+	q.size = Vector2(3600.0, 1500.0)
+	_schein = Netzbau.stoff("schein", {"farbe": Color("#ffe2a8"), "farbe_rand": Color("#ffb468"), "strahlen": 0.35}, " himmel")
+	_schein.render_priority = -2
+	_aufhellung = Netzbau.aufstellen(q, _schein, self, false)
+	_aufhellung.position = Vector3(120.0, 160.0, -1900.0)
+	_aufhellung.visible = false
 
 func grafik(stufe: int) -> void:
 	umgebung.glow_enabled = stufe > 0
@@ -89,10 +102,35 @@ func grafik(stufe: int) -> void:
 	if not is_inside_tree():
 		await tree_entered
 	var v := get_viewport()
-	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][stufe]
+	var glaettung: int = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][stufe]
+	# Godot übersetzt Shader nur für die Kantenglättung aus den Projekteinstellungen im Voraus. Ohne diese Zeile wird auf
+	# hoher Grafik alles erst beim ersten Auftauchen übersetzt, und es ruckelt (gemessen: 38 Mal allein im Hochbau).
+	ProjectSettings.set_setting("rendering/anti_aliasing/quality/msaa_3d", glaettung)
+	v.msaa_3d = glaettung
 	v.scaling_3d_scale = [0.8, 1.0, 1.0][stufe]
 
 func _process(delta: float) -> void:
 	for w in _wolken: # gemächlich nach rechts um die Welt
 		w.position = w.position.rotated(Vector3.UP, -delta * 0.0012)
 		w.rotation.y -= delta * 0.0012
+
+# --- Hochbau: die Druckwelle drückt die Wolken weg, danach wird der Himmel hell ---
+
+func bau_setzen(plan: Dictionary, _alt_hoch: float, _grafik: int, _blitze: bool) -> void:
+	_bau = plan
+
+func bau_stellen(t: float) -> void:
+	var m: Dictionary = _bau.marken
+	var tau: float = t - m.schluss - 0.12 # so lange braucht die Welle bis zu ihnen
+	var stoss := 0.0
+	if tau > 0.0: # weichen schnell und kommen langsam zurück
+		stoss = 85.0 * (1.0 - exp(-tau * 3.0)) * (1.0 - smoothstep(m.licht + 0.4, m.ende - 0.02, t))
+	_wolkenstoff.set_shader_parameter("stoss", stoss)
+	var hell: float = smoothstep(m.licht, m.licht + 0.7, t) * (1.0 - smoothstep(m.ende - 1.2, m.ende - 0.05, t))
+	_aufhellung.visible = hell > 0.002
+	_schein.set_shader_parameter("staerke", 0.42 * hell)
+	_schein.set_shader_parameter("dreh", t * 0.01)
+
+func bau_ende() -> void:
+	_wolkenstoff.set_shader_parameter("stoss", 0.0)
+	_aufhellung.visible = false

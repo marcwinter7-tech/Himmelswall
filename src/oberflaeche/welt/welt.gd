@@ -16,9 +16,12 @@ const Dorf := preload("res://src/oberflaeche/welt/dorf.gd")
 const Dorfleben := preload("res://src/oberflaeche/welt/dorfleben.gd")
 const Staub := preload("res://src/oberflaeche/welt/staub.gd")
 const Kamerafahrt := preload("res://src/oberflaeche/welt/kamerafahrt.gd")
+const Hochbau := preload("res://src/oberflaeche/welt/hochbau.gd")
+const Stockwerktitel := preload("res://src/oberflaeche/welt/stockwerktitel.gd")
 
+const Baulicht := preload("res://src/oberflaeche/welt/baulicht.gd")
+const Voegel := preload("res://src/oberflaeche/welt/voegel.gd")
 const TITEL_STOCK := 3 ## so hoch steht die Mauer auf dem Titelbild
-const SINKEN := 6.0 ## Sekunden
 
 var himmel := Himmel.new()
 var riss := Riss.new()
@@ -32,17 +35,23 @@ var dorf := Dorf.new()
 var leben := Dorfleben.new()
 var staub := Staub.new()
 var fahrt := Kamerafahrt.new()
+var bau := Hochbau.new()
+var titel := Stockwerktitel.new()
+var baulicht := Baulicht.new() ## Licht aus der Fuge, Sonnenbalken: nur beim Hochbau
+var voegel := Voegel.new() ## Schwärme als Größenvergleich: nur beim Hochbau
 
 var _sitzung: Node
 var _einstellungen: RefCounted
 var _stock := 0
 var _baut := false
+var _film := false ## der Hochbau wird gerade mit der Filmkamera gezeigt
 var _stimmung := -1.0
 
 func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
+	process_priority = 5 # nach dem Hochbau (0): die Helligkeit gehört zum selben Bild wie der Einschlag
 	_sitzung = sitzung
 	_einstellungen = einstellungen
-	for k: Node3D in [himmel, riss, krone, unten, staub, fahrt]:
+	for k: Node in [himmel, riss, krone, unten, staub, bau, fahrt, titel]:
 		add_child(k)
 	for k: Node3D in [boden, mauerwerk, rueckwand, dorf, bewuchs, leben]:
 		unten.add_child(k)
@@ -59,6 +68,19 @@ func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
 	leben.bauen(dorf.plaetze)
 	staub.bauen(unten)
 	fahrt.bauen()
+	bau.bauen(unten, krone, mauerwerk)
+	# Begleiter des Hochbaus, siehe hochbau.gd (teile)
+	bau.teile = [staub, krone, mauerwerk, rueckwand, himmel, riss, boden, bewuchs, dorf, leben]
+	for k: Node in [baulicht, voegel]:
+		add_child(k)
+		k.bauen(self)
+		bau.teile.append(k)
+	# Im Film wackelt die Filmkamera selbst. Die Augen der Spielfigur stehen so lange still und würden den Stoß erst danach nachholen.
+	bau.beben.connect(func(staerke: float, dauer: float) -> void:
+		if not _film:
+			beben.emit(staerke, dauer))
+	bau.marke.connect(_bau_marke)
+	bau.fertig.connect(_bau_fertig)
 	stock_setzen(int(sitzung.team.d.stock) if sitzung else TITEL_STOCK)
 	stimmung_setzen(float(sitzung.team.d.stimmung) if sitzung else 1.0)
 	_grafik()
@@ -77,14 +99,23 @@ func _grafik() -> void:
 	bewuchs.grafik(stufe)
 	krone.grafik(stufe)
 
+func _exit_tree() -> void:
+	bau.abbrechen() # sonst blieben Druckwelle, Glut und Zittern in den geteilten Stoffen stehen, auch für die nächste Welt
+	if himmel.umgebung:
+		himmel.umgebung.tonemap_exposure = 1.0
+
 ## Stellt die Welt ohne Bewegung auf ein Stockwerk
 func stock_setzen(stock: int) -> void:
 	_stock = stock
 	var h: float = Werte.MAUER_HOEHE[clampi(stock, 1, 4)]
 	unten.position.y = -h
+	mauerwerk.kante_setzen(Mauerwerk.KANTE, Mauerwerk.KANTE)
+	for n in range(2, stock + 1): # jedes gebaute Stockwerk trägt seinen Schlussstein
+		mauerwerk.schlussstein(n, Werte.MAUER_HOEHE[clampi(n - 1, 1, 4)])
 	mauerwerk.stock_zeigen(h)
 	rueckwand.stock_zeigen(stock, h)
 	dorf.stock_zeigen(stock)
+	riss.stock_zeigen(stock) # mit jedem Stockwerk rückt der Riss näher
 
 ## 1,0 = Fest mit Wimpeln, 0,7 = dunkle Fenster und geflickte Dächer
 func stimmung_setzen(s: float) -> void:
@@ -108,8 +139,19 @@ func titel_kamera() -> Transform3D:
 func schlussbild(kamera: Camera3D) -> void:
 	await fahrt.schluss(kamera)
 
+## Zeigt den laufenden Hochbau als Film und kehrt danach zur Kamera der Spielfigur zurück (await)
 func hochbaubild(kamera: Camera3D) -> void:
-	await fahrt.hochbau(kamera, unten, SINKEN + 0.4)
+	if _film or not bau.laeuft:
+		return
+	_film = true
+	titel.hinweis(true)
+	await fahrt.hochbau(kamera, bau, _einstellungen == null or bool(_einstellungen.werte.get("wackeln", true)))
+	titel.hinweis(false)
+	_film = false
+
+## Nur für den eigenen Bildschirm: Film beenden und die Mauer sofort fertig zeigen. Die Partie läuft für alle normal weiter.
+func hochbau_ueberspringen() -> void:
+	bau.ueberspringen()
 
 func durchbruchbild(kamera: Camera3D, x: float) -> void:
 	await fahrt.durchbruch(kamera, unten, x, 6.0)
@@ -130,19 +172,32 @@ func _ereignis(name: String, werte: Array) -> void:
 			leben.beruhigen()
 
 func _hochbauen(stock: int) -> void:
+	if bau.laeuft:
+		bau.ueberspringen()
+	# Beim Gastgeber kommt "gekauft" vor "hochbau": dann steht die Welt schon auf dem neuen Stockwerk. Der Bau beginnt immer unten.
+	if _stock != stock - 1 or not is_equal_approx(unten.position.y, -Werte.MAUER_HOEHE[clampi(stock - 1, 1, 4)]):
+		stock_setzen(stock - 1)
 	_baut = true
+	var alt_hoch: float = Werte.MAUER_HOEHE[clampi(stock - 1, 1, 4)]
 	_stock = stock
-	var h: float = Werte.MAUER_HOEHE[clampi(stock, 1, 4)]
-	mauerwerk.stock_zeigen(h)
-	rueckwand.stock_zeigen(stock, h, true)
-	dorf.stock_zeigen(stock, true)
-	staub.hochbau()
-	beben.emit(0.8, SINKEN)
-	var t := create_tween()
-	t.tween_property(unten, "position:y", -h, SINKEN).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_callback(func() -> void:
-		_baut = false
-		beben.emit(1.0, 0.35)) # setzt sich mit einem Ruck
+	mauerwerk.stock_zeigen(Werte.MAUER_HOEHE[clampi(stock, 1, 4)])
+	var e: Dictionary = _einstellungen.werte if _einstellungen else {}
+	bau.einstellen(clampi(int(e.get("grafik", 1)), 0, 2), bool(e.get("wackeln", true)), bool(e.get("blitze", true)))
+	bau.starten(stock, alt_hoch)
+
+func _bau_marke(name: String) -> void:
+	match name:
+		"titel":
+			titel.zeigen(_stock)
+
+func _process(_delta: float) -> void:
+	if bau.laeuft:
+		himmel.umgebung.tonemap_exposure = bau.helligkeit(bau.zeit)
+
+func _bau_fertig() -> void:
+	_baut = false
+	himmel.umgebung.tonemap_exposure = 1.0
+	stock_setzen(_stock)
 
 func _durchbruch(x: float) -> void:
 	mauerwerk.aufbrechen(x)
