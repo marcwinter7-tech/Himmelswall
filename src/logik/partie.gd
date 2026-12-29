@@ -58,8 +58,14 @@ func verlassen(nr: int) -> void:
 			k.leben *= f
 		staerke = spieler.size()
 	if not abstimmung.is_empty():
-		abstimmung.ja.erase(nr)
-		_abstimmung_pruefen()
+		# Wer gefragt hat, ist weg: Die Frage verfällt, sonst könnte sie niemand mehr zurückziehen
+		if nr == abstimmung.von:
+			abstimmung = {}
+			ereignis.emit("abstimmung", [{}])
+		else:
+			abstimmung.ja.erase(nr)
+			ereignis.emit("abstimmung", [abstimmung.duplicate(true)])
+			_abstimmung_pruefen()
 
 # --- Zeit ---
 
@@ -134,7 +140,7 @@ func _welle(delta: float) -> void:
 
 func _erscheinen(k: Dictionary) -> void:
 	var b := Brocken.new()
-	_id += 1
+	_id = _id % 60000 + 1 # passt so in zwei Bytes, wenn es über das Netz geht
 	b.id = _id
 	b.art = k.art
 	b.leben = k.leben
