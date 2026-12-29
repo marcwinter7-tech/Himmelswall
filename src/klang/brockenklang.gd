@@ -45,7 +45,7 @@ func melden(was: String, b: RefCounted, ort: Variant, staerke: float) -> void:
 		"schritt": _schritt(b, art, dort, staerke)
 		"holt_aus":
 			# Im Feld ist das die Warnung vor dem Wurf, an der Mauer genügt der Schlag selbst
-			if float(b.wurf) > 0.0:
+			if Werte.BROCKEN[b.art].has("wurf"): # b.wurf kennt nur der Gastgeber
 				_klang.spiele("werfer_ausholen", dort, 2.0 if gross else 0.0, 0.72 if gross else 1.0)
 		"wurf": _klang.spiele("wurf", dort, 0.0, 0.8 if gross else 1.0)
 		"hieb": _klang.spiele("hieb_gross" if gross else "mauer_hieb", dort, _db(staerke), {"laeufer": 1.12, "panzerling": 0.88}.get(art, 1.0))

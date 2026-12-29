@@ -18,10 +18,11 @@ const REICHWEITE := 320.0 ## hier wäre die Lautstärke null, bei 160 m hört ma
 const EFFEKTE_GRUND := -4.0 ## Luft nach oben, damit auch Dauerfeuer den Begrenzer kaum braucht
 const MUSIK_GRUND := -3.0 ## Musik liegt etwas unter den Effekten
 
-## Diese Klänge warnen und drücken den Alltag kurz weg
+## Diese Klänge warnen und drücken den Alltag kurz weg, ferne weniger. Wer schon länger auf die Mauer einschlägt, warnt nicht mehr neu.
 const GEFAHR := ["werfer_ausholen", "mauer_hieb", "hieb_gross", "anfuehrer_ruf", "einschlag"]
 const GEDUCKT := -7.0
 const GEFAHR_DB := 3.0
+const SCHON_GEWARNT := {"mauer_hieb": 5000, "hieb_gross": 5000} ## ms ohne diesen Klang, bis er wieder als neu gilt
 ## So viele gleiche dürfen auf einmal klingen, sonst gilt GLEICHE
 const GLEICHE := 4
 const HOECHSTENS := {"laeufer_schritt": 3, "panzerling_schritt": 2, "werfer_schritt": 2, "laeufer_laut": 2, "auftauchen": 3, "platten_klappern": 2, "splitter_fall": 2, "mauer_hieb": 2}
@@ -82,6 +83,7 @@ var _blende := 1.0
 var _brockenklang: Brockenklang
 var _bau: Hochbauklang
 var _gefahr_bis := 0 ## so lange (ms) bleibt der Alltag geduckt
+var _gefahr := 1.0 ## wie stark geduckt wird
 var _duck := 0.0 ## 0 = offen, 1 = ganz geduckt
 var _bau_leiser := false
 var _bau_duck := 0.0
@@ -235,10 +237,13 @@ func spiele(name: String, ort: Variant = null, laut_db := 0.0, hoehe := 1.0) -> 
 	for s in stimmen:
 		if s.name == name and s.bis > jetzt:
 			gleich += 1
-	if gleich >= int(HOECHSTENS.get(name, GLEICHE)) and not art[4]:
+	if gleich >= int(HOECHSTENS.get(name, GLEICHE)) and (HOECHSTENS.has(name) or not art[4]):
 		if HOECHSTENS.has(name):
 			return 0.0
-		_aelteste(stimmen, name).bis = 0 # der älteste gleiche macht Platz, der neue ist wichtiger
+		var alt := _aelteste(stimmen, name) # der älteste gleiche macht Platz, der neue ist wichtiger
+		alt.geber.stop()
+		alt.bis = 0
+	var vorher := int(_zuletzt.get(name, -100000))
 	_zuletzt[name] = jetzt
 	if BEENDET.has(name) and ort == null:
 		stille(BEENDET[name])
@@ -253,7 +258,8 @@ func spiele(name: String, ort: Variant = null, laut_db := 0.0, hoehe := 1.0) -> 
 	if geber.playing:
 		geber.stop()
 	geber.stream = ton
-	geber.bus = "Gefahr" if name in GEFAHR else "Alltag" if ort is Vector3 or not art[4] else "Effekte"
+	# Was am eigenen Ohr klingt (Waffe, Treffer, Menüs), bleibt immer gleich laut
+	geber.bus = "Gefahr" if name in GEFAHR else "Alltag" if ort is Vector3 and not art[4] else "Effekte"
 	geber.pitch_scale = tempo
 	if geber.volume_db != laut_db:
 		geber.volume_db = laut_db
@@ -262,7 +268,9 @@ func spiele(name: String, ort: Variant = null, laut_db := 0.0, hoehe := 1.0) -> 
 		geber.unit_size = art[3]
 		geber.max_db = clampf(laut_db, -24.0, 6.0) # ohne das wäre in der Nähe jeder Klang gleich laut
 	geber.play()
-	if name in GEFAHR:
+	if name in GEFAHR and jetzt - vorher > int(SCHON_GEWARNT.get(name, 0)):
+		var weit: float = get_viewport().get_camera_3d().global_position.distance_to(ort) if ort is Vector3 and is_inside_tree() and get_viewport().get_camera_3d() else 0.0
+		_gefahr = clampf(1.4 - weit / 110.0, 0.0, 1.0)
 		_gefahr_bis = maxi(_gefahr_bis, jetzt + mini(900, int(ton.get_length() * 700.0)))
 		set_process(true)
 	return ton.get_length() / tempo
@@ -375,16 +383,18 @@ func _process(delta: float) -> void:
 	for name: String in _umgebung:
 		if _umgebung_pegel[name] != _umgebung_ziel[name]:
 			_umgebung_pegel[name] = move_toward(_umgebung_pegel[name], _umgebung_ziel[name], delta / 3.0)
-			bus_setzen(name.capitalize(), _umgebung_pegel[name])
+			bus_setzen(name.capitalize(), _umgebung_pegel[name], -9.0 * _bau_duck)
 			fertig = false
 		elif _umgebung_pegel[name] == 0.0 and _umgebung[name].playing:
 			_umgebung[name].stop()
-	var enge := 1.0 if Time.get_ticks_msec() < _gefahr_bis else 0.0
+	var enge := _gefahr if Time.get_ticks_msec() < _gefahr_bis else 0.0
 	var bau := 1.0 if _bau_leiser else 0.0
 	if _duck != enge or _duck > 0.0 or _bau_duck != bau:
 		_duck = move_toward(_duck, enge, delta * (14.0 if enge > _duck else 2.2))
 		_bau_duck = move_toward(_bau_duck, bau, delta)
 		bus_setzen("Alltag", 1.0, GEDUCKT * _duck - 8.0 * _bau_duck)
+		for name: String in _umgebung:
+			bus_setzen(name.capitalize(), _umgebung_pegel[name], -9.0 * _bau_duck)
 		fertig = false
 	if fertig:
 		set_process(false)

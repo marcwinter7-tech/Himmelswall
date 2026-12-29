@@ -19,6 +19,14 @@ def erde(r, sekunden, huelle, takt=20, von=200, bis=1100):
     return norm(band(braun(n, r), von, bis, 1) * (0.3 + np.abs(wandern(n, takt, r))) * verlauf(n, huelle))
 
 
+def hauch(r, sekunden, bahn, weite=0.3):
+    """Luft zieht durch einen Hohlraum: feste Rauschbänder werden der Bahn [(s, Hertz)] nach überblendet, so rutscht kein Ton."""
+    n = proben(sekunden)
+    lage = np.log2(verlauf(n, bahn))
+    stufen = np.arange(np.min(lage) - 0.5, np.max(lage) + 0.5, 0.25)
+    return norm(sum(band(rauschen(n, r), 2 ** g * 0.92, 2 ** g * 1.08, 1) * np.exp(-((lage - g) / weite) ** 2) for g in stufen))
+
+
 # --- Stimmen ---
 
 def laeufer_laut(r, v):
@@ -94,39 +102,43 @@ def werfer_laut(r, v):
 
 
 def werfer_ausholen(r, v):
-    """Der hohle Stamm wird gebogen. Auftakt: ein hohles Doppelknacken und ein schneller Ratsch. Dann Knarren, das immer enger wird, bis er zum Zerreißen gespannt ist."""
-    dauer = (1.0, 1.06, 0.9)[v]
+    """Ein nasser Baumstamm saugt sich voll: Auftakt aus schwerem Holzruck und dickem Gluck, dann steigen Gluckern und Luftholen im hohlen Rumpf bis zum Anschlag."""
+    dauer = (1.0, 1.1, 0.92)[v]
     n = proben(dauer)
-    # gleichmäßig ziehen / erst halten, dann reißen / drei Rucke, jeder enger
-    takt = [(0, 58), (0.13, 46), (0.17, 22)] + ([(dauer * 0.5, 33), (dauer, 76)], [(dauer * 0.42, 25), (dauer * 0.65, 42), (dauer, 70)], [(0.42, 36), (0.45, 22), (0.66, 54), (0.69, 32), (dauer, 80)])[v]
-    zug = [(0, 0.9), (0.12, 0.8), (0.18, 0.75)] + ([(dauer * 0.5, 0.85)], [(dauer * 0.42, 0.8), (dauer * 0.65, 0.9)], [(0.40, 0.85), (0.45, 0.65), (0.64, 0.95), (0.69, 0.75)])[v] + [(dauer * 0.9, 1.1), (dauer - 0.015, 1.15), (dauer, 0)]
-    lage = (1.0, 0.9, 1.08)[v]
-    x = knarz(r, dauer, takt, 1.6, [(f * lage, d, s) for f, d, s in STAMM]) * verlauf(n, zug)
-    luft = sum(band(rauschen(n, r), f * 0.9, f * 1.12, 1) for f in (150, 250, 420)) * verlauf(n, [(0, 0.1), (dauer - 0.03, 1), (dauer, 0)])
-    x += norm(luft) * 0.18
-    for a in (0.3, 0.45, 0.6, 0.78):
-        blase(x, r, dauer * a, r.uniform(280, 520), 0.3, 0.9, 1.2)  # Wasser wird herausgedrückt
-    knack = [(t, tief(holz(r, f * lage, 0.2, 0.7), 2600), s) for t, f, s in ((0.0, 330, 0.85), (0.075, 440, 0.8))]
-    fasern = [(dauer * a, tief(stein(r, 1.6, 0.12, 0.25), 1900), 0.22) for a in (0.5, 0.72, 0.88)]  # Fasern reißen
-    x = mische(dauer + 0.08, (0, x, 0.9), *knack, *fasern)
-    return glocke_eq(glanz(satt(waldraum(x, r, 0.12, 0.2), 2.0), 600, 6), 1150, 0.9, 4)[:proben(1.2)]
+    lage = (1.0, 0.9, 1.1)[v]
+    rucke = ((0.0, 0.42, 0.76), (0.0, 0.56), (0.0, 0.34, 0.74))[v]  # Anteile der Dauer
+    fuellt = lambda von, bis: [(0, von * lage), (dauer * 0.5, (von * bis) ** 0.5 * lage * 0.92), (dauer, bis * lage)]  # wie eine Flasche, die voll wird
+    schwall = verlauf(n, [(0, 0.35), (dauer * 0.5, 0.55), (dauer - 0.03, 1.5), (dauer, 0)])
+    luft = (hauch(r, dauer, fuellt(210, 520)) + hauch(r, dauer, fuellt(470, 1050)) * 0.9) * schwall * (1 + 0.3 * wandern(n, 11, r))
+    nass = np.zeros(n)
+    kette(nass, r, 0.06, dauer - 0.04, [(0, 190 * lage), (0.5, 270 * lage), (1, 560 * lage)], [(0, 9), (0.6, 15), (1, 26)], 1.0, 0.15, 0.9, 1.6)
+    kette(nass, r, dauer * 0.3, dauer - 0.04, [(0, 420 * lage), (1, 940 * lage)], [(0, 9), (1, 24)], 0.75, 0.15, 0.7, 1.4)
+    nass = koerper(nass * verlauf(n, [(0, 0.7), (dauer, 1.4)]), [(f * lage, d * 1.4, s) for f, d, s in STAMM[:5]], 0.5)
+    x = mische(dauer + 0.12, (0, norm(luft), 0.8), (0, norm(nass), 0.65), (0, tief(holz(r, 400 * lage, 0.2, 0.5), 1700), 0.75))
+    for i, a in enumerate(rucke):  # das schwere Holz gibt nach, jedes Mal enger und stärker
+        hoehe, d = lage * 0.78 * 1.17 ** i, 0.13
+        ruck = kehle(r, d, [(0, 48), (d, 30)], [([(0, f * hoehe)], t * 1.3, s) for f, t, s in STAMM[:5]], 0.3) * verlauf(proben(d), [(0, 1), (d, 0.2)])
+        x += mische(dauer + 0.12, (dauer * a, ruck, 0.5 + 0.06 * i), (dauer * a, pock(r, 165 * hoehe / 0.78, 0.25, 1.6, 0.6), 0.42 if i else 0.8))
+    blase(x, r, 0.07, 260 * lage, 0.7, 1.0, 2.0)
+    blase(x, r, 0.105, 520 * lage, 0.75, 0.9, 1.7)
+    return tief(glanz(satt(waldraum(x, r, 0.12, 0.2), 1.8), 350, 5), 2600, 1)[:proben(1.2)]
 
 
 def anfuehrer_laut(r, v):
-    """Der Hügel döst: Luft zieht durch Höhlen und Wurzeln, darunter brummt er träge, und irgendwo steigt eine Blase auf."""
-    dauer = (2.5, 1.7, 2.1)[v]
+    """Der Hügel döst: Luft zieht langsam durch Gras, Wurzeln und Höhlen ein und wieder aus, dazwischen löst sich ein Tropfen."""
+    dauer = (2.7, 2.4, 2.75)[v]
     n = proben(dauer)
-    # ein und aus / zufriedenes doppeltes Brummen / langes Ausatmen mit Blubbern
-    brumm = ([(0, 0), (0.9, 0.12), (1.25, 1.0), (1.7, 0.6), (2.3, 0)], [(0, 0), (0.15, 0.9), (0.45, 0.35), (0.7, 1.0), (1.05, 0.6), (1.6, 0)], [(0, 0), (0.3, 1.0), (1.0, 0.45), (1.8, 0)])[v]
-    zug = ([(0, 0.1), (0.25, 0.7), (0.65, 0.9), (0.88, 0.2), (1.3, 1.0), (2.4, 0)], [(0, 0.1), (0.2, 0.5), (0.8, 0.7), (1.6, 0)], [(0, 0), (0.35, 1.0), (1.2, 0.5), (2.0, 0)])[v]
-    lage = (1.0, 1.12, 0.9)[v]
-    brummen = kehle(r, dauer, [(0, 22), (dauer * 0.5, 27), (dauer, 13)], [([(0, f * lage), (dauer * 0.5, f * lage * 1.12), (dauer, f * lage * 0.85)], d, s)
-        for f, d, s in ((92, 0.17, 0.8), (178, 0.12, 1.0), (300, 0.08, 0.9), (505, 0.05, 0.55), (840, 0.03, 0.25))], 0.2)
-    luft = sum(band(rauschen(n, r), f * lage * 0.86, f * lage * 1.16, 1) * s for f, s in ((210, 1.0), (430, 0.8), (780, 0.45))) * (1 + 0.25 * wandern(n, 6, r))
-    x = norm(brummen * verlauf(n, brumm)) + norm(luft * verlauf(n, zug)) * 0.5
-    ab, bis = ((1.3, 2.3), (1.0, 1.5), (0.5, 1.9))[v]
-    kette(x, r, ab, bis, [(0, 300), (1, 150)], [(0, 7), (1, 4)], 0.4, 0.22, 0.8, 1.8)
-    return glanz(satt(waldraum(x, r, 0.2, 0.4, 1000), 1.3), 300, 5)[:proben(2.8)]
+    # ein und lang wieder aus / nur ein tiefes Seufzen / langes Luftholen, dann ein weiches Aus
+    zug = ([(0, 0), (0.6, 0.6), (0.95, 0.08), (1.45, 1.0), (1.9, 0.6), (dauer, 0)], [(0, 0), (0.55, 1.0), (1.2, 0.55), (dauer, 0)], [(0, 0), (1.05, 0.7), (1.4, 0.06), (1.8, 1.0), (2.1, 0.7), (dauer, 0)])[v]
+    wende = (0.95, 0.4, 1.4)[v]
+    lage = (1.0, 0.88, 1.1)[v]
+    bahn = lambda f: [(0, f * 0.85 * lage), (wende * 0.8, f * 1.15 * lage), (wende + 0.4, f * lage), (dauer, f * 0.7 * lage)]
+    luft = hauch(r, dauer, bahn(190)) * 0.35 + hauch(r, dauer, bahn(340)) * 0.6 + hauch(r, dauer, bahn(720)) * 0.8 + hauch(r, dauer, bahn(1450), 0.5) * 0.7
+    gras = band(rauschen(n, r), 1000, 2800, 1) * np.clip(wandern(n, 24, r), 0, None) ** 2
+    x = norm(luft * verlauf(n, zug) * (1 + 0.2 * wandern(n, 5, r))) + norm(gras * verlauf(n, zug)) * 0.2
+    for t, f in (((1.05, 420), (2.1, 300)), ((1.3, 340), (1.42, 520)), ((1.42, 380), (2.3, 280)))[v]:
+        blase(x, r, t, f, 0.4, 0.8, 1.6)
+    return tief(waldraum(x, r, 0.2, 0.4, 1600), 3200, 1)[:proben(2.8)]
 
 
 def anfuehrer_ruf(r, v):

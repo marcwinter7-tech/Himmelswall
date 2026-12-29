@@ -15,6 +15,7 @@ var _klang: Node
 var _uhr := 0.0 ## Sekunden bis zum nächsten Wechsel zwischen Musik und Stille, nur in der Ruhe
 var _still := false
 var _anfuehrer := -1 ## Nummer des Anführers, der gerade auf dem Feld ist
+var _schlussbild := -100000
 var _sieg := -100000 ## wann zuletzt ein Anführer fiel (ms)
 
 func einrichten(sitzung: Node, klang: Node) -> void:
@@ -23,7 +24,10 @@ func einrichten(sitzung: Node, klang: Node) -> void:
 	sitzung.ereignis.connect(_ereignis)
 	klang.partie(sitzung)
 	klang.hochbau().fertig.connect(_ruhe)
-	_ruhe()
+	if sitzung.phase == "welle":
+		_wellenmusik() # mitten in der Welle dazugekommen
+	else:
+		_ruhe()
 	klang.umgebung(float(sitzung.team.d.stimmung))
 
 func _exit_tree() -> void:
@@ -31,8 +35,13 @@ func _exit_tree() -> void:
 		_klang.hochbau().abbrechen()
 		_klang.partie(null)
 
+func _wellenmusik() -> void:
+	_uhr = 0.0
+	_klang.hochbau().abbrechen()
+	_klang.musik("anfuehrer" if _sitzung.team.ist_anfuehrerwelle() else "welle")
+
 func _ruhe() -> void:
-	if _sitzung.phase in ["welle", "durchbruch"]:
+	if _sitzung.phase == "welle":
 		return
 	_still = false
 	_uhr = RUHE_MUSIK
@@ -58,9 +67,8 @@ func _nach_dem_sieg(name: String, stelle: float) -> void:
 func _ereignis(name: String, w: Array) -> void:
 	match name:
 		"welle":
-			_uhr = 0.0
 			_klang.spiele("welle_start")
-			_klang.musik("anfuehrer" if _sitzung.team.ist_anfuehrerwelle() else "welle")
+			_wellenmusik()
 		"erscheint":
 			if str(w[0][1]).begins_with("anfuehrer"):
 				_anfuehrer = w[0][0]
@@ -69,7 +77,8 @@ func _ereignis(name: String, w: Array) -> void:
 				_sieg = Time.get_ticks_msec()
 		"gehalten": _nach_dem_sieg("gehalten", SIEG_GEHALTEN)
 		"pause":
-			if not _klang.hochbau().laeuft():
+			# Gleich nach dem Schlussbild kommt auch "pause": Das Schlussstück spielt dann zu Ende
+			if not _klang.hochbau().laeuft() and Time.get_ticks_msec() - _schlussbild > 1000:
 				_ruhe()
 			_klang.umgebung(float(_sitzung.team.d.stimmung))
 		"durchbruch":
@@ -83,6 +92,7 @@ func _ereignis(name: String, w: Array) -> void:
 			if w[0] != _sitzung.ich:
 				_klang.spiele("skill" if str(w[1]).begins_with("skill:") else "kauf", Orte.STAND, -4.0)
 		"abschnitt_fertig":
-			_uhr = 0.0
+			_schlussbild = Time.get_ticks_msec()
+			_uhr = RUHE_MUSIK
 			_klang.spiele("schluss")
 			_klang.musik("schluss")
