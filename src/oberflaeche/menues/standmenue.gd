@@ -12,6 +12,8 @@ const Kaufmoment := preload("res://src/oberflaeche/menues/kaufmoment.gd")
 const Kaufkarte := preload("res://src/oberflaeche/menues/kaufkarte.gd")
 const Kachel := preload("res://src/oberflaeche/menues/kachel.gd")
 const Abstimmungstafel := preload("res://src/oberflaeche/anzeige/abstimmungstafel.gd")
+const Wellentafel := preload("res://src/oberflaeche/anzeige/wellentafel.gd")
+const Werte := preload("res://src/daten/werte.gd")
 const FAECHER := [["Waffen", "bogen"], ["Türme", "turm"], ["Mauer", "mauer"], ["Skilltree", "skillpunkt"]]
 const GROESSE := Vector2(1740, 904)
 
@@ -36,6 +38,7 @@ var _frage: Nachfrage
 var _moment := Kaufmoment.new()
 var _frei := -1
 var _warten := 0.0
+var _anfuehrer := {} ## Kennung: Art der Anführer, die auf dem Feld waren
 var _gefragt := "" ## was zuletzt gekauft werden sollte
 
 func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
@@ -87,6 +90,9 @@ func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	_frage = Nachfrage.new()
 	add_child(_frage)
 	_frage.einrichten(klang)
+	for b: RefCounted in sitzung.brocken.values(): # wer mitten im Kampf dazukommt
+		if b.ist_anfuehrer():
+			_anfuehrer[b.id] = b.art
 	sitzung.ereignis.connect(_ereignis)
 	sitzung.team_geaendert.connect(func() -> void:
 		if offen:
@@ -235,9 +241,16 @@ func _neu_verteilen_fragen() -> void:
 	_frage.fragen("Skilltree leeren?", "Alle %d ausgegebenen Punkte kommen zurück und ihr verteilt sie neu. Das geht nur einmal pro Stockwerk." % _sitzung.team.punkte_ausgegeben(), "Ja, leeren", _sitzung.neu_verteilen)
 
 func _ereignis(name: String, werte: Array) -> void:
+	if name == "erscheint" and str(werte[0][1]).begins_with("anfuehrer"):
+		_anfuehrer[werte[0][0]] = str(werte[0][1])
 	if not offen:
 		return
 	match name:
+		"glocke":
+			_sagen("%s, gleich kommt die Welle!" % Wellentafel.laeutetext(_sitzung), true)
+		"besiegt":
+			if _anfuehrer.has(werte[0]):
+				_sagen("%s besiegt!  +%s Münzen" % [Werte.BROCKEN[_anfuehrer[werte[0]]].name, Bauteile.Zahlen.kurz(werte[1])], true, 3.5)
 		"gekauft":
 			var id: String = werte[1]
 			_auffrischen()
@@ -255,12 +268,12 @@ func _ereignis(name: String, werte: Array) -> void:
 		"hochbau", "abschnitt_fertig":
 			schliessen() # Den großen Moment soll man sehen
 
-func _sagen(text: String, gut: bool) -> void:
+func _sagen(text: String, gut: bool, dauer := 2.2) -> void:
 	_antwort.text = text
 	_antwort.add_theme_color_override("font_color", Color("#2f6a1c") if gut else Color("#a8281c"))
 	_antwort_kasten.visible = true
 	_antwort_kasten.reset_size()
-	_antwort_zeit = 2.2
+	_antwort_zeit = dauer
 	if gut:
 		Bewegung.huepfen(_antwort_kasten, 0.12)
 
@@ -294,6 +307,10 @@ static func wellensatz(sitzung: Node) -> Array:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not offen or _frage.offen:
+		return
+	if e.is_action_pressed("glocke") and _sitzung.phase == "pause":
+		get_viewport().set_input_as_handled()
+		_sagen("Läuten geht, sobald der Stand zu ist", false)
 		return
 	if e.is_action_pressed("benutzen"):
 		get_viewport().set_input_as_handled()

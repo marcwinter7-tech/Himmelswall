@@ -9,14 +9,16 @@ const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
 const Funken := preload("res://src/oberflaeche/anzeige/funken.gd")
 const Zahlen := preload("res://src/logik/zahlen.gd")
 const Geldtafel := preload("res://src/oberflaeche/anzeige/geldtafel.gd")
-# Zeitplan in Sekunden nach dem letzten Treffer. Erst zerspringt der Lebensbalken, dann kommt der Schlag.
-const SCHLAG := 0.62
-const BEUTE := 1.15
-const PUNKTE := 1.7
+# Zeitplan in Sekunden nach dem letzten Treffer. Der Anführer bäumt sich auf und zerplatzt nach 1,27 s (halt und tod_dauer in
+# bewegung/anfuehrer.gd), genau dann schlägt der Name ein. Der Klang liest PUNKTE und GEHALTEN hier ab (klangregie.gd).
+const SCHLAG := 1.3
+const BEUTE := 1.85
+const PUNKTE := 2.4
 const PUNKT_ABSTAND := 0.2
-const SATZ := 2.4
-const FLUG := 3.7
-const ENDE := 4.5
+const SATZ := 3.1
+const GEHALTEN := SATZ + 0.2
+const FLUG := 4.4
+const ENDE := 5.2
 const HOEHE := 0.30 ## Bildschirmhöhe der Mitte
 
 var laeuft := false
@@ -178,7 +180,7 @@ func _wegfliegen(funken: Control) -> void:
 			funken.fliegen("skillpunkt", 1, Funken.mitte(_sterne[i]), Funken.mitte(ziel), 58.0, 0.5 + 0.09 * i, 0.0, func(_nr: int) -> void: get_tree().call_group(Geldtafel.GRUPPE, "punkt_da"))
 
 func _draw() -> void:
-	if not laeuft or zeit < SCHLAG - 0.05:
+	if not laeuft or zeit < SCHLAG + 0.01: # vorher wären die Strahlen kein Vieleck
 		return
 	var seit := zeit - SCHLAG
 	var weg := clampf((ENDE - zeit) / 0.6, 0.0, 1.0)

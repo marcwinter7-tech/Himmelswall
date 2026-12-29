@@ -230,7 +230,7 @@ func _regie(k: Node) -> void:
 	k._zuletzt.erase("skillpunkte")
 	feld.ereignis.emit("skillpunkte", [1])
 	pruefe(not k._zuletzt.has("skillpunkte"), "Skillpunkte klingen in den Sieg hinein")
-	await _warte(1.9)
+	await _warte(Regie.Feier.PUNKTE + 0.2)
 	pruefe(k._zuletzt.has("skillpunkte"), "Skillpunkte klingen nach dem Sieg nicht")
 	feld.phase = "pause"
 	feld.ereignis.emit("abschnitt_fertig", [])

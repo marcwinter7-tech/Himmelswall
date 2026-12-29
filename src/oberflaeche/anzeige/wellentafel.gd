@@ -14,7 +14,7 @@ var _brocken: Label
 var _brockenreihe: Control
 var _unten: Control
 var _text: Label
-var _uhr: Label ## kleiner Countdown in der Tafel, falls gerade eine Abstimmung den Platz darunter braucht
+var _uhr: Label ## kleiner Countdown in der Tafel, falls gerade eine Abstimmung oder Siegesfeier den Platz darunter braucht
 var _laeuten: Control
 var _platz: Control
 var _zahl: Label
@@ -77,7 +77,8 @@ static func laeutetext(sitzung: Node) -> String:
 		return "%s hat geläutet" % sitzung.spieler[sitzung.laeuter].name
 	return "Die Glocke hat geläutet"
 
-func zeigen() -> void:
+## feiert: Der Platz unter der Tafel gehört gerade der Siegesfeier
+func zeigen(feiert := false) -> void:
 	var p: String = _sitzung.phase
 	var ruhe := p == "pause"
 	var vorlauf := p == "vorlauf"
@@ -99,10 +100,9 @@ func zeigen() -> void:
 		_text.text = "%s bereit," % welle_von(_sitzung)
 	elif vorlauf:
 		_text.text = laeutetext(_sitzung)
-	_countdown(vorlauf, anfuehrer)
+	_countdown(vorlauf, anfuehrer, _sitzung.abstimmung.is_empty() and not feiert)
 
-func _countdown(an: bool, anfuehrer: bool) -> void:
-	var platz: bool = _sitzung.abstimmung.is_empty()
+func _countdown(an: bool, anfuehrer: bool, platz: bool) -> void:
 	_uhr.visible = an and not platz
 	_platz.visible = an and platz
 	if not an:

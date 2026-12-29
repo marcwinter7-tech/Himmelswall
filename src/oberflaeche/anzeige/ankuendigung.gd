@@ -20,6 +20,7 @@ var _unten: Label
 var _bild: TextureRect
 var _kopf: HBoxContainer
 var _gelandet := false
+var _tiefer := 0.0
 var _feier := Siegesfeier.new()
 var _anfuehrer := {} ## Kennung: Name aller Anführer, die gerade da sind
 
@@ -48,6 +49,17 @@ func einrichten(sitzung: Node) -> void:
 ## wucht: 0 leise, 1 normal, 2 schwer. Schweres kommt größer heran und lässt Steine splittern.
 func ansagen(titel: String, unten := "", farbe := Thema.CREME, symbol := "", dauer := 2.4, wucht := 1.0) -> void:
 	_reihe.append([titel, unten, farbe, symbol, dauer, wucht])
+
+## Eine Feier läuft gerade: Dann macht der große Countdown ihr Platz
+func feiert() -> bool:
+	return _feier.laeuft
+
+## Rückt Ansagen und Feier weich unter die Abstimmung (Punkte, 0 = kein Platz nötig)
+func ausweichen(tiefer: float, delta: float) -> void:
+	_tiefer = lerpf(_tiefer, tiefer, 1.0 - exp(-delta * 12.0))
+	offset_top = _tiefer
+	offset_bottom = _tiefer + HOEHE
+	_feier.position.y = _tiefer
 
 func _merken(id: int, art: String) -> void:
 	if Werte.BROCKEN[art].has("anfuehrer"):
@@ -155,7 +167,7 @@ func _landen(wucht: float) -> void:
 			funken.spruehen("stern", 5, m + Vector2(s * b, 0.0), 20.0, 360.0, 22.0, 0.7, [_jetzt[2], Color(_jetzt[2]).lightened(0.4)])
 
 func _draw() -> void:
-	if _jetzt.is_empty():
+	if _jetzt.is_empty() or _zeit < 0.005: # ganz am Anfang hat der Streifen noch keine Breite
 		return
 	var auf := 1.0 - pow(1.0 - clampf(_zeit / 0.4, 0.0, 1.0), 3.0)
 	var b := size.x * 0.5 * auf

@@ -164,9 +164,15 @@ func _sterben(delta: float) -> void:
 	var alt := tod
 	tod = minf(tod + delta / tod_dauer, 1.0)
 	gang = move_toward(gang, 0.0, delta * 8.0)
-	hieb = 0.0
+	hieb = _ausklingen(hieb, hieb_treffer, delta)
 	if alt < 1.0 and tod >= 1.0:
 		meldet.emit("platzt", 1.0)
+
+## Stirbt er mitten im Schlag, sinkt der Arm in einer Viertelsekunde zurück oder schwingt zu Ende, statt zu springen
+func _ausklingen(wert: float, mitte: float, delta: float) -> float:
+	if wert <= 0.0 or wert >= 1.0:
+		return 0.0
+	return maxf(0.0, wert - delta * 3.0) if wert < mitte else wert + delta * 3.0
 
 func _federn(delta: float) -> void:
 	taumel = move_toward(taumel, 0.0, delta / taumel_dauer)

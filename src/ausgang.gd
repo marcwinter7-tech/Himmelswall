@@ -7,12 +7,17 @@ const GEDULD := 3000 ## Millisekunden, normal dauert es keine halbe Sekunde
 
 static var _waechter: Thread
 
-static func gehen(baum: SceneTree) -> void:
+## neustart: Mit diesen Angaben startet das Spiel danach neu, auch wenn das Beenden hängen blieb
+static func gehen(baum: SceneTree, neustart := PackedStringArray()) -> void:
+	if not neustart.is_empty():
+		OS.set_restart_on_exit(true, neustart)
 	if DisplayServer.get_name() != "headless":
 		AudioServer.set_bus_mute(0, true)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 		_waechter = Thread.new()
 		_waechter.start(func() -> void:
 			OS.delay_msec(GEDULD)
+			if not neustart.is_empty():
+				OS.create_process(OS.get_executable_path(), neustart)
 			OS.kill(OS.get_process_id()))
 	baum.quit()

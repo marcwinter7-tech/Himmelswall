@@ -25,7 +25,8 @@ const vec3 TREFFPUNKT[3] = { vec3(0.0, 6.7, -0.5), vec3(0.0, 5.0, 3.3), vec3(0.0
 const vec3 SPLITTER[3] = { vec3(0.04, 6.40, -0.66), vec3(0.07, 5.02, 2.29), vec3(0.03, 11.59, -0.10) }; // Schwerpunkt der Kristalle im Modell
 const float SPLITTER_MIT[3] = { 0.55, 0.5, 0.8 };
 const float SPLITTER_HIN = 0.65; // so weit rückt er schon in Ruhe vom Platz im Modell zum Treffpunkt
-const float SPLITTER_FREI[3] = { 0.40, 0.42, 0.55 };
+const float SPLITTER_HOCH[3] = { 0.42, 0.0, 0.0 }; // beim Moosbuckel höher: Bei flachen Schüssen aus der Ferne schirmt sonst der Körper den sichtbaren Splitter ab
+const float SPLITTER_FREI[3] = { 0.18, 0.42, 0.55 };
 
 const float STAND = 0.62; // so lange ist ein Fuß je Doppelschritt am Boden
 const float WURF_LOS = 0.6;
@@ -350,7 +351,7 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 			mk = m * k;
 		}
 		vec3 platz = mix(SPLITTER[a], TREFFPUNKT[a], SPLITTER_HIN) + (rumpf(q, h, m, a) - SPLITTER[a]) * SPLITTER_MIT[a];
-		platz = TREFFPUNKT[a] + begrenzt(platz - TREFFPUNKT[a], SPLITTER_FREI[a]);
+		platz = TREFFPUNKT[a] + begrenzt(platz - TREFFPUNKT[a], SPLITTER_FREI[a]) + vec3(0.0, SPLITTER_HOCH[a], 0.0);
 		float halb = a == 2 ? 0.9 : 0.6;
 		mat3 mh = dreh_y((h.dreh + (a == 2 ? h.schau : 0.0)) * halb) * dreh_z(-(h.seite + (a == 2 ? h.neig : 0.0)) * halb) * dreh_x((h.vor + (a == 2 ? h.nick : 0.0)) * halb);
 		p = mix(platz + mh * (p0 - SPLITTER[a]), rumpf(ganz, h, m, a), max(begraben, hin));

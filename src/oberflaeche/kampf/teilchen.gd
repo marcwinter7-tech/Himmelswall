@@ -31,6 +31,8 @@ class Vorrat:
 	var mm: MultiMesh
 	var stoffe: Array[ShaderMaterial] = []
 	var ende := PackedFloat32Array() ## wann jeder Platz wieder frei ist
+	var zeiger := 0 ## alle Plätze davor sind in diesem Bild sicher belegt
+	var reihe: Array = [] ## wenn alles belegt ist: Plätze danach geordnet, wer zuerst vergeht
 	var sichtbar := 0
 	var uhr := 0.0 ## geht auf 0 zurück, sobald nichts mehr fliegt: Auf älteren Grafikkarten ist sie sonst bald ungenau
 	var liegt := false
@@ -127,14 +129,15 @@ func zeichen(art: int, ort: Vector3, groesse: float, dauer: float, farbe: Color,
 func _setzen(v: Vorrat, t: Transform3D, farbe: Color, eigen: Color, dauer: float) -> void:
 	# Den vordersten freien Platz nehmen, damit die Grafikkarte nur so viele zeichnet wie nötig
 	var n := v.ende.size()
-	var i := 0
+	var i := v.zeiger
 	while i < n and v.ende[i] > v.uhr:
 		i += 1
+	v.zeiger = i
 	if i == n: # alles belegt: das ersetzen, was ohnehin als Nächstes vergeht
-		i = 0
-		for k in n:
-			if v.ende[k] < v.ende[i]:
-				i = k
+		if v.reihe.is_empty():
+			v.reihe = range(n)
+			v.reihe.sort_custom(func(a: int, b: int) -> bool: return v.ende[a] > v.ende[b])
+		i = v.reihe.pop_back()
 	v.ende[i] = v.uhr + dauer
 	v.mm.set_instance_transform(i, t)
 	v.mm.set_instance_color(i, farbe)
@@ -178,12 +181,14 @@ func wolke(sorte: String, wie_viele: float, ort: Vector3, streuung: float, wucht
 
 ## Ein Staubballen. glut: glüht am Anfang wie der Rauch einer Explosion
 func staub(ort: Vector3, tempo: Vector3, groesse: float, dauer: float, farbe: Color, glut := 0.0, warten := 0.0) -> void:
-	neu("staub", ort, tempo, Vector3(groesse, glut, 1.0), dauer, farbe, 0.0, -0.5, 0.0, warten)
+	neu("staub", ort, tempo, Vector3(groesse, glut if blitze else glut * 0.35, 1.0), dauer, farbe, 0.0, -0.5, 0.0, warten)
 
 func schritt(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	for v: Vorrat in _sorten.values():
 		v.uhr += delta
+		v.zeiger = 0
+		v.reihe.clear()
 		var alt := v.sichtbar
 		while v.sichtbar > 0 and v.ende[v.sichtbar - 1] <= v.uhr:
 			v.sichtbar -= 1
@@ -206,3 +211,5 @@ func alles_weg() -> void:
 	_landungen.clear()
 	for v: Vorrat in _sorten.values():
 		v.ende.fill(0.0)
+		v.zeiger = 0
+		v.reihe.clear()

@@ -15,6 +15,7 @@ const WARNKREIS := preload("res://assets/shader/warnkreis.gdshader")
 
 const ERDE := [Color("#7a5a3c"), Color("#5f432c"), Color("#8c6b47"), Color("#3f7a34")]
 const KREISE := 10
+const PLATZEN_JE_BILD := 5 ## sterben sehr viele zugleich, verteilt sich das auf ein paar Bilder, sonst ruckelt es
 const GUTER_SCHUSS := 14.0
 const RUF_HOLT_LUFT := 0.8 ## Sekunden vom Luftholen des Anführers bis zum Schrei
 
@@ -31,7 +32,9 @@ var _zahlen: Schadenszahlen
 var _bahnen: Flugbahnen
 var _kreise: Array[Dictionary] = []
 var _sterbend: Array = [] ## [Figur, Sekunden, Pause bis zum nächsten Funken]
-var _aufgeschoben: Array[Callable] = [] ## Tode, die in eine Pause fielen
+var _aufgeschoben: Array[Callable] = [] ## Tode, die ins nächste Bild gehören
+var _geplatzt := 0 ## so viele sind in diesem Bild schon zerplatzt
+var _buehne := Node3D.new() ## Figuren und fliegende Geschosse: stehen in der Pause still
 var _rauch := 0.0
 
 func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
@@ -43,8 +46,9 @@ func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	_muenzen = Muenzflug.new()
 	_zahlen = Schadenszahlen.new()
 	_bahnen = Flugbahnen.new()
-	for k: Node in [_wucht, _muenzen, _zahlen, _bahnen]:
+	for k: Node in [_buehne, _wucht, _muenzen, _zahlen]:
 		add_child(k)
+	_buehne.add_child(_bahnen)
 	_muenzen.angekommen.connect(func() -> void: _ton("muenze", null, -4.0, randf_range(0.95, 1.15)))
 	_kreise_bauen()
 	_vorwaermen()
@@ -108,11 +112,18 @@ func _vorwaermen() -> void:
 # --- Jedes Bild ---
 
 func _process(delta: float) -> void:
-	if _sitzung == null or (_sitzung.angehalten and _sitzung.allein):
+	if _sitzung == null:
+		return
+	var steht: bool = _sitzung.angehalten and _sitzung.allein
+	_buehne.process_mode = Node.PROCESS_MODE_DISABLED if steht else Node.PROCESS_MODE_INHERIT
+	if steht:
 		return
 	_wucht.teilchen.hoehe = _sitzung.hoehe()
-	while not _aufgeschoben.is_empty():
-		_aufgeschoben.pop_back().call()
+	_geplatzt = 0
+	var jetzt := _aufgeschoben.duplicate()
+	_aufgeschoben.clear()
+	for was: Callable in jetzt:
+		was.call()
 	var kamera := get_viewport().get_camera_3d()
 	if kamera:
 		_wucht.auge = kamera.global_position
@@ -152,7 +163,7 @@ func _process(delta: float) -> void:
 
 func _aufstellen(b: RefCounted, frisch: bool) -> void:
 	var f := Figur.new()
-	add_child(f)
+	_buehne.add_child(f)
 	f.stampft.connect(_stampft)
 	f.laut.connect(_laut.bind(f))
 	f.erde.connect(_erde)
@@ -162,24 +173,22 @@ func _aufstellen(b: RefCounted, frisch: bool) -> void:
 		var gross := 1.0 if not b.ist_anfuehrer() else 2.4
 		_wucht.bodenwelle(b.ort, 6.0 * gross, 3.2 * gross, 1.3 * gross, 0.9 * sqrt(gross), Wucht.STAUB)
 		_wucht.teilchen.wolke("splitter", 7 * gross, b.ort + Vector3(0, 0.4, 0), 1.0 * gross, 6.5 * sqrt(gross), 0.6 * gross, 1.4, ERDE)
-		if not _stimme("auftauchen", b, b.ort):
-			_ton("splitter_fall", b.ort)
+		_stimme("auftauchen", b, b.ort)
 
 func _abbauen(id: int) -> void:
 	_figuren[id].queue_free()
 	_figuren.erase(id)
 
-## Jede Art hat ihre eigene Stimme, die der Klang selbst auswählt und begrenzt. false: Der Klang kennt das noch nicht.
-func _stimme(was: String, b: RefCounted, ort: Variant, staerke := 1.0) -> bool:
-	if _klang == null or not _klang.has_method("brocken"):
-		return false
-	_klang.brocken(was, b, ort, staerke)
-	return true
+## Jede Art hat ihre eigene Stimme, die der Klang selbst auswählt und begrenzt
+func _stimme(was: String, b: RefCounted, ort: Variant, staerke := 1.0) -> void:
+	if _klang:
+		_klang.brocken(was, b, ort, staerke)
 
 func _laut(was: String, staerke: float, f: Figur) -> void:
-	# "stampft" ist ein schwerer Schritt: Staub und Beben kommen über _stampft, hier nur der Klang. "landet" ist nur Staub.
-	if was != "landet" and not _stimme("schritt" if was == "stampft" else was, f.brocken, f.position, staerke) and was == "ruf":
-		_ton("anfuehrer_ruf", f.position, 2.0)
+	# "stampft" ist ein schwerer Schritt: Staub und Beben kommen über _stampft, hier nur der Klang.
+	# Anführer melden beim Aufsetzen "landet" und "stampft" zugleich, da genügt der Schritt.
+	if was != "landet" or not f.brocken.ist_anfuehrer():
+		_stimme("schritt" if was == "stampft" else was, f.brocken, f.position, staerke)
 	if was == "ruf":
 		# Erst holt der Anführer Luft, beim Schrei fegt der Staub in zwei Wellen über die Wiese
 		var b := f.brocken
@@ -198,8 +207,6 @@ func _erde(ort: Vector3, staerke: float) -> void:
 
 func _stampft(ort: Vector3, wucht: float) -> void:
 	var nah := clampf(1.0 - (-ort.z) / 110.0, 0.0, 1.0)
-	if _klang == null or not _klang.has_method("brocken"):
-		_ton("brocken_schritt", ort, -2.0 if wucht < 0.6 else 1.0, 1.15 if wucht < 0.6 else 0.8)
 	_wucht.teilchen.wolke("staub", 1 if wucht < 0.6 else 4, ort, 0.8 * wucht, 2.0 * wucht, 0.9 + wucht * 0.6, 0.8, Wucht.STAUB)
 	if wucht >= 0.9 and nah > 0.15:
 		beben.emit(0.10 + 0.22 * nah * wucht, 0.22)
@@ -272,17 +279,8 @@ func _schaden(id: int, menge: float, wie: String, ort: Vector3, nr: int) -> void
 	# Ein guter Bogenschuss zählt 1, eine Pistolenkugel gut die Hälfte. Viel mehr als 1 gibt es nicht, sonst wird es unruhig.
 	_wucht.treffer(f.brocken.art, wie, ort, (ort - von).normalized(), clampf(sqrt(menge / GUTER_SCHUSS), 0.55, 1.5))
 	var eigen: bool = nr == _sitzung.ich
-	match wie:
-		"schwach":
-			if not _stimme("schwach", f.brocken, null if eigen else ort):
-				_ton("treffer_schwach", null if eigen else ort, -1.0)
-		"front":
-			if not _stimme("front", f.brocken, null if eigen else ort):
-				_ton("treffer_front", null if eigen else ort, -4.0)
-		"explosion": pass
-		_:
-			if not _stimme("treffer", f.brocken, null if eigen else ort):
-				_ton("treffer", null if eigen else ort, -4.0 if eigen else -3.0)
+	if wie != "explosion":
+		_stimme(wie if wie in ["schwach", "front"] else "treffer", f.brocken, null if eigen else ort)
 
 ## Wo der steht, der getroffen hat: Danach richtet sich, wohin der Körper zuckt
 func _schuetze(nr: int, b: RefCounted, wie: String) -> Vector3:
@@ -312,20 +310,16 @@ func _besiegt(id: int, muenzen: float, wie: String, nr: int) -> void:
 		_platzen(f, muenzen, wie, hin)
 
 func _platzen(f: Figur, muenzen: float, wie: String, hin: Vector3) -> void:
-	if _sitzung.angehalten and _sitzung.allein:
-		_aufgeschoben.append(_platzen.bind(f, muenzen, wie, hin)) # in der Pause bleibt auch das Platzen stehen
+	if _geplatzt >= PLATZEN_JE_BILD:
+		_aufgeschoben.append(_platzen.bind(f, muenzen, wie, hin))
 		return
+	_geplatzt += 1
 	var b: RefCounted = f.brocken
 	var gross: float = {"laeufer": 1.0, "panzerling": 1.5, "werfer": 1.7}.get(b.art, 3.6)
 	var m: Vector3 = f.mitte()
 	_wucht.platzt(b.art, m, wie, hin)
 	_muenzen.werfen(m, clampi(3 + int(sqrt(muenzen) * (1.6 if gross > 3.0 else 0.8)), 3, 24), 0.4 * gross)
-	var stimme := _stimme("tot", b, b.ort)
-	if b.ist_anfuehrer():
-		if not stimme:
-			_ton("anfuehrer_tot", b.ort, 3.0)
-	elif not stimme:
-		_ton("brocken_tot", b.ort, 0.0, 1.15 - gross * 0.15)
+	_stimme("tot", b, b.ort)
 	# Ein Bild lang bleibt er noch stehen: Die Stücke erscheinen erst im nächsten
 	get_tree().process_frame.connect(f.queue_free, CONNECT_ONE_SHOT)
 
@@ -335,7 +329,8 @@ func _wurf(id: int, von: Vector3, nach: Vector3) -> void:
 		f.werfen()
 		if f.bewegung.has_method("abwurf"): # der Stein verlässt die Hand dort, wo man sie sieht
 			von = f.figur.to_global(f.bewegung.abwurf())
-	if f == null or not _stimme("wurf", f.brocken, von):
+		_stimme("wurf", f.brocken, von)
+	else:
 		_ton("wurf", von)
 	_bahnen.felsen(von, nach, Werte.WURF_FLUG, Callable())
 	var k: Dictionary = _kreise[0]

@@ -47,6 +47,7 @@ func beitreten(nr: int, name: String) -> void:
 func verlassen(nr: int) -> void:
 	if not spieler.has(nr):
 		return
+	var beschlossen: bool = not abstimmung.is_empty() and abstimmung.ja.size() >= noetige_stimmen()
 	spieler.erase(nr)
 	if nr == laeuter:
 		laeuter = 0 # seine Nummer bekommt vielleicht gleich jemand anderes. Die Welle kommt trotzdem.
@@ -60,12 +61,15 @@ func verlassen(nr: int) -> void:
 			k.leben *= f
 		staerke = spieler.size()
 	if not abstimmung.is_empty():
-		# Wer gefragt hat, ist weg: Die Frage verfällt, sonst könnte sie niemand mehr zurückziehen
-		if nr == abstimmung.von:
+		# Wer gefragt hat, ist weg: Die Frage verfällt, sonst könnte sie niemand mehr zurückziehen.
+		# War es schon beschlossen, übernimmt der Nächste, der zugestimmt hat.
+		abstimmung.ja.erase(nr)
+		if nr == abstimmung.von and (not beschlossen or abstimmung.ja.is_empty()):
 			abstimmung = {}
 			ereignis.emit("abstimmung", [{}])
 		else:
-			abstimmung.ja.erase(nr)
+			if nr == abstimmung.von:
+				abstimmung.von = abstimmung.ja[0]
 			ereignis.emit("abstimmung", [abstimmung.duplicate(true)])
 			_abstimmung_pruefen()
 

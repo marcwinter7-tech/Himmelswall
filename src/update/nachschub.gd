@@ -7,6 +7,7 @@ extends CanvasLayer
 signal hinweis(text: String) ## es wird schon gespielt: Die neue Fassung kommt beim nächsten Start
 
 const Version := preload("res://src/update/version.gd")
+const Ausgang := preload("res://src/ausgang.gd")
 const STAND := "https://github.com/marcwinter7-tech/Himmelswall.git/info/refs?service=git-upload-pack"
 const QUELLE := "https://raw.githubusercontent.com/marcwinter7-tech/Himmelswall/"
 const UNTERORDNER := "update/"
@@ -132,8 +133,7 @@ func _nachsehen(wurzel: String) -> void:
 	if DirAccess.rename_absolute(ORDNER + "stand.json.neu", ORDNER + "stand.json") != OK:
 		return
 	var vorn := PackedStringArray(["--headless", "--", "--neu"] if DisplayServer.get_name() == "headless" else ["--", "--neu"]) # Tests ohne Bildschirm
-	OS.set_restart_on_exit(true, vorn + OS.get_cmdline_user_args())
-	get_tree().quit()
+	Ausgang.gehen(get_tree(), vorn + OS.get_cmdline_user_args())
 	await get_tree().create_timer(5.0).timeout # bis das Fenster zu ist, bleibt die Meldung stehen
 
 ## Diese Fassung kam schon zweimal nicht hoch, start.gd hat sie ausgemustert

@@ -58,8 +58,8 @@ func schwachpunkt() -> Vector3:
 
 ## Alles, was Mitspieler zum Aufstellen brauchen
 func als_liste() -> Array:
-	return [id, art, start_x, ziel_x, phase, z, leben, leben_max, front_weg]
+	return [id, art, start_x, ziel_x, phase, z, leben, leben_max, front_weg, schaden]
 
 func aus_liste(l: Array) -> void:
 	id = l[0]; art = l[1]; start_x = l[2]; ziel_x = l[3]; phase = l[4]
-	z = l[5]; leben = l[6]; leben_max = l[7]; front_weg = l[8]
+	z = l[5]; leben = l[6]; leben_max = l[7]; front_weg = l[8]; schaden = l[9]

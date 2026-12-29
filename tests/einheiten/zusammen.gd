@@ -1,6 +1,7 @@
 extends "res://tests/pruefung.gd"
 ## Abstimmung, Benommenheit, Treffer und Käufe in der Partie
 
+const Brocken := preload("res://src/logik/brocken.gd")
 const REICH := {"muenzen": 500.0, "anfuehrer": [1]}
 
 func test_abstimmung_mehrheit() -> void:
@@ -168,6 +169,30 @@ func test_turm() -> void:
 	var s := ereignisse("schaden").filter(func(w: Array) -> bool: return w[2] == "turm")
 	ist(not s.is_empty(), "Turm trifft")
 	nahe(s[0][1], 3.7 * 3.4 * 0.5, "zu viert stärker, gegen Anführer halb", 0.01)
+
+func test_beschluss_bleibt_wenn_der_fragende_geht() -> void:
+	var p := partie(4, REICH.duplicate(true))
+	p.kaufen(1, "stockwerk")
+	leere_welle(p)
+	p.stimme(2, true)
+	p.stimme(3, true)
+	ist(not p.abstimmung.is_empty(), "in der Welle wartet der Beschluss")
+	p.verlassen(1)
+	gleich([p.abstimmung.get("von"), p.abstimmung.get("ja")], [2, [2, 3]], "der Nächste übernimmt ihn")
+	var q := partie(3, REICH.duplicate(true))
+	q.kaufen(1, "stockwerk")
+	q.verlassen(1)
+	gleich(q.abstimmung, {}, "eine offene Frage verfällt")
+
+func test_mitspieler_wissen_was_schlaegt() -> void:
+	# Ohne den Schaden sähe man bei Mitspielern keinen Schlag auf die Mauer
+	var p := partie(1)
+	leere_welle(p)
+	var b := brocken(p, "laeufer", -5.0)
+	b.schaden = 2.5
+	var c := Brocken.new()
+	c.aus_liste(b.als_liste())
+	nahe(c.schaden, 2.5, "der Schaden kommt beim Mitspieler an")
 
 func test_langes_ganzes_spiel() -> void:
 	# Ein Modell-Schütze spielt den ganzen Abschnitt durch: nichts hängt, alles geht auf

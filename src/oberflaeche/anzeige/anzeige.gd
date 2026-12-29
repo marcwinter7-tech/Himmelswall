@@ -19,6 +19,7 @@ const Teamliste := preload("res://src/oberflaeche/anzeige/teamliste.gd")
 const Uebersicht := preload("res://src/oberflaeche/anzeige/uebersicht.gd")
 const Hinweisgeber := preload("res://src/oberflaeche/anzeige/hinweisgeber.gd")
 const RAND := 34.0
+const ABSTIMMUNG_HOCH := 150.0 ## so weit rücken Ansagen und Feier nach unten, solange abgestimmt wird
 
 var _sitzung: Node
 var _einstellungen: RefCounted
@@ -154,7 +155,7 @@ func _process(delta: float) -> void:
 	var w := _waffe()
 	_kampf.visible = frei and not tab
 	if _kampf.visible:
-		_wellen.zeigen()
+		_wellen.zeigen(_ansage.feiert())
 		_anfuehrer.zeigen()
 		_team.zeigen()
 		_mauer.zeigen(delta)
@@ -172,6 +173,7 @@ func _process(delta: float) -> void:
 	_meldungen.visible = frei # der Stand sagt selbst, wer was gekauft hat
 	_stimmen.zeigen()
 	_stimmen.visible = _stimmen.visible and frei # im Stand hängt eine eigene
+	_ansage.ausweichen(ABSTIMMUNG_HOCH if _stimmen.visible else 0.0, delta)
 	_uebersicht.zeigen(delta, tab)
 
 func _unhandled_input(e: InputEvent) -> void:

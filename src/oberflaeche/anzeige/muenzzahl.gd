@@ -69,7 +69,9 @@ func zeigen(betrag: float, delta: float) -> void:
 			Bewegung.quetschen(bild, 0.07)
 		_dazuschreiben(mehr)
 	_warten -= delta
-	if _warten <= 0.0 and absf(_gezeigt - betrag) > 0.01:
+	if _warten <= 0.0 and absf(_gezeigt - betrag) < 0.05: # abgeschnitten wird nach unten, darum am Ende genau treffen
+		_gezeigt = betrag
+	elif _warten <= 0.0:
 		_gezeigt = move_toward(lerpf(_gezeigt, betrag, 1.0 - exp(-delta * 9.0)), betrag, delta * 4.0)
 	_gezeigt = minf(_gezeigt, betrag) if mehr < 0.0 and _gezeigt < betrag else _gezeigt
 	_zahl.text = Zahlen.kurz(_gezeigt)
@@ -83,7 +85,7 @@ func zeigen(betrag: float, delta: float) -> void:
 func _dazuschreiben(mehr: float) -> void:
 	_summe = mehr if _zettel <= 0.0 or signf(_summe) != signf(mehr) else _summe + mehr
 	_zettel = ZETTEL
-	dazu.text = ("+" if _summe > 0.0 else "−") + Zahlen.kurz(absf(_summe) + 0.5)
+	dazu.text = ("+" if _summe > 0.0 else "−") + Zahlen.kurz(maxf(1.0, absf(_summe) + 0.001))
 	dazu.add_theme_color_override("font_color", Color("#ffe9a6") if _summe > 0.0 else Color("#ffb09a"))
 	dazu.reset_size()
 	Bewegung.auftauchen(dazu, 0.55)

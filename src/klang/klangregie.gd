@@ -6,9 +6,8 @@ const DORF := Vector3(12.0, -8.0, 70.0)
 ## Die Ruhe hat kein Zeitlimit: Nach zwei Durchläufen schweigt die Musik eine Weile, dann hört man nur Wind und Dorf.
 const RUHE_MUSIK := 104.0
 const RUHE_STILLE := [45.0, 80.0]
-## Nach dem Sieg über einen Anführer warten diese Klänge auf ihre Stelle in siegesfeier.gd (Sekunden nach "besiegt")
-const SIEG_PUNKTE := 1.7
-const SIEG_GEHALTEN := 2.6
+## Nach dem Sieg über einen Anführer warten Klänge auf ihre Stelle in der Feier (Sekunden nach "besiegt")
+const Feier := preload("res://src/oberflaeche/anzeige/siegesfeier.gd")
 
 var _sitzung: Node
 var _klang: Node
@@ -75,7 +74,7 @@ func _ereignis(name: String, w: Array) -> void:
 		"besiegt":
 			if w[0] == _anfuehrer:
 				_sieg = Time.get_ticks_msec()
-		"gehalten": _nach_dem_sieg("gehalten", SIEG_GEHALTEN)
+		"gehalten": _nach_dem_sieg("gehalten", Feier.GEHALTEN)
 		"pause":
 			# Gleich nach dem Schlussbild kommt auch "pause": Das Schlussstück spielt dann zu Ende
 			if not _klang.hochbau().laeuft() and Time.get_ticks_msec() - _schlussbild > 1000:
@@ -85,7 +84,7 @@ func _ereignis(name: String, w: Array) -> void:
 			_klang.spiele("durchbruch")
 			_klang.spiele("dorfglocke", DORF)
 			_klang.umgebung(float(_sitzung.team.d.stimmung))
-		"skillpunkte": _nach_dem_sieg("skillpunkte", SIEG_PUNKTE)
+		"skillpunkte": _nach_dem_sieg("skillpunkte", Feier.PUNKTE)
 		"hochbau": _uhr = 0.0 # den Bau selbst vertont hochbauklang.gd, gestartet von der Szene
 		"gekauft":
 			# Eigene Käufe klingen schon im Stand
