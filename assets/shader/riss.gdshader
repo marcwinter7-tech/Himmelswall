@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2D rauschen : filter_linear_mipmap, repeat_enable;
 uniform float schub = 0.0; // leuchtet auf, wenn Splitter fallen
+uniform float bau = 0.0; // leuchtet auf, wenn ein Stockwerk fertig ist
 varying vec3 v_blick;
 
 void vertex() {
@@ -26,7 +27,8 @@ void fragment() {
 		f += vec3(0.8, 0.9, 1.0) * stern;
 		// Stufig heller zur Kante
 		vec3 glanz = mix(violett, tuerkis, clamp(UV.y + 0.25 * sin(UV.y * 9.0 + TIME * 0.4), 0.0, 1.0));
-		f += glanz * (smoothstep(0.55, 0.60, u + (b - 0.5) * 0.35) * 0.35 + smoothstep(0.80, 0.84, u + (b - 0.5) * 0.12) * 0.7) * (0.75 + 0.35 * puls + schub);
+		f += glanz * (smoothstep(0.55, 0.60, u + (b - 0.5) * 0.35) * 0.35 + smoothstep(0.80, 0.84, u + (b - 0.5) * 0.12) * 0.7) * (0.75 + 0.35 * puls + schub + 0.9 * bau);
+		f *= 1.0 + 0.35 * bau;
 		f = mix(f, vec3(0.90, 0.98, 1.0) * 1.7, smoothstep(0.93, 0.955, u));
 		ALBEDO = f;
 		ALPHA = 1.0;
@@ -34,7 +36,7 @@ void fragment() {
 		// Schein nach außen, mit Strahlen
 		float v = (u - 1.0) / 2.6;
 		float strahl = texture(rauschen, vec2(UV.y * 2.3 + sign(UV.x) * 0.2, zeit * 0.8)).b;
-		float a = pow(clamp(1.0 - v, 0.0, 1.0), 3.0) * (0.50 + 0.18 * puls + 0.35 * schub) + smoothstep(0.55, 0.85, strahl) * pow(clamp(1.0 - v, 0.0, 1.0), 1.6) * 0.28;
+		float a = pow(clamp(1.0 - v, 0.0, 1.0), 3.0) * (0.50 + 0.18 * puls + 0.35 * schub + 0.45 * bau) + smoothstep(0.55, 0.85, strahl) * pow(clamp(1.0 - v, 0.0, 1.0), 1.6) * (0.28 + 0.5 * bau);
 		a += smoothstep(0.045, 0.02, v) * 0.9;
 		a *= smoothstep(0.0, 0.06, UV.y) * smoothstep(1.0, 0.94, UV.y);
 		ALBEDO = mix(violett, tuerkis, clamp(UV.y * 1.1 - 0.1, 0.0, 1.0)) * mix(1.25, 0.8, smoothstep(0.0, 0.3, v));
