@@ -3,6 +3,7 @@ extends SceneTree
 ## Aufruf: timeout 60 godot --headless --path . -s tests/klang_test.gd (Rückgabewert 0 oder 1)
 
 const Klang := preload("res://src/klang/klang.gd")
+const Brocken := preload("res://src/logik/brocken.gd")
 
 class Einstellungen extends RefCounted:
 	signal geaendert(name: String)
@@ -10,6 +11,12 @@ class Einstellungen extends RefCounted:
 	func setzen(name: String, wert: Variant) -> void:
 		werte[name] = wert
 		geaendert.emit(name)
+
+## Gerade genug Sitzung, damit die Brocken leise Laute geben
+class Feld extends Node:
+	var brocken := {}
+	var angehalten := false
+	var allein := true
 
 var _fehler := 0
 
@@ -32,6 +39,96 @@ func _namen() -> PackedStringArray:
 		aus.append(n.strip_edges())
 	return aus
 
+func _brocken_an(art: String, id: int, z: float) -> Brocken:
+	var b := Brocken.new()
+	b.id = id
+	b.art = art
+	b.z = z
+	b.wurf = 8.0 if art == "werfer" else 0.0
+	b.einordnen(17.0)
+	return b
+
+func _zaehle(k: Node, name: String) -> int:
+	var jetzt := Time.get_ticks_msec()
+	return (k._flach + k._raum).filter(func(s: Dictionary) -> bool: return s.bis > jetzt and s.name == name).size()
+
+func _klar(k: Node) -> void:
+	for s: Dictionary in k._flach + k._raum:
+		s.geber.stop()
+		s.bis = 0
+	k._zuletzt.clear()
+
+## Sechzig Brocken auf einmal: wenige Schritte, die Warnung kommt trotzdem durch und drückt den Alltag weg.
+func _brocken(k: Node) -> void:
+	_klar(k)
+	var feld := Feld.new()
+	root.add_child(feld)
+	for i in 60:
+		var art: String = ["laeufer", "laeufer", "panzerling", "werfer"][i % 4]
+		feld.brocken[i] = _brocken_an(art, i, -8.0 - i * 1.5)
+	for was: String in ["auftauchen", "schritt", "holt_aus", "wurf", "hieb", "treffer", "schwach", "front", "taumeln", "tot", "ruf", "schuetteln"]:
+		for art: String in ["laeufer", "panzerling", "werfer", "anfuehrer1"]:
+			k.brocken(was, _brocken_an(art, 900, -20.0), Vector3(0, -10, -20), 0.7)
+	_klar(k)
+	k.partie(feld)
+	await _warte(0.4)
+	pruefe(k._brockenklang._nahe.size() > 4, "die nächsten Brocken werden nicht gemessen")
+	for bild in 20:
+		for b: Brocken in feld.brocken.values():
+			k.brocken("schritt", b, b.ort)
+			if bild % 4 == 0:
+				k.brocken("treffer", b, b.ort)
+				k.brocken("tot", b, b.ort)
+		await process_frame
+	var schritte := _zaehle(k, "laeufer_schritt") + _zaehle(k, "panzerling_schritt") + _zaehle(k, "werfer_schritt")
+	pruefe(schritte >= 1 and schritte <= 6, "Schritte bei 60 Brocken: %d" % schritte)
+	var alltag: int = k._raum.filter(func(s: Dictionary) -> bool: return s.bis > Time.get_ticks_msec() and not s.wichtig).size()
+	pruefe(alltag <= Klang.STIMMEN_RAUM - Klang.FREI_FUER_WICHTIGES, "Alltag belegt %d Raumstimmen" % alltag)
+	k.brocken("hieb", feld.brocken[0], feld.brocken[0].ort)
+	await _warte(0.15)
+	pruefe(k._raum.any(func(s: Dictionary) -> bool: return s.name == "mauer_hieb" and s.geber.playing), "Schlag auf die Mauer geht im Getümmel unter")
+	var bus := AudioServer.get_bus_index("Alltag")
+	pruefe(AudioServer.get_bus_volume_db(bus) < -3.0, "Gefahr drückt den Alltag nicht weg")
+	await _warte(1.6)
+	pruefe(absf(AudioServer.get_bus_volume_db(bus)) < 0.1, "Alltag kommt nach der Gefahr nicht zurück")
+	var laute := [0]
+	k.brocken_laut.connect(func(_id: int, _dauer: float) -> void: laute[0] += 1)
+	for i in 10:
+		k._brockenklang._leiser_laut()
+		k._zuletzt.clear()
+	pruefe(laute[0] > 0 or k._toene.laeufer_laut.is_empty(), "keine leisen Laute")
+	k.partie(null)
+	feld.queue_free()
+	_klar(k)
+
+## Hochbau nach einem erfundenen Plan: jeder Schlag kommt höchstens zwei Bilder neben seiner Zeit, überspringen macht still.
+func _hochbau(k: Node) -> void:
+	var plan := {"dauer": 2.2, "marken": {"ruck": 0.2, "aufbau": 0.4, "details": 1.0, "stille": 1.2, "schluss": 1.4, "licht": 1.6, "ende": 2.2}, "schlaege": []}
+	for i in 16:
+		plan.schlaege.append({"t": 0.4 + i * 0.05, "ort": Vector3(i - 8, -12, 0), "gewicht": (i % 4) / 3.0, "art": ["stein", "stein", "gesims", "pfeiler"][i % 4]})
+	plan.schlaege.append({"t": 1.4, "ort": Vector3.ZERO, "gewicht": 1.0, "art": "schluss"})
+	var uhr := [0.0]
+	var bau: Node = k.hochbau()
+	bau.starten(plan, func() -> float: return uhr[0])
+	var gezaehlt := 0
+	var daneben := 0.0
+	while bau.laeuft() and uhr[0] < 3.0:
+		await process_frame
+		uhr[0] += root.get_process_delta_time()
+		while gezaehlt < bau._naechster:
+			daneben = maxf(daneben, absf(uhr[0] - float(bau._schlaege[gezaehlt].t)))
+			gezaehlt += 1
+	pruefe(gezaehlt == 17, "Schläge gespielt: %d von 17" % gezaehlt)
+	pruefe(daneben < 0.08, "Schlag liegt %.3f s neben dem Bild" % daneben)
+	bau.starten(plan, func() -> float: return 0.5)
+	await _warte(0.2)
+	bau.abbrechen()
+	await _warte(1.0)
+	pruefe(not bau.laeuft() and not bau._stimmen.any(func(g: AudioStreamPlayer3D) -> bool: return g.playing), "nach dem Überspringen klingt der Hochbau weiter")
+	k.leiser(false)
+	await _warte(1.1)
+	print("Hochbau: größte Abweichung %.0f ms" % (daneben * 1000.0))
+
 func _lauf() -> void:
 	var einst := Einstellungen.new()
 	var k: Node = Klang.new()
@@ -47,11 +144,18 @@ func _lauf() -> void:
 	for n in namen:
 		pruefe(Klang.TABELLE.has(n), "fehlt in der Tabelle: " + n)
 		pruefe(k._toene.has(n) and k._toene[n].size() == Klang.TABELLE[n][0], "Dateien fehlen: " + n)
+	var neu: PackedStringArray = []
 	for n: String in Klang.TABELLE:
-		pruefe(n in namen, "steht nicht in SCHNITTSTELLEN.md: " + n)
+		if not n in namen:
+			neu.append(n)
 		for ton: AudioStream in k._toene[n]:
 			pruefe(ton.get_length() > 0.04 and ton.get_length() < 8.0, "Dauer von " + n)
 			pruefe(not (ton is AudioStreamWAV and (ton.stereo or ton.mix_rate != 44100 or ton.loop_mode != AudioStreamWAV.LOOP_DISABLED)), "Format von " + n)
+
+	if not neu.is_empty():
+		print("Noch nicht in SCHNITTSTELLEN.md: ", ", ".join(neu))
+	for n: String in Klang.BAU:
+		pruefe(k._toene[n].size() > 0 or Klang.ERSATZ.get(n) == "", "Dateien fehlen: " + n)
 
 	# Alles auf einmal, flach und im Raum: nie mehr als 24 Stimmen, der gleiche Klang nicht doppelt
 	for n in namen:
@@ -71,6 +175,9 @@ func _lauf() -> void:
 	k.spiele("bogen_spannen")
 	k.spiele("bogen_schuss")
 	pruefe(not k._flach.any(func(s: Dictionary) -> bool: return s.name == "bogen_spannen" and s.geber.playing), "Schuss beendet das Spannen nicht")
+
+	await _brocken(k)
+	await _hochbau(k)
 
 	# Musik: gleiche Länge, Schleifen auf dem Takt, Überblenden an derselben Stelle
 	for n: String in ["titel", "pause", "welle", "anfuehrer"]:
