@@ -165,7 +165,7 @@ func _benutzen(delta: float, frei: bool) -> void:
 			was = "aufhelfen"
 		elif _nah(Orte.STAND, Orte.STAND_WEITE):
 			was = "stand"
-		elif _sitzung.phase == "pause" and _sitzung.rest > 1.0 and _nah(Orte.GLOCKE, Orte.GLOCKE_WEITE):
+		elif _sitzung.phase == "pause" and _nah(Orte.GLOCKE, Orte.GLOCKE_WEITE):
 			was = "glocke"
 	if was != benutzbar:
 		benutzbar = was
