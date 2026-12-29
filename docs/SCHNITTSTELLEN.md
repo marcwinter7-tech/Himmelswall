@@ -38,13 +38,13 @@ Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von and
 | geht_nicht | nr, grund |
 | neu_verteilt | nr |
 | abstimmung | {} oder {von, rest, ja: [nr]} |
-| hochbau | neues Stockwerk (dauert Werte.BAU_DAUER) |
+| hochbau | neues Stockwerk; kommt nach `gekauft`. Die Phase `bau` dauert Werte.BAU_DAUER (13,4 s), der Film darin 13,333 s nach eigener Uhr |
 | abschnitt_fertig | – (Stockwerk 4 bezahlt: Schlussbild) |
 
 ## Bausteine und ihre Aufrufe
 | Datei | Aufruf |
 |---|---|
-| `src/oberflaeche/welt/welt.gd` (Node3D) | `einrichten(sitzung, einstellungen)`; sitzung darf null sein (Titelbild). `titel_kamera() -> Transform3D`, `schlussbild(kamera: Camera3D)` bewegt die Kamera rund 12 s und kehrt zurück (await), `stimmung_setzen(0.7..1)`, `turm_zeigen(platz, art)`, `hochbaubild(kamera)`, `durchbruchbild(kamera, x)` (beide 6 s, await), Signal `beben(staerke, dauer)` |
+| `src/oberflaeche/welt/welt.gd` (Node3D) | `einrichten(sitzung, einstellungen)`; sitzung darf null sein (Titelbild). `titel_kamera() -> Transform3D`, `schlussbild(kamera: Camera3D)` bewegt die Kamera rund 12 s und kehrt zurück (await), `stimmung_setzen(0.7..1)`, `turm_zeigen(platz, art)`, `hochbaubild(kamera)` zeigt den laufenden Bau (13,3 s, await), `hochbau_ueberspringen()` beendet ihn nur auf dem eigenen Bildschirm, `bau` ist die Regie (`laeuft`, `zeit`, `plan`), `durchbruchbild(kamera, x)` (6 s, await), Signal `beben(staerke, dauer)` |
 | `src/oberflaeche/bauten/bauten.gd` (Node3D) | Stand, Glocke, Türme. `einrichten(sitzung, einstellungen, klang)`, `pfeil_ort(platz)` |
 | `src/oberflaeche/figuren/spieler.gd` (Node3D) | eigener Spieler. `einrichten(sitzung, einstellungen, klang)`; `gesperrt: bool` (Menü offen); `eingabe` Dictionary, das ein Bot überschreibt: `{lauf: Vector2, blick: Vector2 (gier, nick in Radiant), abzug, zielen, springen, rennen: bool}`; `bot: bool`; `vorfuehrung: bool` (eine Filmkamera läuft); `waffe()`, `wackeln(staerke, dauer)`; Signale `treffer_gelandet(schwach)`, `benutzen_moeglich(was: String)`, `stand_oeffnen` |
 | `src/oberflaeche/figuren/feder.gd` | Feder für alles in der Welt, rechnet mit Vector3: `stoss(weite, sofort)`, `schritt(delta, ziel, ruhig)`. Für die Oberfläche gibt es `anzeige/feder.gd` mit einer einzelnen Zahl |
@@ -85,3 +85,11 @@ vorlauf, glocke_ruhe, bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden
 - Keine Zeichen, die an Runen oder echte Wappen erinnern.
 - Höchstens rund 1.000 Zeichenaufrufe und 700.000 Dreiecke im Bild.
 - Texte: Deutsch, kurz, freundlich, etwas frech, mit richtigen Umlauten.
+
+## Hochbau
+- `hochbau_plan.gd`: `Plan.plan(stock)` ist der Zeitplan als Daten. Marken in Sekunden: ruck 1,667 · aufbau 3,333 · details 7,5 · stille 9,375 · schluss 10,0 · licht 10,833 · titel 11,667 · ende 13,333. Bei jedem Stockwerk gleich, weil Musik und Klang darauf gebaut sind. Muster, Flug und Kamera wechseln, fester Zufall nur aus `stock`.
+- `hochbau.gd`: Regie, eine reine Funktion der Uhr (`stellen(t)`). Signale `marke(name)`, `beben`, `fertig`. `abbrechen()` räumt mitten im Film auf.
+- Begleiter in `hochbau.teile` dürfen `bau_setzen(plan, alt_hoch, grafik, blitze)`, `bau_stellen(t)` (t darf springen) und `bau_ende()` (Ruhezustand) haben.
+- `welt._hochbauen` stellt die Welt zuerst auf das alte Stockwerk, denn das Team steht beim Ereignis schon auf dem neuen. Wer mitten im Bau dazukommt oder lädt, sieht sofort die fertige Mauer.
+- Im Film sind Anzeige und Waffe aus, Menüs gehen nicht auf. Die Leertaste überspringt ab 0,8 s.
+- Dauerhaft je Stockwerk: Schlussstein mit Zahl (`mauerwerk.schlussstein(stock, alt_hoch)`), größerer Riss (`riss.stock_zeigen`), höherer Efeu.

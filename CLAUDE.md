@@ -8,6 +8,7 @@
 - Spiel ohne Mensch, für Bilder und Proben: Angaben stehen oben in `tests/regie.gd`
 - Vergleichsfilme mit Ton: `tests/film.sh ZIEL.mp4 hochbau|brocken|bogen|pistole|kauf` (rund 0,65 s Rechenzeit je Bild)
 - Leistung: `tests/leistung.sh NEU.json ALT.json` (60 Brocken und Hochbau, Mengen und Rechenzeit, keine echte Bildrate)
+- Hochbau: `tests/hochbautest.sh` spielt ihn allein und zu viert durch (rund 40 s), `werkzeuge/hochbaufilm.gd` nimmt ihn ohne Partie auf (Schalter stehen oben in der Datei)
 - Klänge bauen: `werkzeuge/klang/bauen.py [NAME]`, prüfen: `tests/klang_test.gd` (Aufruf steht in der Datei). Grundklänge stehen in `werkzeuge/klang/moos.py`
 - Windows-EXE: `werkzeuge/exe_bauen.sh`, Ergebnis in `bau/`. Update freigeben: `version.txt` hochzählen, `werkzeuge/freigeben.sh`, dann `update/` nach main
 
@@ -37,6 +38,7 @@
 - Die Bodenformel aus `src/logik/gelaende.gd` steht noch einmal in `assets/shader/teilchenflug.gdshaderinc`. Immer beide ändern.
 - `assets/modelle/brocken.glb` ist bei jedem Bau ein wenig anders. Bei Konflikten nie mischen, sondern neu bauen: `python3 werkzeuge/modelle/brocken.py assets/modelle/brocken.glb` (braucht `pip install bpy`), dann importieren.
 - Der sichtbare Splitter muss am Trefferpunkt der Regeln bleiben. Nach Änderungen an einer Bewegung: `tests/splitter.sh`.
+- Der Hochbau bewegt sich nur nach der Uhr und `plan.saat`, nie mit Tween, delta oder freiem Zufall. Stoffe der Welt sind geteilt und überleben sie: im Film gesetzte Werte in `bau_ende()` zurückstellen.
 - Lautstärke laufender Klänge nur über Busse ändern, sonst kann Godot abstürzen.
 - Ohne Läuten kommt keine Welle. In `tests/regie.gd` läutet der Bot selbst, ohne Bot läutet es nach 17 s, `--laeuten=0` schaltet das ab.
 - `godot -s` hängt bei Skriptfehlern für immer: `timeout` davor und das Protokoll lesen.

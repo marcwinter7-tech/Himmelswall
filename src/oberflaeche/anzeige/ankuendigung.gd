@@ -84,9 +84,8 @@ func _ereignis(name: String, werte: Array) -> void:
 			_alles_weg()
 			_anfuehrer.clear()
 			ansagen("Durchbruch!", "Alle in den Keller! Ihr fallt eine Welle zurück", Thema.gefahr(), "", 4.0, 2.0)
-		"hochbau":
+		"hochbau": # die große Zahl zeigt die Bauszene selbst (stockwerktitel.gd)
 			_alles_weg()
-			ansagen("Stockwerk %d" % werte[0], "Eure Mauer wächst", Thema.GOLD, "mauer", 4.0, 2.0)
 		"gekauft":
 			# Neue Waffen und Türme sind für alle da. Wer selbst kauft, sieht es schon im Stand.
 			var was: String = werte[1]

@@ -222,7 +222,8 @@ func _ereignis(name: String, werte: Array) -> void:
 				waffe_nehmen(_sitzung.team.d.waffen.find(str(werte[1]).get_slice(":", 1)))
 		"hochbau", "durchbruch":
 			_schuss.abraeumen(kampfbild)
-			kamera.wackeln(1.0 if name == "durchbruch" else 0.6, 1.2)
+			if name == "durchbruch":
+				kamera.wackeln(1.0, 1.2)
 
 func _abgefeuert(w: Waffe, ladung: float) -> void:
 	_hand.geschossen(w, ladung, w.warten)

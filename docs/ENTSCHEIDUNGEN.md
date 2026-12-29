@@ -48,7 +48,7 @@ Eine Zeile pro Entscheidung, damit niemand sie versehentlich rückgängig macht.
 |---|---|---|
 | 29.12.2026 | Moosläufer sind rund 2,5 m groß statt kniehoch, Brocken leuchten in der Ferne violett umrandet | Sonst findet man sie auf 100 m in der grünen Wiese nicht |
 | 29.12.2026 | Tod durch die Schwachstelle löst einen kleinen Knall aus („Splitterknall“) | Damit die Zerstörer-Skills schon ohne Sprengwaffen etwas bewirken |
-| 29.12.2026 | Beim Hochbauen und beim Durchbruch übernimmt für 6 Sekunden eine eigene Kamera | Von oben sieht man weder das Wachsen noch das Loch |
+| 29.12.2026 | Beim Hochbauen (13 Sekunden, überspringbar) und beim Durchbruch (6 Sekunden) übernimmt eine eigene Kamera | Von oben sieht man weder das Wachsen noch das Loch |
 | 29.12.2026 | Ist der Anführer besiegt und noch kein Stockwerk gekauft, wechseln sich die letzten beiden Wellen ab | Es geht weiter, ohne dass man feststeckt |
 | 29.12.2026 | Die Pistole verliert ab 45 m Schaden | Der Bogen bleibt für die Ferne wichtig |
 | 29.12.2026 | Treffer bestimmt der Rechner des Schützen, alles andere der Gastgeber | Zielen fühlt sich auch mit Verzögerung richtig an |

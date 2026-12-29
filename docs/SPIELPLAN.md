@@ -496,7 +496,7 @@ Weitere Einfälle stehen in IDEEN.md und werden nur auf deinen Wunsch gebaut.
 
 Ein System nach dem anderen, jedes fertig, bevor das nächste beginnt. Nach jedem Schritt kannst du spielen.
 
-1. Stockwerke 4 bis 6: Familienmeister, Turmausbau, die ersten Rufe, Dickmoos.
+1. Stockwerke 4 bis 6: Familienmeister, Turmausbau, die ersten Rufe, Dickmoos. Dabei zuerst `MAUER_HOEHE` in `src/daten/werte.gd` für alle neuen Stockwerke ergänzen (heute nur vier), sonst springt die Mauer am Ende des Hochbaus zurück.
 2. Wipfelmeer mit seinen Waffen, Türmen, Rufen und der Eichenkrone.
 3. Neuer Grundstein mit Eisen, Kristall und Glutstein, Fundament, Schichten, Sturmglocke.
 4. Die drei Hauptäste des Skilltrees komplett, dazu gespeicherte Verteilungen.
