@@ -309,7 +309,7 @@ func _fenster(anteil: float) -> void:
 		m.set_shader_parameter("licht", _licht * anteil)
 
 ## Zeigt das Dorf fertig, so wie es zum Stockwerk gehört. Das Wachsen beim Hochbau macht bau_stellen.
-func stock_zeigen(stock: int, _mit_ploppen := false) -> void:
+func stock_zeigen(stock: int) -> void:
 	for i in range(ZAHL[1], _haus.size()):
 		_groesse(_haus[i], 1.0 if i < ZAHL[clampi(stock, 1, 4)] else 0.001)
 

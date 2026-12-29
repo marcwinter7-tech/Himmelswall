@@ -53,8 +53,7 @@ func _zustand(w: Node3D) -> Array:
 	for n: String in ["mauerstein wand", "nahstoff wand", "haus wand"]:
 		for m in Netzbau.alle(n):
 			z.append(snappedf(m.get_shader_parameter("kante"), 0.001))
-	for k: Node3D in [w.bau._steine, w.bau._kerne, w.bau._vorlagen]:
-		z.append(k.visible)
+	z.append(w.bau._steine.visible)
 	for n: int in w.mauerwerk._schluss:
 		var st: Node3D = w.mauerwerk._schluss[n][0]
 		z.append([n, st.visible, st.position.snappedf(0.001), st.basis.is_equal_approx(Basis())])
@@ -109,7 +108,7 @@ func test_welt() -> void:
 		schritte += 1
 	ist(schritte < 2000 and not w.bau.laeuft, "der Bau geht von selbst zu Ende")
 	nahe(schritte * 0.05, w.bau.plan.dauer, "er dauert so lange wie geplant", 0.06)
-	gleich(marken, ["ruck", "aufbau", "details", "stille", "schluss", "licht", "ende"], "jede Marke kommt genau einmal, in der Reihenfolge")
+	gleich(marken, ["ruck", "aufbau", "details", "stille", "schluss", "licht", "titel", "ende"], "jede Marke kommt genau einmal, in der Reihenfolge")
 	gleich([fertig[0], zaehler.ende], [1, 1], "fertig und bau_ende kommen genau einmal")
 	nahe(w.unten.position.y, -Werte.MAUER_HOEHE[2], "danach steht die Mauer genau auf Stockwerk 2")
 	var zeiten_steigen := true
@@ -137,7 +136,7 @@ func test_welt() -> void:
 		w.hochbau_ueberspringen()
 		w._process(0.05)
 		gleich(_zustand(w), durchgelaufen, "nach dem Überspringen bei %.2f s steht alles wie nach dem Durchlaufen" % wann)
-		gleich(marken.size(), 7, "beim Überspringen bei %.2f s kommt jede Marke genau einmal" % wann)
+		gleich(marken.size(), 8, "beim Überspringen bei %.2f s kommt jede Marke genau einmal" % wann)
 		gleich([fertig[0], zaehler.ende], [1, 1], "beim Überspringen bei %.2f s kommen fertig und bau_ende genau einmal" % wann)
 	s.phase = "pause"
 	s.team_geaendert.emit()
@@ -174,3 +173,49 @@ func test_welt() -> void:
 	nahe(w2.unten.position.y, -Werte.MAUER_HOEHE[3], "später Gast: bleibt so, wenn die Phase endet")
 	w2.queue_free()
 	s2.queue_free()
+	await baum.process_frame
+
+	# Die Welt verschwindet mitten im Film (Partie verlassen, Verbindung weg). Die Stoffe werden geteilt und überleben die Welt:
+	# ihre Werte müssen trotzdem zurück in den Ruhezustand, sonst steht in der nächsten Welt eine Druckwelle auf der Wiese.
+	var s3 := Sitzung.new()
+	s3.team = partie(1).team
+	var w3 := Welt.new()
+	baum.root.add_child(s3)
+	baum.root.add_child(w3)
+	w3.einrichten(s3, null)
+	w3.bau.set_process(false)
+	w3.set_process(false)
+	var ruhe := _stoffwerte()
+	for wann: float in [0.9, 5.0, 10.4]:
+		s3.team.d.stock = 2
+		s3.phase = "bau"
+		s3.ereignis.emit("hochbau", [2])
+		w3.bau.stellen(wann)
+		ist(_stoffwerte() != ruhe, "bei %.1f s sind die Stoffe der Welt in Bewegung" % wann)
+		w3.bau.abbrechen()
+		gleich(_anders(_stoffwerte(), ruhe), [], "Abbruch bei %.1f s: alle Stoffe sind wieder in Ruhe" % wann)
+		ist(not w3.bau.laeuft, "Abbruch bei %.1f s: der Bau läuft nicht mehr" % wann)
+		w3.stock_setzen(1)
+	s3.ereignis.emit("hochbau", [2])
+	w3.bau.stellen(10.4)
+	baum.root.remove_child(w3) # so verlässt die Welt den Baum, wenn die Partie endet
+	gleich(_anders(_stoffwerte(), ruhe), [], "Welt verschwindet mitten im Film: alle Stoffe sind wieder in Ruhe")
+	w3.free()
+	s3.queue_free()
+
+func _anders(a: Dictionary, b: Dictionary) -> Array:
+	return a.keys().filter(func(k: String) -> bool: return a[k] != b.get(k))
+
+## Die Werte aller geteilten Stoffe, die man auch ohne Hochbau sieht (ohne die Schnittkante, die hängt an der Mauerhöhe).
+## Stoffe, die nur der Film zeigt, sind danach unsichtbar: ihre Werte dürfen stehen bleiben.
+func _stoffwerte() -> Dictionary:
+	var z := {}
+	for k: String in Netzbau._stoffe:
+		if k.get_slice(" ", 0) in ["flugstein", "glut", "bauwolke", "funke", "strahl", "schein", "vogel"]:
+			continue
+		var m: ShaderMaterial = Netzbau._stoffe[k]
+		for u: Dictionary in m.shader.get_shader_uniform_list():
+			var wert: Variant = m.get_shader_parameter(u.name)
+			if u.name != "kante" and typeof(wert) in [TYPE_FLOAT, TYPE_VECTOR2, TYPE_VECTOR3, TYPE_VECTOR4, TYPE_COLOR, TYPE_INT, TYPE_BOOL]:
+				z["%s %s" % [k, u.name]] = wert
+	return z

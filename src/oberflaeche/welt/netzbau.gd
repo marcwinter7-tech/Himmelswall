@@ -1,5 +1,5 @@
 extends RefCounted
-## Kleine Werkzeuge der Welt: Stoffe teilen, Flächen und Kästen zusammensetzen, viele gleiche Dinge aufstellen und aufploppen lassen.
+## Kleine Werkzeuge der Welt: Stoffe teilen, Flächen und Kästen zusammensetzen, viele gleiche Dinge aufstellen.
 
 const RAUSCHEN := preload("res://assets/shader/rauschen.png")
 
@@ -130,11 +130,3 @@ static func schattenkoerper(netz: Mesh, orte: Array[Transform3D], eltern: Node) 
 
 static func lage(ort: Vector3, gier := 0.0, groesse := 1.0, kipp := 0.0) -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(kipp, gier, 0.0)).scaled(Vector3.ONE * groesse), ort)
-
-## Lässt ein Ding mit einem kleinen Überschwinger aufploppen
-static func ploppen(ding: Node3D, warten := 0.0, ziel := 1.0) -> void:
-	ding.visible = true
-	ding.scale = Vector3.ONE * 0.01
-	var t := ding.create_tween()
-	t.tween_interval(maxf(warten, 0.01))
-	t.tween_property(ding, "scale", Vector3.ONE * ziel, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

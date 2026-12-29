@@ -10,7 +10,7 @@ STAND='--stand={"anfuehrer":[1],"muenzen":900}'
 allein() { local n=$1; shift; XDG_DATA_HOME="$O/$n" timeout 100 godot --headless --path . --fixed-fps 20 -s tests/hochbau_spiel.gd -- --regie --name="$n" "$STAND" "$@" > "$O/$n.log" 2>&1; }
 rechner() { local n=$1; shift; XDG_DATA_HOME="$O/$n" timeout 100 godot --headless --path . -s tests/hochbau_spiel.gd -- --regie --name="$n" --port=$PORT "$@" > "$O/$n.log" 2>&1; }
 allein Lauf --dauer=18 --platz=0 --speichern=3 --wackeln=0 --blitze=0 --grafik_bei=5 --durchbruch &
-allein Sofort --dauer=6 --leertaste=0.0 &
+allein Sofort --dauer=6 --leertaste=0.1,0.9 &
 allein Mitte --dauer=18 --leertaste=4.0,4.05,6.0 &
 allein Spaet --dauer=18 --leertaste=13.3 &
 allein Tasten --dauer=18 --tasten &

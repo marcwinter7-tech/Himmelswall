@@ -106,7 +106,8 @@ func _maus() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if frei else Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(e: InputEvent) -> void:
-	if _film_laeuft and e.is_action_pressed("springen"):
+	# Erst nach einem Augenblick: wer beim Start gerade hüpft, soll den Film nicht aus Versehen überspringen
+	if _film_laeuft and welt.bau.zeit > 0.8 and e.is_action_pressed("springen"):
 		get_viewport().set_input_as_handled()
 		Input.action_release("springen") # sonst hüpft die Spielfigur gleich danach
 		_film_laeuft = false

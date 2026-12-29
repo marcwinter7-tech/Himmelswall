@@ -12,7 +12,7 @@ const TAKTE := [8.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 18.5,
 const NAH_JE_TAKT := [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1]
 const FERN_JE_TAKT := [0, 0, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 3]
 
-## Die Kamera zeigt den Bau in sechs Einstellungen (kamerafahrt.gd), jede gibt es in mehreren Fassungen.
+## Die Kamera zeigt den Bau in sieben Einstellungen (kamerafahrt.gd): sechs gibt es in mehreren Fassungen, dazu der Jubel im Dorf.
 ## So viele Fassungen hat jede Einstellung im normalen Wechsel; die Sonderfassung hat zusätzlich eigene (GROSS_WAHL).
 const FASSUNGEN := [3, 3, 3, 3, 3, 2]
 ## Von welcher Seite die nahen Blöcke kommen (-1 Feld, 1 Dorf), solange Einstellung 1, 2 oder 3 in ihrer Fassung läuft:

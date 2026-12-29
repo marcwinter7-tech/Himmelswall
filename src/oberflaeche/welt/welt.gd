@@ -19,7 +19,8 @@ const Kamerafahrt := preload("res://src/oberflaeche/welt/kamerafahrt.gd")
 const Hochbau := preload("res://src/oberflaeche/welt/hochbau.gd")
 const Stockwerktitel := preload("res://src/oberflaeche/welt/stockwerktitel.gd")
 
-const ZUSATZ := ["baulicht", "voegel"] ## eigene Knoten mit bauen(welt), die nur den Hochbau begleiten
+const Baulicht := preload("res://src/oberflaeche/welt/baulicht.gd")
+const Voegel := preload("res://src/oberflaeche/welt/voegel.gd")
 const TITEL_STOCK := 3 ## so hoch steht die Mauer auf dem Titelbild
 
 var himmel := Himmel.new()
@@ -36,7 +37,8 @@ var staub := Staub.new()
 var fahrt := Kamerafahrt.new()
 var bau := Hochbau.new()
 var titel := Stockwerktitel.new()
-var zusatz := {} ## Name aus ZUSATZ: Knoten
+var baulicht := Baulicht.new() ## Licht aus der Fuge, Sonnenbalken: nur beim Hochbau
+var voegel := Voegel.new() ## Schwärme als Größenvergleich: nur beim Hochbau
 
 var _sitzung: Node
 var _einstellungen: RefCounted
@@ -67,16 +69,12 @@ func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
 	staub.bauen(unten)
 	fahrt.bauen()
 	bau.bauen(unten, krone, mauerwerk)
-	# Begleiter des Hochbaus, siehe hochbau.gd (teile). Zusätzliche Bausteine kommen dazu, sobald es ihre Datei gibt.
+	# Begleiter des Hochbaus, siehe hochbau.gd (teile)
 	bau.teile = [staub, krone, mauerwerk, rueckwand, himmel, riss, boden, bewuchs, dorf, leben]
-	for name: String in ZUSATZ:
-		var pfad := "res://src/oberflaeche/welt/%s.gd" % name
-		if ResourceLoader.exists(pfad):
-			var k: Node = (load(pfad) as GDScript).new()
-			add_child(k)
-			k.bauen(self)
-			bau.teile.append(k)
-			zusatz[name] = k
+	for k: Node in [baulicht, voegel]:
+		add_child(k)
+		k.bauen(self)
+		bau.teile.append(k)
 	# Im Film wackelt die Filmkamera selbst. Die Augen der Spielfigur stehen so lange still und würden den Stoß erst danach nachholen.
 	bau.beben.connect(func(staerke: float, dauer: float) -> void:
 		if not _film:
@@ -100,6 +98,11 @@ func _grafik() -> void:
 	himmel.grafik(stufe)
 	bewuchs.grafik(stufe)
 	krone.grafik(stufe)
+
+func _exit_tree() -> void:
+	bau.abbrechen() # sonst blieben Druckwelle, Glut und Zittern in den geteilten Stoffen stehen, auch für die nächste Welt
+	if himmel.umgebung:
+		himmel.umgebung.tonemap_exposure = 1.0
 
 ## Stellt die Welt ohne Bewegung auf ein Stockwerk
 func stock_setzen(stock: int) -> void:

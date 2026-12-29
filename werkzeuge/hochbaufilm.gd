@@ -74,13 +74,28 @@ func _initialize() -> void:
 			break
 		await process_frame
 		zeit += root.get_process_delta_time()
+		if arg.has("zeiten"): # echte Dauer jedes Bildes: Ausreißer zeigen, wo beim ersten Zeichnen noch etwas übersetzt wird
+			var jetzt := Time.get_ticks_usec()
+			if _letzt > 0 and zeit > -0.5:
+				_dauern.append([zeit, (jetzt - _letzt) / 1000.0])
+			_letzt = jetzt
 		if fertig[0] and _ende == 0.0:
 			_ende = zeit
+	if arg.has("zeiten"):
+		var ms: Array = _dauern.map(func(d: Array) -> float: return d[1])
+		ms.sort()
+		var mitte: float = ms[ms.size() / 2]
+		print("BILDZEIT Mitte %.1f ms, längstes %.1f ms, %d Bilder" % [mitte, ms[-1], ms.size()])
+		for d: Array in _dauern:
+			if d[1] > mitte * 2.5:
+				print("BILDZEIT Ausreißer bei %.2f s: %.1f ms" % d)
 	RenderingServer.render_loop_enabled = false
 	print("FILM fertig nach %.2f s" % zeit)
 	quit()
 
 var _ende := 0.0
+var _letzt := 0
+var _dauern: Array = []
 
 func _film(w: Node3D, k: Camera3D, fertig: Array) -> void:
 	if arg.has("kamera"): # feste Kamera, die an der Mauer hängt: x,y,z,zielx,ziely,zielz in Metern über dem Mauerfuß

@@ -122,7 +122,7 @@ func bau_stellen(t: float) -> void:
 	if t >= m.schluss: # antwortet auf den Einschlag
 		leuchten += 0.35 * _blitz * exp(-(t - m.schluss) * 5.0)
 	if tau > 0.0: # und pulsiert zweimal, wenn die Aussicht frei wird
-		leuchten += (smoothstep(0.0, 0.22, tau) * exp(-maxf(tau - 0.22, 0.0) * 1.7) + 0.55 * smoothstep(0.75, 0.95, tau) * exp(-maxf(tau - 0.95, 0.0) * 2.0)) * lerpf(0.7, 1.0, _blitz)
+		leuchten += (smoothstep(0.0, 0.22, tau) * exp(-maxf(tau - 0.22, 0.0) * 1.7) + 0.55 * smoothstep(0.75, 0.95, tau) * exp(-maxf(tau - 0.95, 0.0) * 2.0)) * lerpf(-0.3, 1.0, _blitz) # ohne Blitze nur ein gutes Drittel
 		leuchten *= 1.0 - smoothstep(m.ende - 0.6, m.ende - 0.05, t)
 		ring = 0.12 + 0.88 * (1.0 - exp(-tau * 1.5)) if tau < 2.2 else -1.0
 	_stoff.set_shader_parameter("bau", leuchten)

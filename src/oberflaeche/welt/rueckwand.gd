@@ -72,8 +72,7 @@ func winde(krone: Node3D) -> void:
 	var w := Netzbau.aufstellen(Modelle.netz("aufzug_winde"), Netzbau.stoff("nahstoff"), krone)
 	w.position = Vector3(AUFZUG_X, -0.25, WAND + 0.5)
 
-## Der dritte Wert zählt nicht mehr (früher: aufploppen), welt.gd nennt ihn noch
-func stock_zeigen(stock: int, hoehe: float, _mit_ploppen := false) -> void:
+func stock_zeigen(stock: int, hoehe: float) -> void:
 	_hoehe = hoehe
 	for h: Array in _haeuser:
 		h[0].visible = h[1] <= stock

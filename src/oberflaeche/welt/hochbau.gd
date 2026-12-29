@@ -376,14 +376,23 @@ func ueberspringen() -> void:
 	_ende()
 
 func _ende() -> void:
+	_abschliessen()
+	fertig.emit()
+
+## Bricht den Bau ohne Meldung ab und räumt auf: wenn die Welt mitten im Film verschwindet (Partie verlassen, Verbindung weg).
+## Die Stoffe der Welt werden geteilt und überleben sie, darum müssen ihre Werte zurück in den Ruhezustand.
+func abbrechen() -> void:
+	if laeuft:
+		_abschliessen()
+
+func _abschliessen() -> void:
 	laeuft = false
 	zeit = plan.dauer
 	stellen(zeit)
 	_steine.visible = false
 	for teil: Object in teile:
-		if teil.has_method("bau_ende"):
+		if is_instance_valid(teil) and teil.has_method("bau_ende"):
 			teil.bau_ende()
-	fertig.emit()
 
 ## Stellt alles auf den Zeitpunkt t. Reine Funktion der Zeit.
 func stellen(t: float) -> void:
