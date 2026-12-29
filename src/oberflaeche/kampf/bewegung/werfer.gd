@@ -98,10 +98,9 @@ func _init() -> void:
 	_werte[STAUCH] = 1.0
 
 func einrichten(f: MeshInstance3D, b: RefCounted, frisch: bool) -> void:
-	uhr += 1.0
-	brocken = b
-	if frisch:
-		_haltung(0.0)
+	f.extra_cull_margin = 2.0 # der Arm reicht über den Kasten des Modells hinaus
+	da = 0.0 if frisch else 1.0
+	_haltung(0.0) # schon im ersten Bild steckt er ganz im Boden
 	super(f, b, frisch)
 
 func schritt(delta: float, weg: float, vor: bool, dreht: float) -> void:
