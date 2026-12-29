@@ -3,10 +3,12 @@ extends RefCounted
 ## Gang, Ruhe, Treffer mit Feder und Hit-Stop, Hieb, Auftauchen, Tod, Miene. Jede Art erbt hiervon, stellt im _init ihre
 ## Kennwerte ein und überschreibt, was bei ihr anders ist. Anleitung: docs/BROCKEN_BEWEGUNG.md
 
-## was: schritt, holt_aus, hieb, auftauchen, erde, landet, schuetteln, taumeln, platzt
+## was: schritt (leichter Schritt: Klang und etwas Staub), stampft (schwerer Schritt: Klang, viel Staub, Beben ab Stärke 0.9),
+## holt_aus, hieb (Klang, Staub, Beben), erde, landet, schuetteln, taumeln, platzt. Je Schritt entweder schritt oder stampft.
 signal meldet(was: String, staerke: float)
 
 const Werte := preload("res://src/daten/werte.gd")
+const MATT := 0.15 ## so viel bleibt vom weißen Trefferblitz, wenn "Helle Blitze" aus ist
 
 ## Gedämpfte Feder in drei Richtungen: schwingt nach einem Stoß um die Ruhelage aus
 class Feder:
@@ -63,6 +65,8 @@ var blick := 0.0
 var maul := 0.0
 var brauen := 0.0
 var schreck := 0.0 ## Sekunden, die er noch erschrocken schaut
+var wurfarm := 0.0 ## für Arten, die werfen: Arm 0..1 und ob der Stein noch in der Hand liegt
+var stein := 1.0
 var _zwinkern := randf_range(0.5, 4.0)
 var _lid_zeit := 9.0
 var _tempo := 0.0
@@ -70,13 +74,12 @@ var _hieb_pause := randf() * 0.4
 var _erde := 0.0
 var _gesendet := {}
 
+## Hier ist die Art zum ersten Mal bekannt (b.art): Kennwerte, die je Art verschieden sind, vor super.einrichten() setzen
 func einrichten(f: MeshInstance3D, b: RefCounted, frisch: bool) -> void:
 	figur = f
 	brocken = b
 	platte = 0.0 if b.front_weg else 1.0
 	da = 0.0 if frisch else 1.0
-	if frisch:
-		meldet.emit("auftauchen", 1.0)
 	_senden()
 
 ## weg: Meter seit dem letzten Bild, vor: Richtung Mauer, dreht: Bogenmaß je Sekunde
@@ -85,6 +88,7 @@ func schritt(delta: float, weg: float, vor: bool, dreht: float) -> void:
 	if halt > 0.0:
 		# Hit-Stop: nur diese Figur hält kurz die Luft an, die Spielzeit läuft weiter
 		halt -= delta
+		blitz = move_toward(blitz, 0.0, delta * 6.5)
 		_senden()
 		return
 	blitz = move_toward(blitz, 0.0, delta * 6.5)
@@ -195,7 +199,7 @@ func _miene(delta: float) -> void:
 
 ## richtung: vom Schützen in den Körper hinein, in der Blickrichtung der Figur gemessen (z vorn, x rechts von ihr aus)
 func treffer(wie: String, richtung: Vector3) -> void:
-	blitz = (1.0 if wie == "schwach" else 0.65) * (1.0 if blitze else 0.35)
+	blitz = (1.0 if wie == "schwach" else 0.65) * (1.0 if blitze else MATT)
 	var r := Vector3(richtung.x, richtung.y * 0.6, richtung.z)
 	match wie:
 		"schwach":
@@ -230,7 +234,7 @@ func sterben(wie: String, richtung: Vector3) -> bool:
 	tod = 0.0
 	tod_art = 1 if wie == "schwach" else (2 if wie == "explosion" else (1 if eigen > 0.7 else 0))
 	halt = 0.0
-	blitz = 1.0 if blitze else 0.35
+	blitz = 1.0 if blitze else MATT
 	koerper.tempo += richtung * 3.0 * wucht
 	locker.tempo += richtung * 4.0
 	return true
@@ -239,11 +243,21 @@ func sterben(wie: String, richtung: Vector3) -> bool:
 func platz_hoehe() -> float:
 	return 0.0
 
+## Wo eine Meldung am Körper geschieht, zum Beispiel der Fuß bei "stampft" oder die Faust bei "hieb":
+## in Metern von der Stelle der Figur aus, z nach vorn. Dort wirbelt der Staub auf.
+func wo(_was: String) -> Vector3:
+	return Vector3.ZERO
+
+## Feste Werte für den Shader der Art, wenn sich mehrere Arten eine Datei teilen (die drei Anführer):
+## Name des uniform im Shader -> Wert. Gilt für Figur und Umriss.
+static func masse(_art: String) -> Dictionary:
+	return {}
+
 func _senden() -> void:
 	_setze(&"lauf", Vector4(takt, gang, kurve, eigen))
 	_setze(&"stoss", Vector4(koerper.ort.x, koerper.ort.y, koerper.ort.z, taumel))
 	_setze(&"nach", Vector4(locker.ort.x, locker.ort.y, locker.ort.z, 0.0))
-	_setze(&"tat", Vector4(hieb, seite, 0.0, 1.0))
+	_setze(&"tat", Vector4(hieb, seite, wurfarm, stein))
 	_setze(&"wesen", Vector4(da, maxf(tod, 0.0), tod_art, uhr))
 	_setze(&"miene", Vector4(lid, blick, maul, brauen))
 	_setze(&"zustand", Vector4(blitz, feuer, platte, 0.0))

@@ -17,6 +17,7 @@ const vec3 TREFFPUNKT = vec3(0.0, 1.95, -0.10);
 const vec3 SPLITTER = vec3(0.04, 1.96, -0.23);
 const float SPLITTER_MIT = 0.55;
 const float SPLITTER_FREI = 0.18;
+const vec2 KRAGEN = vec2(0.22, 0.62); // Abstand vom Splitter, bis zu dem das Moos ganz bei ihm bleibt, und ab dem es ganz dem Körper folgt
 
 struct Haltung {
 	float stauch; // 1 normal, darunter gestaucht, darüber gestreckt
@@ -55,6 +56,12 @@ vec3 rumpf(vec3 p, Haltung h, mat3 m) {
 	p = m * (p - DREHPUNKT) + DREHPUNKT;
 	p = (p - MITTE) * h.dick + MITTE;
 	return p + h.schub;
+}
+
+// Wo der Schwerpunkt des Splitters gerade ist
+vec3 splitterplatz(Haltung h, mat3 m) {
+	vec3 platz = SPLITTER + (rumpf(SPLITTER, h, m) - SPLITTER) * SPLITTER_MIT;
+	return TREFFPUNKT + begrenzt(platz - TREFFPUNKT, SPLITTER_FREI);
 }
 
 void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
@@ -166,8 +173,7 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 	}
 	if (teil == 7) {
 		// Splitter: bleibt bei der Schwachstelle. Nur unter der Erde und beim Sterben geht er ganz mit dem Körper.
-		vec3 platz = SPLITTER + (rumpf(SPLITTER, h, m) - SPLITTER) * SPLITTER_MIT;
-		platz = TREFFPUNKT + begrenzt(platz - TREFFPUNKT, SPLITTER_FREI);
+		vec3 platz = splitterplatz(h, m);
 		mat3 halb = dreh_y(h.dreh * 0.5) * dreh_z(-h.seite * 0.5) * dreh_x(h.vor * 0.5); // er neigt sich nur halb so weit wie der Körper
 		p = mix(platz + halb * (p0 - SPLITTER), rumpf(p0, h, m), max(begraben, weich(0.0, 0.12, tod)));
 		n = m * n;
@@ -207,4 +213,9 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 	}
 	p = rumpf(p, h, m);
 	n = m * n;
+	// Rund um den Splitter gibt das Moos nach und bleibt bei ihm, sonst würde er bei jedem Hüpfer darin versinken
+	float kragen = teil == 0 ? (1.0 - weich(KRAGEN.x, KRAGEN.y, length(p0.xz - SPLITTER.xz))) * weich(1.2, 1.6, p0.y) * (1.0 - max(begraben, weich(0.0, 0.12, tod))) : 0.0;
+	if (kragen > 0.0) {
+		p += (splitterplatz(h, m) - rumpf(SPLITTER, h, m)) * kragen;
+	}
 }
