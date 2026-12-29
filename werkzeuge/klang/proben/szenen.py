@@ -23,6 +23,8 @@ LAUTE = {
     "treffer": (4, -22), "treffer_schwach": (2, -20), "tot": (3, -18), "glocke": (3, -17),
     "bau_ruck": (1, -17), "bau_schluss": (1, -12),
 }
+# Jede Szene ist in allen Richtungen gleich laut, sonst gewinnt beim Vergleichen immer die lautere
+SZENENLAUT = {"laeufer": -24, "andere": -21, "treffer": -21, "tod": -20, "glocke": -20, "alltag": -21, "hochbau": -15}
 # Einrastende Steine: (Zeit in S, Gewicht 0..1). Erst einzelne große, dann immer dichter.
 SCHLAEGE = [(8, 1.0), (10, 0.9), (12, 0.95), (13, 0.6), (14, 0.9), (15, 0.6), (16, 0.95), (17, 0.65), (18, 0.9), (18.5, 0.45), (19, 0.6), (19.5, 0.45),
     (20, 0.85), (20.5, 0.5), (21, 0.65), (21.5, 0.5), (22, 0.9), (22.25, 0.4), (22.5, 0.5)]
@@ -105,7 +107,9 @@ def szenen(m):
     teile.append((MARKEN["schluss"], k["bau_schluss"][0], 0, 0))
     aus["hochbau"] = platz(teile, 14.6)
     for name, x in aus.items():
-        x = begrenzen(raender(x, 0.002, 0.5), -1.2)
+        x = raender(x, 0.002, 0.5)
+        for _ in range(3 if np.max(np.abs(x)) > 1e-5 else 0):
+            x = begrenzen(x * db(SZENENLAUT[name] - lautheit(x)), -1.5)
         aus[name] = x
     return aus, k
 
