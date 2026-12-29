@@ -1,9 +1,12 @@
 extends SceneTree
 ## Stellt Modelle nebeneinander und macht ein Bild, um sie zu beurteilen.
 ## Aufruf: xvfb-run -a godot --path . -s werkzeuge/schaukasten.gd --resolution 1600x900 -- --bild=/tmp/x.png --namen=laeufer,werfer --abstand=3 --kamera=0,3,8,0,1,0 [--dreh=30] [--gang=1] [--wert=hieb:0.5]
+## Arten mit eigener Bewegung haben Werte aus vier Zahlen: --wert=tat:0.5/1/0/1 (Namen in assets/shader/brocken/kern.gdshaderinc).
+## Bewegte Bilder macht werkzeuge/brockenbuehne.gd.
 
 const Modelle := preload("res://src/oberflaeche/modelle.gd")
 const Bau := preload("res://src/oberflaeche/figuren/brocken_bau.gd")
+const Arten := preload("res://src/oberflaeche/kampf/bewegung/arten.gd")
 var arg := {}
 
 func _initialize() -> void:
@@ -41,12 +44,16 @@ func _initialize() -> void:
 		var m: MeshInstance3D
 		if Bau.GELENKE.has(namen[i]):
 			m = Bau.bauen(namen[i])
-			m.set_instance_shader_parameter("gang", float(arg.get("gang", "0")))
-			m.set_instance_shader_parameter("takt", 1.2)
+			if Arten.fuer(namen[i]).FIGUR == Arten.Alt.FIGUR:
+				m.set_instance_shader_parameter("gang", float(arg.get("gang", "0")))
+				m.set_instance_shader_parameter("takt", 1.2)
+			else:
+				m.set_instance_shader_parameter("lauf", Vector4(1.2, float(arg.get("gang", "0")), 0.0, 0.5))
 		else:
 			m = Modelle.ding(namen[i], null, Vector3.ZERO, 0, 1, Modelle.stoff(Color.WHITE, arg.has("umriss")))
 		for w: String in arg.get("wert", "").split(",", false):
-			m.set_instance_shader_parameter(w.get_slice(":", 0), float(w.get_slice(":", 1)))
+			var z := w.get_slice(":", 1).split_floats("/")
+			m.set_instance_shader_parameter(w.get_slice(":", 0), Vector4(z[0], z[1], z[2], z[3]) if z.size() == 4 else z[0])
 		m.position.x = (i - (namen.size() - 1) / 2.0) * ab
 		m.rotation_degrees.y = float(arg.get("dreh", "0"))
 		welt.add_child(m)
