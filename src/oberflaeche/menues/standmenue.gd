@@ -2,12 +2,15 @@ extends "res://src/oberflaeche/menues/fenster.gd"
 ## Der Stand auf der Mauer mit vier Fächern: Waffen, Türme, Mauer, Skilltree. Das Spiel läuft dahinter weiter,
 ## deshalb stehen Münzen, Punkte, Welle und Mauerkraft oben dabei.
 
-const Zahlen := preload("res://src/logik/zahlen.gd")
 const Waren := preload("res://src/oberflaeche/menues/stand_waren.gd")
 const Mauer := preload("res://src/oberflaeche/menues/stand_mauer.gd")
 const Karte := preload("res://src/oberflaeche/menues/sternenkarte.gd")
 const Nachfrage := preload("res://src/oberflaeche/menues/nachfrage.gd")
 const Mauertafel := preload("res://src/oberflaeche/anzeige/mauertafel.gd")
+const Muenzzahl := preload("res://src/oberflaeche/anzeige/muenzzahl.gd")
+const Kaufmoment := preload("res://src/oberflaeche/menues/kaufmoment.gd")
+const Kaufkarte := preload("res://src/oberflaeche/menues/kaufkarte.gd")
+const Kachel := preload("res://src/oberflaeche/menues/kachel.gd")
 const Abstimmungstafel := preload("res://src/oberflaeche/anzeige/abstimmungstafel.gd")
 const FAECHER := [["Waffen", "bogen"], ["Türme", "turm"], ["Mauer", "mauer"], ["Skilltree", "skillpunkt"]]
 const GROESSE := Vector2(1740, 904)
@@ -21,7 +24,7 @@ var _seiten := []
 var _reiter: Array[Button] = []
 var _punkte: Array[Control] = []
 var _jetzt := 0
-var _geld: Label
+var _geld: Muenzzahl
 var _skillpunkte: Label
 var _welle: Label
 var _mauertafel: Mauertafel
@@ -30,10 +33,14 @@ var _antwort_kasten: Control
 var _antwort_zeit := 0.0
 var _stimmen: Abstimmungstafel
 var _frage: Nachfrage
+var _moment := Kaufmoment.new()
+var _frei := -1
 var _warten := 0.0
+var _gefragt := "" ## was zuletzt gekauft werden sollte
 
-func einrichten(sitzung: Node, _einstellungen: RefCounted, klang: Node) -> void:
+func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	_sitzung = sitzung
+	Bewegung.folgen(einstellungen)
 	dunkel = 0.34
 	_bauen(klang)
 	_mitte.remove_child(tafel)
@@ -66,6 +73,8 @@ func einrichten(sitzung: Node, _einstellungen: RefCounted, klang: Node) -> void:
 	karte.offset_right = rand.content_margin_right - 13.0
 	karte.offset_top = 13.0 - rand.content_margin_top
 	karte.offset_bottom = rand.content_margin_bottom - 13.0
+	add_child(_moment)
+	_moment.einrichten()
 	_antwort = Bauteile.text("", 28, Thema.CREME, true)
 	_antwort_kasten = Bauteile.kasten("Zettel", _antwort)
 	_antwort.add_theme_color_override("font_color", Thema.HOLZ_DUNKEL)
@@ -115,7 +124,7 @@ func _kopf() -> Control:
 		_reiter.append(b)
 		r.add_child(b)
 	r.add_child(Bauteile.dehner())
-	_geld = Bauteile.titel("0", 36, Thema.GOLD)
+	_geld = Muenzzahl.new(36, true)
 	_skillpunkte = Bauteile.titel("0", 36, Thema.TUERKIS)
 	_welle = Bauteile.text("", 24, Thema.CREME, true)
 	Bauteile.umranden(_welle, 7)
@@ -126,7 +135,7 @@ func _kopf() -> Control:
 	var zu := Bauteile.knopf("Zu", _klang)
 	zu.pressed.connect(schliessen)
 	zu.custom_minimum_size = Vector2(92, 58)
-	var werte := Bauteile.reihe(8, [_welle, Bauteile.luecke(8), _mauertafel, Bauteile.luecke(8), Bauteile.bild("muenze", 42.0), _geld, Bauteile.luecke(6), Bauteile.bild("skillpunkt", 40.0), _skillpunkte, Bauteile.luecke(10), zu])
+	var werte := Bauteile.reihe(8, [_welle, Bauteile.luecke(8), _mauertafel, Bauteile.luecke(8), _geld, Bauteile.luecke(6), Bauteile.bild("skillpunkt", 40.0), _skillpunkte, Bauteile.luecke(10), zu])
 	werte.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.add_child(werte)
 	r.add_child(Bauteile.luecke(12))
@@ -134,7 +143,12 @@ func _kopf() -> Control:
 	return r
 
 func reiter(i: int) -> void:
+	var vorher := _jetzt
 	_jetzt = clampi(i, 0, FAECHER.size() - 1)
+	if offen and _jetzt != vorher: # der Reiter steigt hoch, sein Fach rutscht von der Seite nach
+		Bewegung.rutschen(_reiter[_jetzt], Vector2(0.0, 9.0))
+		if _seiten[_jetzt] != karte:
+			Bewegung.rutschen(_seiten[_jetzt], Vector2(26.0 * signf(_jetzt - vorher), 0.0))
 	for k in _reiter.size():
 		var an := k == _jetzt
 		_seiten[k].visible = an
@@ -169,12 +183,51 @@ func _auffrischen() -> void:
 	for s: Control in _seiten:
 		s.auffrischen()
 	for i in _seiten.size():
-		_punkte[i].visible = _seiten[i].kaufbar()
-	_geld.text = Zahlen.kurz(_sitzung.team.d.muenzen)
-	_skillpunkte.text = str(_sitzung.team.punkte_frei())
+		var gibt_was: bool = _seiten[i].kaufbar()
+		if gibt_was and not _punkte[i].visible:
+			Bewegung.auftauchen(_punkte[i], 0.2)
+		_punkte[i].visible = gibt_was
+	var frei: int = _sitzung.team.punkte_frei()
+	if _frei >= 0 and frei != _frei:
+		Bewegung.huepfen(_skillpunkte, 0.3)
+	_frei = frei
+	_skillpunkte.text = str(frei)
 
 func _kaufen(id: String) -> void:
+	_gefragt = id
 	_sitzung.kaufen(id)
+
+## Kleines bleibt klein: Schmiede und Werkstatt schlagen auf ihrer Karte ein. Neues für das Regal bekommt den großen Moment.
+## Fliegende Münzen sieht nur, wer selbst gekauft hat.
+func _feiern(id: String, eigen: bool) -> void:
+	var beutel: Control = _geld.bild if eigen else null
+	var was := id.get_slice(":", 1)
+	match id.get_slice(":", 0):
+		"schmiede": _waffen.ausbau.blitzen(beutel)
+		"werkstatt": _tuerme.ausbau.blitzen(beutel)
+		"stockwerk": _mauer.karte.blitzen(beutel)
+		"skill": karte.blitzen(was)
+		"waffe", "turm":
+			karte.blitzen("gruppe:" + was)
+			var fach := _tuerme if id.begins_with("turm:") else _waffen
+			var kachel := fach.kachel(id)
+			if kachel:
+				var platz: Control = kachel if fach.visible else _reiter[_seiten.find(fach)]
+				_moment.zeigen(Thema.gruppen_symbol(kachel.gruppe), Bauteile.kaufname(id, _sitzung.team), "Neuer Turm auf eurer Mauer!" if fach == _tuerme else "Neue Waffe für alle!", platz)
+
+## Wo jemand gerade vergeblich kaufen wollte, wird der Kopf geschüttelt
+func _ablehnen() -> void:
+	var k: Kaufkarte = null
+	if _seiten[_jetzt] == _mauer:
+		k = _mauer.karte
+	elif _seiten[_jetzt] != karte:
+		k = _seiten[_jetzt].karte_zu(_gefragt)
+		var kachel: Kachel = _seiten[_jetzt].kachel(_gefragt)
+		if kachel:
+			Bewegung.schuetteln(kachel, 7.0)
+	if k:
+		k.ablehnen()
+	Bewegung.schuetteln(_antwort_kasten, 12.0)
 
 func _neu_verteilen_fragen() -> void:
 	_frage.fragen("Skilltree leeren?", "Alle %d ausgegebenen Punkte kommen zurück und ihr verteilt sie neu. Das geht nur einmal pro Stockwerk." % _sitzung.team.punkte_ausgegeben(), "Ja, leeren", _sitzung.neu_verteilen)
@@ -186,12 +239,7 @@ func _ereignis(name: String, werte: Array) -> void:
 		"gekauft":
 			var id: String = werte[1]
 			_auffrischen()
-			match id.get_slice(":", 0):
-				"schmiede": _waffen.ausbau.blitzen()
-				"werkstatt": _tuerme.ausbau.blitzen()
-				"stockwerk": _mauer.karte.blitzen()
-				"skill": karte.blitzen(id.get_slice(":", 1))
-				"waffe", "turm": karte.blitzen("gruppe:" + id.get_slice(":", 1))
+			_feiern(id, werte[0] == _sitzung.ich)
 			if werte[0] == _sitzung.ich:
 				Bauteile.ton(_klang, "skill" if id.begins_with("skill:") else "kauf")
 				_sagen("%s!" % Bauteile.kaufname(id, _sitzung.team), true)
@@ -201,6 +249,7 @@ func _ereignis(name: String, werte: Array) -> void:
 			if werte[0] == _sitzung.ich:
 				Bauteile.ton(_klang, "geht_nicht")
 				_sagen(werte[1], false)
+				_ablehnen()
 		"hochbau", "abschnitt_fertig":
 			schliessen() # Den großen Moment soll man sehen
 
@@ -210,26 +259,36 @@ func _sagen(text: String, gut: bool) -> void:
 	_antwort_kasten.visible = true
 	_antwort_kasten.reset_size()
 	_antwort_zeit = 2.2
-	if not gut:
-		var t := create_tween()
-		for x: float in [16.0, -13.0, 9.0, -5.0, 0.0]:
-			t.tween_property(_mitte, "position:x", x, 0.045)
+	if gut:
+		Bewegung.huepfen(_antwort_kasten, 0.12)
 
 func _process(delta: float) -> void:
 	if not offen:
 		return
 	_antwort_zeit -= delta
 	_antwort_kasten.modulate.a = clampf(_antwort_zeit * 3.0, 0.0, 1.0)
+	_geld.zeigen(_sitzung.team.d.muenzen, delta)
 	_mauertafel.zeigen(delta)
 	_stimmen.zeigen()
 	_mitte.offset_top = 78.0 if _stimmen.visible else 0.0 # rückt unter die Abstimmung
-	var p: String = _sitzung.phase
-	_welle.text = "Welle in %d s" % ceili(_sitzung.rest) if p == "pause" else ("Welle läuft" if p == "welle" else "Durchbruch!")
-	_welle.add_theme_color_override("font_color", Thema.gefahr() if p != "pause" else Thema.CREME)
+	var w := wellensatz(_sitzung)
+	_welle.text = w[0]
+	_welle.add_theme_color_override("font_color", Thema.gefahr() if w[1] else Thema.CREME)
 	_warten -= delta
 	if _warten <= 0.0:
 		_warten = 0.5
 		_mauer.auffrischen()
+
+## Kurz, was die Wellen gerade machen: [Satz, ob es drängt]
+static func wellensatz(sitzung: Node) -> Array:
+	var t: RefCounted = sitzung.team
+	var boss: bool = t.ist_anfuehrerwelle()
+	match sitzung.phase:
+		"pause": return ["Der Anführer wartet", true] if boss else ["Welle %d von %d bereit" % [int(t.d.welle) + 1, t.wellen_zahl()], false]
+		"vorlauf": return ["%s in %d s" % ["Anführer" if boss else "Welle", maxi(1, ceili(sitzung.rest))], true]
+		"bau": return ["Die Mauer wächst", false]
+		"durchbruch": return ["Durchbruch!", true]
+	return ["Welle läuft", true]
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not offen or _frage.offen:

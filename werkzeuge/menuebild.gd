@@ -98,7 +98,7 @@ func _sitzung_stellen() -> void:
 	for s: String in arg.get("skills", "").split(",", false):
 		d.skills[s.get_slice(":", 0)] = int(s.get_slice(":", 1))
 	d.anfuehrer = range(1, int(arg.get("besiegt", str(d.stock - 1))) + 1)
-	d.hinweise = [] if arg.has("hinweise") else ["spannen", "schwachstelle", "zielen", "mauer", "panzerling", "werfer", "wechseln", "stand", "skillpunkte", "stockwerk", "pistole", "turm", "glocke", "durchbruch", "ausweichen", "nachladen", "aufhelfen"]
+	d.hinweise = [] if arg.has("hinweise") else ["spannen", "schwachstelle", "zielen", "mauer", "panzerling", "werfer", "wechseln", "stand", "skillpunkte", "stockwerk", "pistole", "turm", "glocke", "durchbruch", "ausweichen", "nachladen", "aufhelfen", "laeuten"]
 	d.spielzeit = 754.0
 	d.statistik = {"besiegt": 87, "verdient": 912.0, "wellen": 9, "durchbrueche": 1, "schuesse": 210, "treffer": 151, "schwach": 58, "kaeufe": 14}
 	sitzung = SitzungMitNetz.new() if arg.get("spieler", "1") != "1" else Sitzung.new()

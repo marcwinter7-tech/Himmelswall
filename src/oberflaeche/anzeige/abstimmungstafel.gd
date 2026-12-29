@@ -4,6 +4,7 @@ extends PanelContainer
 
 const Thema := preload("res://src/oberflaeche/anzeige/thema.gd")
 const Bauteile := preload("res://src/oberflaeche/anzeige/bauteile.gd")
+const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
 const Balken := preload("res://src/oberflaeche/anzeige/balken.gd")
 
 var _sitzung: Node
@@ -14,6 +15,7 @@ var _ja: Button
 var _nein: Button
 var _balken: Balken
 var _dauer := 30.0
+var _ja_zahl := -1
 
 ## flach: alles in einer Zeile, damit es im Stand über die Reiter passt
 func einrichten(sitzung: Node, klang: Node, flach := false) -> void:
@@ -51,7 +53,13 @@ func zeigen() -> void:
 	var a: Dictionary = _sitzung.abstimmung
 	visible = not a.is_empty()
 	if not visible:
+		_ja_zahl = -1
 		return
+	if _ja_zahl < 0:
+		Bewegung.auftauchen(self, 0.7)
+	elif a.ja.size() > _ja_zahl: # noch eine Stimme dafür
+		Bewegung.huepfen(_stimmen, 0.3)
+	_ja_zahl = a.ja.size()
 	var ich: int = _sitzung.ich
 	var fuer: bool = ich in a.ja
 	var name := "Du willst" if a.von == ich else "%s will" % Bauteile.spielername(a.von, _sitzung)
@@ -60,7 +68,10 @@ func zeigen() -> void:
 	_ja.text = "Ja  (%s)" % Bauteile.Eingaben.taste("ja")
 	_nein.visible = not fuer or a.von == ich
 	_nein.text = "%s  (%s)" % ["Abbrechen" if a.von == ich else "Nein", Bauteile.Eingaben.taste("nein")]
-	_stimmen.text = "%d von %d Stimmen" % [a.ja.size(), _sitzung.spieler.size() / 2 + 1]
+	var noetig: int = _sitzung.spieler.size() / 2 + 1
+	var beschlossen: bool = a.ja.size() >= noetig # steht nur noch da, wenn gerade gekämpft wird
+	_stimmen.text = "Beschlossen, gebaut wird nach der Welle" if beschlossen else "%d von %d Stimmen" % [a.ja.size(), noetig]
+	_balken.visible = not beschlossen
 	_balken.anteil = a.rest / _dauer
 
 ## J und N gelten überall, auch im Stand
