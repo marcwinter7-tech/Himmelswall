@@ -1,12 +1,17 @@
 shader_type spatial;
-// Kleine fliegende Dinge: Steinsplitter, Moosfetzen, Staub, Münzen, Funken. Farbe je Stück, alpha = Glühen
-#include "comic.gdshaderinc"
+// Bruchstücke und Kristalle. Farbe je Stück, alpha = 1 ohne Glühen
+render_mode skip_vertex_transform;
+#include "teilchenflug.gdshaderinc"
 varying flat float v_glut;
 varying vec3 v_farbe;
 
 void vertex() {
+	bruchstueck(MODEL_MATRIX, INSTANCE_CUSTOM, VERTEX, NORMAL);
 	v_farbe = eckfarbe(COLOR.rgb);
-	v_glut = 1.0 - COLOR.a;
+	float a = clamp((uhr - INSTANCE_CUSTOM.x) / max(INSTANCE_CUSTOM.y, 0.001), 0.0, 1.0);
+	v_glut = (1.0 - COLOR.a) * (1.0 - 0.75 * a); // Kristalle verglimmen
+	VERTEX = (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	NORMAL = normalize(mat3(VIEW_MATRIX) * NORMAL);
 }
 
 void fragment() {
