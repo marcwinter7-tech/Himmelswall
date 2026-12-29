@@ -11,7 +11,7 @@ varying vec3 v_farbe;
 
 void vertex() {
 	v_glut = UV.x;
-	v_farbe = mix(eckfarbe(COLOR.rgb), eckfarbe(COLOR.rgb) * toenung * 1.6, clamp(1.0 - UV.y, 0.0, 1.0));
+	v_farbe = mix(eckfarbe(COLOR.rgb), eckfarbe(COLOR.rgb) * toenung * 1.6, clamp(UV.y, 0.0, 1.0));
 	if (wind > 0.0) {
 		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float s = sin(TIME * 1.3 + w.x * 0.15 + w.z * 0.2) + 0.5 * sin(TIME * 2.9 + w.x * 0.6);
