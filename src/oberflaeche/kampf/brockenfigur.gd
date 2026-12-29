@@ -7,8 +7,8 @@ const Werte := preload("res://src/daten/werte.gd")
 const Bau := preload("res://src/oberflaeche/figuren/brocken_bau.gd")
 const BALKEN := preload("res://assets/shader/lebensbalken.gdshader")
 ## Schritte je Meter
-const TAKT := {"laeufer": 2.1, "panzerling": 1.5, "werfer": 1.35, "anfuehrer1": 0.72, "anfuehrer2": 0.66, "anfuehrer3": 0.55}
-const HOCH := {"laeufer": 2.9, "panzerling": 4.0, "werfer": 5.9, "anfuehrer1": 0.0, "anfuehrer2": 0.0, "anfuehrer3": 0.0}
+const TAKT := {"laeufer": 1.7, "panzerling": 1.5, "werfer": 1.35, "anfuehrer1": 0.72, "anfuehrer2": 0.66, "anfuehrer3": 0.55}
+const HOCH := {"laeufer": 3.5, "panzerling": 4.0, "werfer": 5.9, "anfuehrer1": 0.0, "anfuehrer2": 0.0, "anfuehrer3": 0.0}
 
 static var _balkenstoff: ShaderMaterial
 
@@ -33,6 +33,7 @@ func einrichten(b: RefCounted, frisch: bool) -> void:
 	_alter = 0.0 if frisch else 5.0
 	figur = Bau.bauen(b.art)
 	figur.set_instance_shader_parameter("wachsen", 0.02 if frisch else 1.0)
+	figur.scale = Vector3.ONE * float(Werte.BROCKEN[b.art].get("groesse", 1.0))
 	add_child(figur)
 	if HOCH[b.art] > 0.0:
 		if _balkenstoff == null:

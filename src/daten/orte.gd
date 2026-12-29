@@ -27,4 +27,4 @@ const HINDERNISSE := {
 }
 
 static func startplatz(i: int) -> Vector3:
-	return Vector3([-1.6, 1.6, -4.8, 4.8][i % 4], 0.0, 2.6)
+	return Vector3([0.0, 3.2, -3.2, 6.4][i % 4], 0.0, 2.6)

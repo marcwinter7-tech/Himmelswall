@@ -6,6 +6,7 @@ extends Node
 ##   --dauer=60      nach so vielen Spielsekunden aufhören                       --tempo=4  Zeitraffer
 ##   --bilder=ORDNER --bei=2,10,30  Bilder zu diesen Spielsekunden               --grafik=2 --name=Mia --farbe=1
 ##   --menue=stand|sterne|pause  dieses Menü öffnen      --blick=gier,nick  ohne Bot fester Blick (Grad)
+##   --pistole       der Bot nimmt immer die Pistole
 ##   --bis_schluss   erst nach dem Abschnittsende aufhören
 ## Schreibt am Ende eine Zeile REGIE {...}.
 
@@ -21,7 +22,7 @@ var bericht := {"wellen": 0, "durchbrueche": 0, "besiegt": 0, "gehalten": 0, "ka
 var _mauer: Node
 var _ende := INF
 var _bilder := 0
-var _langsam := 0.0
+var _warten := 0
 
 func uebernimmt(s: Node) -> bool:
 	spiel = s
@@ -88,6 +89,8 @@ func _ereignis(name: String, w: Array) -> void:
 
 func _process(delta: float) -> void:
 	zeit += delta
+	if arg.has("takt") and int(zeit) != int(zeit - delta):
+		printerr("TAKT ", int(zeit), " ", Time.get_ticks_msec(), " ", RenderingServer.render_loop_enabled)
 	if spiel.mauer and _mauer == null:
 		_mauer = spiel.mauer
 		if arg.has("menue"):
@@ -96,6 +99,7 @@ func _process(delta: float) -> void:
 			bot = Bot.new()
 			bot.guete = float(arg.bot) if arg.bot != "1" else 0.6
 			bot.kauft = arg.get("kaeufer", "1") != "0"
+			bot.nur_pistole = arg.has("pistole")
 			add_child(bot)
 			bot.einrichten(spiel.sitzung, _mauer.spieler)
 		elif arg.has("blick"):
@@ -105,6 +109,8 @@ func _process(delta: float) -> void:
 	if spiel.sitzung:
 		bericht.mitspieler = maxi(bericht.mitspieler, spiel.sitzung.spieler.size())
 		bericht.gesehen = maxi(bericht.gesehen, spiel.sitzung.brocken.size())
+	# Nur kurz vor einem Bild die Welt zeichnen, das spart ohne Grafikkarte fast die ganze Rechenzeit. Braucht --fixed-fps.
+	get_viewport().disable_3d = arg.has("bilder") and (bei.is_empty() or zeit < bei[0] - 0.35) and _warten == 0
 	if not bei.is_empty() and zeit >= bei[0]:
 		_bild(bei.pop_front())
 	if zeit >= _ende:
@@ -119,7 +125,9 @@ func _menue() -> void:
 		_mauer.stand.reiter(2)
 
 func _bild(wann: float) -> void:
+	_warten += 1
 	await RenderingServer.frame_post_draw
+	_warten -= 1
 	DirAccess.make_dir_recursive_absolute(arg.bilder)
 	get_viewport().get_texture().get_image().save_png("%s/%s_%06.1f.png" % [arg.bilder, arg.get("name", "bild"), wann])
 	_bilder += 1

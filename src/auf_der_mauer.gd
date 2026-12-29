@@ -26,7 +26,7 @@ var schluss := Schlusstafel.new()
 var _regie := Klangregie.new()
 var _sitzung: Node
 var _andere := {} ## Nummer: Mitspieler
-var _schlussbild := false
+var _vorfuehrung := false ## ein kurzer Film läuft: niemand kann etwas tun
 
 func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	_sitzung = sitzung
@@ -58,9 +58,12 @@ func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 		_kommt(nr)
 	sitzung.spieler_kommt.connect(_kommt)
 	sitzung.spieler_geht.connect(_geht)
-	sitzung.ereignis.connect(func(name: String, _w: Array) -> void:
-		if name == "abschnitt_fertig":
-			_abschluss())
+	sitzung.ereignis.connect(func(name: String, w: Array) -> void:
+		match name:
+			"abschnitt_fertig": _abschluss()
+			"hochbau": _zusehen(func() -> void: await welt.hochbaubild(spieler.kamera))
+			"durchbruch": _zusehen(func() -> void: await welt.durchbruchbild(spieler.kamera, float(w[0])))
+	)
 	_maus()
 
 func _kommt(nr: int) -> void:
@@ -82,7 +85,7 @@ func menue_offen() -> bool:
 	return stand.offen or pause.offen or schluss.offen
 
 func _oeffnen(m: Control) -> void:
-	if menue_offen() or _schlussbild:
+	if menue_offen() or _vorfuehrung:
 		return
 	spieler.gesperrt = true
 	m.oeffnen()
@@ -92,7 +95,7 @@ func _oeffnen(m: Control) -> void:
 
 func _maus() -> void:
 	var frei := menue_offen()
-	spieler.gesperrt = frei
+	spieler.gesperrt = frei or _vorfuehrung
 	if not pause.offen:
 		_sitzung.angehalten = false
 	if not spieler.bot:
@@ -108,18 +111,27 @@ func _notification(was: int) -> void:
 	if was == NOTIFICATION_APPLICATION_FOCUS_OUT and _sitzung and _sitzung.allein and not spieler.bot:
 		_oeffnen(pause)
 
-# --- Ende des Abschnitts ---
+# --- Zusehen: Hochbauen, Durchbruch und Ende des Abschnitts ---
+
+func _vorfuehren(an: bool) -> void:
+	_vorfuehrung = an
+	spieler.vorfuehrung = an
+	if an:
+		for m: Control in [stand, pause]:
+			if m.offen:
+				m.schliessen()
+	_maus()
+
+func _zusehen(film: Callable) -> void:
+	_vorfuehren(true)
+	await film.call()
+	_vorfuehren(false)
 
 func _abschluss() -> void:
-	_schlussbild = true
-	for m: Control in [stand, pause]:
-		if m.offen:
-			m.schliessen()
-	spieler.vorfuehrung = true
+	_vorfuehren(true)
 	anzeige.visible = false
 	await welt.schlussbild(spieler.kamera)
-	spieler.vorfuehrung = false
+	_vorfuehren(false)
 	anzeige.visible = true
-	_schlussbild = false
 	schluss.oeffnen()
 	_maus()

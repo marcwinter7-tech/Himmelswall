@@ -6,7 +6,7 @@ signal geaendert(name: String)
 const DATEI := "user://einstellungen.json"
 const VORGABE := {
 	"name": "", "farbe": 0,
-	"maus": 1.0, "maus_umkehren": false, "fov": 78.0,
+	"maus": 1.0, "maus_umkehren": false, "fov": 66.0,
 	"laut_gesamt": 0.8, "laut_effekte": 0.9, "laut_musik": 0.6,
 	"wackeln": true, "blitze": true, "farbenblind": false, "wissenschaftlich": false,
 	"grafik": 1, # 0 schnell, 1 mittel, 2 schön

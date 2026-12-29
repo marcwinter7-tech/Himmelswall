@@ -20,7 +20,7 @@ func einrichten(einstellungen: RefCounted, klang: Node) -> void:
 		_gruppe("Spieler", [_spieler]),
 		_gruppe("Steuerung", [
 			_regler("Mausempfindlichkeit", "maus", 0.2, 3.0, 0.05, func(w: float) -> String: return ("%.2f" % w).replace(".", ",")),
-			_regler("Sichtfeld", "fov", 60.0, 100.0, 1.0, func(w: float) -> String: return "%d°" % roundi(w)),
+			_regler("Sichtfeld", "fov", 55.0, 95.0, 1.0, func(w: float) -> String: return "%d°" % roundi(w)),
 			_schalter("Maus hoch und runter umkehren", "maus_umkehren")]),
 		_gruppe("Ton", [
 			_regler("Gesamt", "laut_gesamt", 0.0, 1.0, 0.05, Zahlen.prozent),

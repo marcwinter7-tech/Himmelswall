@@ -28,7 +28,7 @@ const MAUERKRAFT := 100.0 ## Stockwerk 1, danach mal WACHSTUM_SCHADEN
 # koerper und schwach: Kugeln [x, y, z, Radius] im Brocken, z zeigt nach vorn (zur Mauer)
 const BROCKEN := {
 	"laeufer": {"name": "Moosläufer", "leben": 25.0, "muenzen": 5.0, "tempo": 5.0, "schaden": 2.0, "stoss": 1.0, "vor_mauer": 1.6,
-		"koerper": [[0.0, 1.0, 0.0, 1.0]], "schwach": [0.0, 1.95, -0.1, 0.52]},
+		"groesse": 1.25, "koerper": [[0.0, 1.25, 0.0, 1.25]], "schwach": [0.0, 2.44, -0.12, 0.65]},
 	"panzerling": {"name": "Panzerling", "leben": 64.0, "muenzen": 13.4, "tempo": 3.2, "schaden": 4.0, "stoss": 0.5, "vor_mauer": 2.4,
 		"front": 0.5, "koerper": [[0.0, 1.5, 0.2, 1.7], [0.0, 1.4, -1.2, 1.3]], "schwach": [0.0, 2.75, -1.75, 0.8]},
 	"werfer": {"name": "Werfer", "leben": 51.0, "muenzen": 9.8, "tempo": 4.0, "schaden": 0.0, "stoss": 0.7, "vor_mauer": 60.0,

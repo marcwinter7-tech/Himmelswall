@@ -7,8 +7,8 @@ extends CanvasLayer
 signal hinweis(text: String) ## es wird schon gespielt: Die neue Fassung kommt beim nächsten Start
 
 const Version := preload("res://src/update/version.gd")
-const STAND := "https://github.com/marcwinter7-tech/himmelswall.git/info/refs?service=git-upload-pack"
-const QUELLE := "https://raw.githubusercontent.com/marcwinter7-tech/himmelswall/"
+const STAND := "https://github.com/marcwinter7-tech/Himmelswall.git/info/refs?service=git-upload-pack"
+const QUELLE := "https://raw.githubusercontent.com/marcwinter7-tech/Himmelswall/"
 const UNTERORDNER := "update/"
 const ORDNER := "user://update/"
 

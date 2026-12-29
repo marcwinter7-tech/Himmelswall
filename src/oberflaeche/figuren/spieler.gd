@@ -90,7 +90,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# Herangezoomt dreht man entsprechend langsamer
-		var f: float = MAUS_TEMPO * _einstellungen.werte.maus * kamera.fov / 78.0
+		var f: float = MAUS_TEMPO * _einstellungen.werte.maus * kamera.fov / 66.0
 		gier = wrapf(gier - e.relative.x * f, -PI, PI)
 		nick = clampf(nick - e.relative.y * f * (-1.0 if _einstellungen.werte.maus_umkehren else 1.0), -1.553, 1.553)
 	elif e.is_action_pressed("waffe1"):

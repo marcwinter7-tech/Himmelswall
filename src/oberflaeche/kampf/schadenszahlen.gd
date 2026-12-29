@@ -45,7 +45,7 @@ func zeigen(id: int, ort: Vector3, wert: float, art: String) -> void:
 		_sammeln[wer] = z
 	z.wert += wert
 	var l: Label3D = z.schild
-	l.text = Zahlen.fein(maxf(z.wert, 0.1))
+	l.text = Zahlen.fein(maxf(z.wert, 0.1)) if z.wert < 10.0 else Zahlen.kurz(roundf(z.wert))
 	l.modulate = ART[art][0]
 	l.visible = true
 

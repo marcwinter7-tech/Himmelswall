@@ -108,6 +108,12 @@ func titel_kamera() -> Transform3D:
 func schlussbild(kamera: Camera3D) -> void:
 	await fahrt.schluss(kamera)
 
+func hochbaubild(kamera: Camera3D) -> void:
+	await fahrt.hochbau(kamera, unten, SINKEN + 0.4)
+
+func durchbruchbild(kamera: Camera3D, x: float) -> void:
+	await fahrt.durchbruch(kamera, unten, x, 6.0)
+
 func _team() -> void:
 	_fundamente()
 	stimmung_setzen(float(_sitzung.team.d.stimmung))

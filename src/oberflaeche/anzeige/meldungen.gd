@@ -23,7 +23,7 @@ func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
 
 func _ereignis(name: String, w: Array) -> void:
 	match name:
-		"gekauft": melden(w[0], (" hast %s gekauft" if _ich(w[0]) else " hat %s gekauft") % Bauteile.kaufname(w[1], _sitzung.team))
+		"gekauft": melden(w[0], (" hast %s " if _ich(w[0]) else " hat %s ") % Bauteile.kaufname(w[1], _sitzung.team) + ("gelernt" if str(w[1]).begins_with("skill:") else "gekauft"))
 		"glocke":
 			if not _ich(w[0]):
 				melden(w[0], " hat die Glocke geläutet")

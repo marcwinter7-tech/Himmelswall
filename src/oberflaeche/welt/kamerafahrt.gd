@@ -23,14 +23,6 @@ func bauen() -> void:
 		b.position = Vector3(sin(a) * weit, TIEF, -cos(a) * weit)
 		b.visible = false
 		_baeume.append([b, lerpf(r.randf_range(28.0, 62.0) + reihe * 14.0, r.randf_range(-38.0, -14.0) + reihe * 9.0, mittig)])
-	for i in 13: # Nebel zu ihren Füßen
-		var a := deg_to_rad(-66.0 + 11.0 * i)
-		var n := Netzbau.aufstellen(Modelle.netz(["wolke_a", "wolke_c"][i % 2]), Netzbau.stoff("wolke"), self, false)
-		n.position = Vector3(sin(a) * 340.0, TIEF, -cos(a) * 340.0)
-		n.scale = Vector3(2.4, 1.0, 1.6)
-		n.rotation.y = -a
-		n.visible = false
-		_baeume.append([n, lerpf(34.0, -26.0, smoothstep(0.55, 0.12, absf(a)))])
 
 ## Von der Dorfseite aus: Dächer vorn, dahinter die gewaltige Mauer, darüber der Riss
 static func titel() -> Transform3D:
@@ -64,3 +56,29 @@ func schluss(kamera: Camera3D) -> void:
 	k.queue_free()
 	for b: Array in _baeume:
 		b[0].visible = false
+
+## Der große Moment beim Hochbauen: von den Dächern aus zusehen, wie sich die Mauer hochschiebt
+func hochbau(kamera: Camera3D, boden: Node3D, dauer: float) -> void:
+	var hoch := -boden.position.y
+	await _zusehen(kamera, boden, [Vector3(-40.0, hoch * 0.62, 63.0), Vector3(-31.0, hoch * 0.62 + 3.5, 57.0)], [Vector3(5.0, hoch + 1.0, 4.0), Vector3(5.0, hoch + 4.0, 4.0)], dauer)
+
+## Durchbruch: vom Feld aus auf das Loch, von oben sähe man es nicht
+func durchbruch(kamera: Camera3D, boden: Node3D, x: float, dauer: float) -> void:
+	var seite := -1.0 if x > 0.0 else 1.0
+	await _zusehen(kamera, boden, [Vector3(x + seite * 14.0, 7.0, -22.0), Vector3(x + seite * 9.0, 5.5, -17.0)], [Vector3(x, 6.5, 0.0), Vector3(x, 5.0, 0.0)], dauer)
+
+## Eigene Kamera, die fest an boden (der Welt unter der Mauerkrone) hängt und von ort[0] nach ort[1] gleitet
+func _zusehen(kamera: Camera3D, boden: Node3D, ort: Array, blick: Array, dauer: float) -> void:
+	var k := Camera3D.new()
+	k.fov = 58.0
+	k.far = maxf(kamera.far, 4000.0)
+	boden.add_child(k)
+	k.make_current()
+	var t := create_tween()
+	t.tween_method(func(w: float) -> void:
+		k.position = ort[0].lerp(ort[1], w) + Vector3(sin(w * 260.0), cos(w * 310.0), 0.0) * sin(w * PI) * 0.05
+		k.basis = Basis.looking_at(blick[0].lerp(blick[1], w) - k.position), 0.0, 1.0, dauer)
+	await t.finished
+	if is_instance_valid(kamera):
+		kamera.make_current()
+	k.queue_free()

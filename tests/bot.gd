@@ -10,6 +10,7 @@ const SKILLS := ["schnelle_finger", "zwei_finger", "adleraugen", "groessere_trom
 
 var guete := 0.6 ## 0 schlecht bis 1 sehr gut
 var kauft := true
+var nur_pistole := false
 var _sitzung: Node
 var _spieler: Node
 var _ziel := -1
@@ -63,7 +64,7 @@ func _process(delta: float) -> void:
 	var w: RefCounted = _spieler.waffe()
 	var weit := ort.distance_to(ziel.ort)
 	if "pistole" in _sitzung.team.d.waffen:
-		var soll := 1 if weit < 52.0 else 0
+		var soll := 1 if weit < 52.0 or nur_pistole else 0
 		if (_sitzung.team.d.waffen[soll] as String) != w.art and w.ladung < 0.1:
 			_spieler.waffe_nehmen(soll)
 	var f := Waffe.flug(w.art, 1.0, _sitzung.team)

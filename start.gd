@@ -9,8 +9,8 @@ extends Control
 ## Auf dem PC: user://update/stand.json (Angaben samt Unterschrift, in einer Datei) und NAME-PRÜFSUMME.pck je Paket.
 ## Welche und wie viele Pakete es gibt, entscheidet allein version.json.
 
-const QUELLE := "https://raw.githubusercontent.com/marcwinter7-tech/himmelswall/"
-const STAND := "https://github.com/marcwinter7-tech/himmelswall.git/info/refs?service=git-upload-pack"
+const QUELLE := "https://raw.githubusercontent.com/marcwinter7-tech/Himmelswall/"
+const STAND := "https://github.com/marcwinter7-tech/Himmelswall.git/info/refs?service=git-upload-pack"
 const UNTERORDNER := "update/"
 const ORDNER := "user://update/"
 const SPIEL := "res://src/spiel.tscn"

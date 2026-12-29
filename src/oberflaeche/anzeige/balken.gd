@@ -39,7 +39,7 @@ func _draw() -> void:
 	draw_style_box(Thema.rahmen("balken_klein" if klein else "balken"), Rect2(Vector2.ZERO, size))
 	var r := 3.0 if klein else 9.0
 	var innen := Rect2(Vector2(r, r), size - Vector2(r, r) * 2.0)
-	if _hinten > anteil + 0.001:
+	if nachlauf and _hinten > anteil + 0.001:
 		_spur.modulate_color = Color("#fff3d8")
 		_streifen(innen, _hinten, _spur)
 	_fuellung.modulate_color = farbe

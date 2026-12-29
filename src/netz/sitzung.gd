@@ -149,7 +149,7 @@ func _gast_schritt(delta: float) -> void:
 	g.lage_schicken(delta)
 
 func _spieler_neu(nr: int, name: String, farbe: int) -> void:
-	spieler[nr] = {"name": name, "farbe": farbe, "ort": Vector3(0, 0, 2.6) if nr == 1 else Orte.startplatz(nr - 1), "gier": 0.0, "nick": 0.0, "waffe": "jagdbogen", "ladung": 0.0, "gang": 0.0,
+	spieler[nr] = {"name": name, "farbe": farbe, "ort": Orte.startplatz(nr - 1), "gier": 0.0, "nick": 0.0, "waffe": "jagdbogen", "ladung": 0.0, "gang": 0.0,
 		"benommen": 0.0, "besiegt": 0, "schaden": 0.0, "schuesse": 0, "trifft": 0, "schwach": 0}
 
 func _abgleichen() -> void:

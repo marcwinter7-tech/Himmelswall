@@ -5,9 +5,9 @@ const Form := preload("res://src/oberflaeche/figuren/bogen_form.gd")
 const Stoff := preload("res://src/oberflaeche/figuren/waffen_stoff.gd")
 
 # Lage des Griffs vor der Kamera und Neigung (Grad um x, y, z)
-const RUHE := [Vector3(0.150, -0.235, -0.64), Vector3(-4.0, 6.0, -50.0)]
-const GESPANNT := [Vector3(0.100, -0.172, -0.655), Vector3(0.0, 0.5, -24.0)]
-const GEZIELT := [Vector3(0.074, -0.158, -0.61), Vector3(0.0, 0.0, -20.0)]
+const RUHE := [Vector3(0.235, -0.275, -0.80), Vector3(-4.0, 6.0, -50.0)]
+const GESPANNT := [Vector3(0.225, -0.225, -0.86), Vector3(0.0, 0.5, -24.0)]
+const GEZIELT := [Vector3(0.120, -0.185, -0.74), Vector3(0.0, 0.0, -20.0)]
 const ELLBOGEN_LINKS := Vector3(-0.27, -0.50, -0.26)
 const ELLBOGEN_RECHTS := Vector3(0.46, -0.42, 0.10)
 const GELENK_LINKS := Vector3(-0.050, -0.024, 0.088) ## Handgelenk im Raum des Bogens
