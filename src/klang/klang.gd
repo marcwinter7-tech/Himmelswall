@@ -20,7 +20,8 @@ const MUSIK_GRUND := -3.0 ## Musik liegt etwas unter den Effekten
 
 ## Diese Klänge warnen und drücken den Alltag kurz weg
 const GEFAHR := ["werfer_ausholen", "mauer_hieb", "hieb_gross", "anfuehrer_ruf", "einschlag"]
-const GEDUCKT := -5.0
+const GEDUCKT := -7.0
+const GEFAHR_DB := 3.0
 ## So viele gleiche dürfen auf einmal klingen, sonst gilt GLEICHE
 const GLEICHE := 4
 const HOECHSTENS := {"laeufer_schritt": 3, "panzerling_schritt": 2, "werfer_schritt": 2, "laeufer_laut": 2, "auftauchen": 3, "platten_klappern": 2, "splitter_fall": 2, "mauer_hieb": 2}
@@ -29,18 +30,17 @@ const HOECHSTENS := {"laeufer_schritt": 3, "panzerling_schritt": 2, "werfer_schr
 const TABELLE := {
 	"bogen_spannen": [2, 0.10, 0.03, 12.0, false], "bogen_schuss": [4, 0.03, 0.04, 16.0, false],
 	"pistole_schuss": [4, 0.03, 0.03, 22.0, false], "pistole_laden": [1, 0.20, 0.02, 10.0, false], "pistole_leer": [1, 0.08, 0.03, 10.0, false],
-	"treffer": [4, 0.035, 0.07, 70.0, false], "treffer_schwach": [4, 0.05, 0.02, 90.0, false], "treffer_front": [3, 0.05, 0.05, 70.0, false],
-	"brocken_tot": [4, 0.04, 0.07, 75.0, false], "brocken_schritt": [3, 0.06, 0.08, 26.0, false],
-	"anfuehrer_ruf": [2, 1.00, 0.04, 70.0, true], "anfuehrer_tot": [1, 0.50, 0.02, 80.0, true],
+	"treffer_schwach": [4, 0.05, 0.02, 90.0, false], "treffer_front": [3, 0.05, 0.05, 70.0, false],
+	"anfuehrer_ruf": [3, 1.00, 0.04, 70.0, true], "anfuehrer_tot": [1, 0.50, 0.02, 80.0, true],
 	"explosion": [3, 0.05, 0.06, 80.0, false], "panzer_bricht": [2, 0.08, 0.05, 80.0, false],
-	"wurf": [2, 0.10, 0.06, 65.0, false], "einschlag": [3, 0.06, 0.05, 24.0, false], "splitter_fall": [3, 0.05, 0.10, 24.0, false],
+	"wurf": [3, 0.10, 0.06, 65.0, false], "einschlag": [3, 0.06, 0.05, 24.0, false], "splitter_fall": [4, 0.05, 0.10, 24.0, false],
 	"getroffen": [2, 0.10, 0.04, 14.0, false], "benommen": [1, 0.40, 0.0, 14.0, false], "aufhelfen": [1, 0.30, 0.0, 14.0, false],
 	"turm_schuss": [4, 0.05, 0.05, 14.0, false],
-	"glocke": [1, 0.40, 0.0, 26.0, true], "dorfglocke": [1, 1.00, 0.0, 90.0, true], "welle_start": [1, 1.00, 0.0, 60.0, true],
-	"gehalten": [1, 1.00, 0.0, 60.0, true], "durchbruch": [1, 1.00, 0.0, 60.0, true], "hochbau": [1, 1.00, 0.0, 80.0, true],
+	"glocke": [4, 0.40, 0.0, 26.0, true], "dorfglocke": [1, 1.00, 0.0, 90.0, true], "welle_start": [1, 1.00, 0.0, 60.0, true],
+	"gehalten": [1, 1.00, 0.0, 60.0, true], "durchbruch": [1, 1.00, 0.0, 60.0, true],
 	"stein_setzen": [3, 0.05, 0.06, 26.0, false], "schritt": [4, 0.12, 0.06, 7.0, false], "sprung": [2, 0.10, 0.05, 8.0, false],
 	"landen": [2, 0.10, 0.05, 9.0, false], "schluss": [1, 1.00, 0.0, 90.0, true],
-	"muenze": [4, 0.045, 0.03, 14.0, false], "kauf": [1, 0.10, 0.0, 18.0, true], "geht_nicht": [1, 0.15, 0.0, 14.0, false],
+	"muenze": [6, 0.045, 0.03, 14.0, false], "kauf": [1, 0.10, 0.0, 18.0, true], "geht_nicht": [1, 0.15, 0.0, 14.0, false],
 	"knopf": [1, 0.04, 0.02, 14.0, false], "knopf_drueber": [1, 0.04, 0.03, 14.0, false], "menue_auf": [1, 0.10, 0.0, 14.0, false],
 	"menue_zu": [1, 0.10, 0.0, 14.0, false], "skill": [1, 0.10, 0.0, 14.0, true], "skillpunkte": [1, 0.50, 0.0, 14.0, true],
 	# Brocken: Treffer und Tod nach Stoff, Stimme und Schritte nach Art
@@ -53,15 +53,9 @@ const TABELLE := {
 	"vorlauf": [1, 0.30, 0.0, 30.0, true], "glocke_ruhe": [2, 4.00, 0.02, 9.0, false],
 }
 ## Diese spielt nur der Hochbau ab: Name: Varianten
-const BAU := {"bau_ruck": 1, "bau_stein_gross": 5, "bau_stein_mittel": 6, "bau_stein_klein": 6, "bau_pfeiler": 2, "bau_gesims": 3, "bau_banner": 2, "bau_schluss": 1}
-## Fehlt eine Datei noch, klingt so lange die hier genannte, "" heißt still
-const ERSATZ := {
-	"treffer_stein": "treffer", "treffer_schiefer": "treffer", "treffer_lehm": "treffer", "tot_stein": "brocken_tot", "tot_schiefer": "brocken_tot", "tot_lehm": "brocken_tot",
-	"laeufer_schritt": "brocken_schritt", "panzerling_schritt": "brocken_schritt", "werfer_schritt": "brocken_schritt", "anfuehrer_schritt": "brocken_schritt",
-	"mauer_hieb": "brocken_schritt", "hieb_gross": "brocken_schritt", "auftauchen": "splitter_fall", "platten_klappern": "splitter_fall", "vorlauf": "knopf",
-	"bau_ruck": "stein_setzen", "bau_stein_gross": "stein_setzen", "bau_stein_mittel": "stein_setzen", "bau_stein_klein": "stein_setzen", "bau_pfeiler": "stein_setzen", "bau_gesims": "stein_setzen", "bau_schluss": "einschlag",
-	"bau_banner": "", "laeufer_laut": "", "panzerling_laut": "", "werfer_laut": "", "anfuehrer_laut": "", "werfer_ausholen": "", "glocke_ruhe": "",
-}
+const BAU := {"bau_ruck": 1, "bau_stein_gross": 5, "bau_stein_mittel": 6, "bau_stein_klein": 6, "bau_pfeiler": 2, "bau_gesims": 3, "bau_banner": 2, "bau_schluss": 1, "bau_jubel": 1}
+## Alte Namen, die noch aufgerufen werden dürfen
+const ALT := {"treffer": "treffer_stein", "brocken_tot": "tot_stein", "brocken_schritt": "anfuehrer_schritt"}
 ## Wer hier steht, bricht beim Abspielen den anderen ab
 const BEENDET := {"bogen_schuss": "bogen_spannen", "pistole_schuss": "pistole_laden"}
 
@@ -147,9 +141,6 @@ func _laden() -> void:
 		zahlen[name] = TABELLE[name][0]
 	for name: String in zahlen:
 		_toene[name] = _dateien(name, zahlen[name])
-	for name: String in zahlen:
-		if _toene[name].is_empty():
-			_toene[name] = _toene.get(ERSATZ.get(name, ""), _toene[name])
 	for i in STIMMEN_FLACH:
 		var g := AudioStreamPlayer.new()
 		g.bus = "Effekte"
@@ -188,7 +179,7 @@ func _dateien(name: String, zahl: int) -> Array[AudioStream]:
 			if ResourceLoader.exists(stamm + ende):
 				liste.append(load(stamm + ende))
 				break
-	if liste.size() != zahl and not (liste.is_empty() and ERSATZ.has(name)):
+	if liste.size() != zahl:
 		push_warning("Klang fehlt: " + name)
 	return liste
 
@@ -202,6 +193,7 @@ func _lautstaerken() -> void:
 	bus_setzen("Master", _wert("laut_gesamt", 0.8))
 	bus_setzen("Effekte", _wert("laut_effekte", 0.9), EFFEKTE_GRUND)
 	bus_setzen("Musik", _wert("laut_musik", 0.6), MUSIK_GRUND)
+	bus_setzen("Gefahr", 1.0, GEFAHR_DB)
 	for i in 2:
 		bus_setzen(["MusikA", "MusikB"][i], sin(_pegel[i] * PI * 0.5))
 
@@ -225,10 +217,10 @@ func bus_setzen(name: String, linear: float, dazu := 0.0) -> void:
 ## Spielt einen Klang. Mit ort (Vector3) klingt er in der Welt, ohne direkt am Ohr. hoehe verändert Tempo und Tonhöhe.
 ## Liefert die Dauer in Sekunden, 0 heißt: wurde ausgelassen (zu weit weg, gerade erst gespielt oder schon genug davon).
 func spiele(name: String, ort: Variant = null, laut_db := 0.0, hoehe := 1.0) -> float:
-	if not _toene.has(name) or not TABELLE.has(name) or _toene[name].is_empty():
-		if not _toene.is_empty():
-			if not (TABELLE.has(name) and _toene.has(name)):
-				push_warning("Unbekannter Klang: " + name)
+	name = ALT.get(name, name)
+	if not TABELLE.has(name) or not _toene.has(name) or _toene[name].is_empty():
+		if not TABELLE.has(name):
+			push_warning("Unbekannter Klang: " + name)
 		return 0.0
 	var art: Array = TABELLE[name]
 	var jetzt := Time.get_ticks_msec()

@@ -96,7 +96,7 @@ func _brocken(k: Node) -> void:
 	for i in 10:
 		k._brockenklang._leiser_laut()
 		k._zuletzt.clear()
-	pruefe(laute[0] > 0 or k._toene.laeufer_laut.is_empty(), "keine leisen Laute")
+	pruefe(laute[0] > 0, "keine leisen Laute")
 	k.partie(null)
 	feld.queue_free()
 	_klar(k)
@@ -141,7 +141,10 @@ func _lauf() -> void:
 
 	var namen := _namen()
 	pruefe(namen.size() > 30, "Klangnamen in SCHNITTSTELLEN.md nicht gefunden")
-	for n in namen:
+	for name in namen:
+		var n: String = Klang.ALT.get(name, name)
+		if n == "hochbau": # den vertont jetzt hochbauklang.gd, der Name fällt beim Zusammenführen aus der Liste
+			continue
 		pruefe(Klang.TABELLE.has(n), "fehlt in der Tabelle: " + n)
 		pruefe(k._toene.has(n) and k._toene[n].size() == Klang.TABELLE[n][0], "Dateien fehlen: " + n)
 	var neu: PackedStringArray = []
@@ -155,7 +158,7 @@ func _lauf() -> void:
 	if not neu.is_empty():
 		print("Noch nicht in SCHNITTSTELLEN.md: ", ", ".join(neu))
 	for n: String in Klang.BAU:
-		pruefe(k._toene[n].size() > 0 or Klang.ERSATZ.get(n) == "", "Dateien fehlen: " + n)
+		pruefe(k._toene[n].size() == Klang.BAU[n], "Dateien fehlen: " + n)
 
 	# Alles auf einmal, flach und im Raum: nie mehr als 24 Stimmen, der gleiche Klang nicht doppelt
 	for n in namen:

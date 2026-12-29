@@ -15,7 +15,7 @@ LISTE = {
     # Stimmen und Schritte der Brocken
     "laeufer_laut": (stimmen, 6, -27), "panzerling_laut": (stimmen, 4, -25), "werfer_laut": (stimmen, 4, -26), "anfuehrer_laut": (stimmen, 3, -21),
     "laeufer_schritt": (stimmen, 5, -32), "panzerling_schritt": (stimmen, 4, -28), "werfer_schritt": (stimmen, 4, -29), "anfuehrer_schritt": (stimmen, 4, -19),
-    "werfer_ausholen": (stimmen, 3, -20), "anfuehrer_ruf": (stimmen, 3, -15), "auftauchen": (stimmen, 3, -22), "platten_klappern": (stimmen, 3, -27),
+    "werfer_ausholen": (stimmen, 3, -18), "anfuehrer_ruf": (stimmen, 3, -15), "auftauchen": (stimmen, 3, -22), "platten_klappern": (stimmen, 3, -27),
     # Treffer und Tod nach Stoff, Schläge auf die Mauer
     "treffer_stein": (kampf, 4, -23), "treffer_schiefer": (kampf, 3, -23), "treffer_lehm": (kampf, 3, -23), "treffer_schwach": (kampf, 4, -20), "treffer_front": (kampf, 3, -23),
     "tot_stein": (kampf, 4, -18), "tot_schiefer": (kampf, 3, -18), "tot_lehm": (kampf, 3, -18), "anfuehrer_tot": (kampf, 1, -13), "panzer_bricht": (kampf, 2, -17),

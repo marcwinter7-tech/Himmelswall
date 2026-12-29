@@ -6,11 +6,16 @@ const DORF := Vector3(12.0, -8.0, 70.0)
 ## Die Ruhe hat kein Zeitlimit: Nach zwei Durchläufen schweigt die Musik eine Weile, dann hört man nur Wind und Dorf.
 const RUHE_MUSIK := 104.0
 const RUHE_STILLE := [45.0, 80.0]
+## Nach dem Sieg über einen Anführer warten diese Klänge auf ihre Stelle in siegesfeier.gd (Sekunden nach "besiegt")
+const SIEG_PUNKTE := 1.7
+const SIEG_GEHALTEN := 2.6
 
 var _sitzung: Node
 var _klang: Node
 var _uhr := 0.0 ## Sekunden bis zum nächsten Wechsel zwischen Musik und Stille, nur in der Ruhe
 var _still := false
+var _anfuehrer := -1 ## Nummer des Anführers, der gerade auf dem Feld ist
+var _sieg := -100000 ## wann zuletzt ein Anführer fiel (ms)
 
 func einrichten(sitzung: Node, klang: Node) -> void:
 	_sitzung = sitzung
@@ -42,13 +47,27 @@ func _process(delta: float) -> void:
 		_uhr = randf_range(RUHE_STILLE[0], RUHE_STILLE[1]) if _still else RUHE_MUSIK
 		_klang.musik("" if _still else "pause", 7.0)
 
+func _nach_dem_sieg(name: String, stelle: float) -> void:
+	var warten := stelle - (Time.get_ticks_msec() - _sieg) / 1000.0
+	if warten > 0.0:
+		await get_tree().create_timer(warten).timeout
+		if not is_inside_tree():
+			return
+	_klang.spiele(name)
+
 func _ereignis(name: String, w: Array) -> void:
 	match name:
 		"welle":
 			_uhr = 0.0
 			_klang.spiele("welle_start")
 			_klang.musik("anfuehrer" if _sitzung.team.ist_anfuehrerwelle() else "welle")
-		"gehalten": _klang.spiele("gehalten")
+		"erscheint":
+			if str(w[0][1]).begins_with("anfuehrer"):
+				_anfuehrer = w[0][0]
+		"besiegt":
+			if w[0] == _anfuehrer:
+				_sieg = Time.get_ticks_msec()
+		"gehalten": _nach_dem_sieg("gehalten", SIEG_GEHALTEN)
 		"pause":
 			if not _klang.hochbau().laeuft():
 				_ruhe()
@@ -57,13 +76,8 @@ func _ereignis(name: String, w: Array) -> void:
 			_klang.spiele("durchbruch")
 			_klang.spiele("dorfglocke", DORF)
 			_klang.umgebung(float(_sitzung.team.d.stimmung))
-		"skillpunkte": _klang.spiele("skillpunkte")
-		"hochbau":
-			# Den Bau vertont hochbauklang.gd, gestartet von der Szene. Der alte Klang bleibt nur, solange sie das nicht tut.
-			_uhr = 0.0
-			await get_tree().process_frame
-			if not _klang.hochbau().laeuft():
-				_klang.spiele("hochbau")
+		"skillpunkte": _nach_dem_sieg("skillpunkte", SIEG_PUNKTE)
+		"hochbau": _uhr = 0.0 # den Bau selbst vertont hochbauklang.gd, gestartet von der Szene
 		"gekauft":
 			# Eigene Käufe klingen schon im Stand
 			if w[0] != _sitzung.ich:

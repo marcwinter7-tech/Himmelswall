@@ -11,6 +11,9 @@ const VERSATZ := 0.09 ## ab so viel Sekunden Abweichung springt die Musik an die
 const AUSBLENDEN := 0.7
 ## Art im Plan: [Klang, Grundlautstärke]
 const ARTEN := {"stein": ["", 0.0], "pfeiler": ["bau_pfeiler", -3.0], "gesims": ["bau_gesims", -4.0], "banner": ["bau_banner", -7.0], "schluss": ["bau_schluss", 0.0]}
+const STEIN_DB := -4.0 ## Luft nach oben, damit der Schlussstein klar der größte Klang bleibt
+const MUSIK_DB := 2.5 ## sonst geht sie unter den Quadern unter
+const JUBEL_NACH := 0.4 ## Sekunden nach der Marke licht
 
 var _klang: Node
 var _zeit := Callable()
@@ -18,7 +21,9 @@ var _schlaege: Array = []
 var _naechster := 0
 var _marken := {}
 var _dauer := 0.0
+var _plan_s := 5.0 / 12.0 ## ein Schlag des Rasters
 var _ruck := false
+var _jubel := false
 var _musik: AudioStreamPlayer
 var _grollen: AudioStreamPlayer
 var _stimmen: Array[AudioStreamPlayer3D] = []
@@ -59,10 +64,12 @@ func starten(plan: Dictionary, zeit: Callable) -> void:
 	_zeit = zeit
 	_marken = plan.marken
 	_dauer = plan.dauer
+	_plan_s = plan.get("s", 5.0 / 12.0)
 	_schlaege = plan.schlaege.duplicate()
 	_schlaege.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t < b.t)
 	_naechster = 0
 	_ruck = false
+	_jubel = false
 	_blendet = false
 	_latenz = clampf(AudioServer.get_output_latency(), 0.0, 0.06) # die Abfrage ist teuer, einmal genügt
 	_pegel_setzen(1.0)
@@ -94,6 +101,9 @@ func _process(delta: float) -> void:
 		_naechster += 1
 		if t - float(s.t) < 0.25: # nach einem Hänger nicht alles auf einmal nachholen
 			_stein(s)
+	if not _jubel and t >= float(_marken.licht) + JUBEL_NACH:
+		_jubel = true
+		_schlagen("bau_jubel", Vector3.INF, -5.0)
 	if t >= _dauer:
 		_ende()
 
@@ -113,10 +123,15 @@ func _stein(s: Dictionary) -> void:
 	var art: Array = ARTEN.get(s.art, ARTEN.stein)
 	var name: String = art[0]
 	if name == "":
+		# Sobald es dicht wird, tragen nur die vollen Schläge das ganze Gewicht, sonst verschwimmt der Rhythmus.
+		# Kurz vor der Stille darf nichts Langes mehr anschlagen.
+		var schlag := float(s.t) / float(_plan_s)
+		if float(s.t) >= float(_marken.details) and (absf(schlag - roundf(schlag)) > 0.1 or float(s.t) > float(_marken.stille) - 0.1):
+			gewicht = minf(gewicht, 0.6)
 		name = "bau_stein_gross" if gewicht >= 0.75 else "bau_stein_mittel" if gewicht >= 0.4 else "bau_stein_klein"
 	# Zum Ende hin eine Spur lauter, dazu jeder Stein nach seinem Gewicht
 	var weg := clampf(inverse_lerp(float(_marken.aufbau), float(_marken.schluss), float(s.t)), 0.0, 1.0)
-	_schlagen(name, s.ort, float(art[1]) - 7.0 * (1.0 - gewicht) + 2.0 * weg - 2.0)
+	_schlagen(name, s.ort, float(art[1]) - 7.0 * (1.0 - gewicht) + 2.0 * weg + STEIN_DB if name != "bau_schluss" else 0.0)
 
 func _schlagen(name: String, ort: Vector3, db: float) -> void:
 	var ton: AudioStream = _klang.waehle(name)
@@ -124,12 +139,12 @@ func _schlagen(name: String, ort: Vector3, db: float) -> void:
 		return
 	var g := _stimmen[_dran]
 	_dran = (_dran + 1) % STIMMEN
-	if name == "bau_schluss" or name == "bau_ruck":
+	if name == "bau_schluss": # überall gleich groß, egal wo die Kamera steht
 		ort = Vector3.INF
 	if g.playing:
 		g.stop()
 	g.stream = ton
-	g.pitch_scale = 1.0 if not ort.is_finite() else randf_range(0.96, 1.04)
+	g.pitch_scale = 1.0 if not ort.is_finite() else randf_range(0.985, 1.015)
 	g.volume_db = db
 	g.max_db = 6.0
 	var kamera := get_viewport().get_camera_3d()
@@ -139,8 +154,8 @@ func _schlagen(name: String, ort: Vector3, db: float) -> void:
 
 func _pegel_setzen(wert: float) -> void:
 	_pegel = wert
-	for name: String in ["BauMusik", "BauEffekte"]:
-		_klang.bus_setzen(name, wert)
+	_klang.bus_setzen("BauMusik", wert, MUSIK_DB)
+	_klang.bus_setzen("BauEffekte", wert)
 
 func _ende() -> void:
 	set_process(false)
