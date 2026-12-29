@@ -8,6 +8,7 @@
 - Spiel ohne Mensch, für Bilder und Proben: Angaben stehen oben in `tests/regie.gd`
 - Vergleichsfilme mit Ton: `tests/film.sh ZIEL.mp4 hochbau|brocken|bogen|pistole|kauf` (rund 0,65 s Rechenzeit je Bild)
 - Leistung: `tests/leistung.sh NEU.json ALT.json` (60 Brocken und Hochbau, Mengen und Rechenzeit, keine echte Bildrate)
+- Klänge bauen: `werkzeuge/klang/bauen.py [NAME]`, prüfen: `tests/klang_test.gd` (Aufruf steht in der Datei). Grundklänge stehen in `werkzeuge/klang/moos.py`
 - Windows-EXE: `werkzeuge/exe_bauen.sh`, Ergebnis in `bau/`. Update freigeben: `version.txt` hochzählen, `werkzeuge/freigeben.sh`, dann `update/` nach main
 
 ## Ordner
@@ -16,7 +17,7 @@
 - `src/netz` Mehrspieler; `sitzung.gd` ist die einzige Quelle für alles, was angezeigt wird, auch allein
 - `src/speichern` Spielstände mit Versionsnummer, Einstellungen
 - `src/oberflaeche` Welt, Bauten, Figuren, Kampfbild, Anzeige, Menüs
-- `src/klang` Klänge abspielen, Musikwahl
+- `src/klang` Klänge abspielen, Musikwahl; `brockenklang.gd` Stimmen und Material, `hochbauklang.gd` Schläge und Musik beim Hochbau
 - `src/update`, `start.gd` Selbst-Update; `start.gd` steckt fest in der EXE
 - `src/spiel.gd` Titelbild, Starten, Beitreten, Speichern; `src/auf_der_mauer.gd` baut eine laufende Partie auf
 - `assets` Modelle, Bilder, Klänge, Schriften, Shader (alles selbst gebaut, Schriften OFL)
@@ -32,6 +33,7 @@
 - Kein `class_name`, keine Autoloads: Update-Pakete werden erst zur Laufzeit geladen. Immer `preload`.
 
 ## Stolperfallen
+- Lautstärke laufender Klänge nur über Busse ändern, sonst kann Godot abstürzen.
 - Ohne Läuten kommt keine Welle. In `tests/regie.gd` läutet der Bot selbst, ohne Bot läutet es nach 17 s, `--laeuten=0` schaltet das ab.
 - `godot -s` hängt bei Skriptfehlern für immer: `timeout` davor und das Protokoll lesen.
 - In Lambdas mit `match` muss die schließende Klammer auf eine eigene Zeile.

@@ -56,6 +56,7 @@ Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von and
 | `src/oberflaeche/menues/titelbild.gd` (Control) | Signale `spielen(platz: int, mit_freunden: bool)`, `beitreten(adresse: String)`, `beenden`; `einrichten(einstellungen, klang, speicher)`; `melden(text)` |
 | `src/oberflaeche/menues/standmenue.gd`, `pausenmenue.gd`, `schlusstafel.gd`, `einstellungsmenue.gd` | `einrichten(...)`, `oeffnen()`, `schliessen()`, Signal `geschlossen`; pausenmenue und schlusstafel zusätzlich `zum_titel` |
 | `src/klang/klang.gd` (Node) | `einrichten(einstellungen)`, `spiele(name, ort = null, laut_db = 0.0, hoehe = 1.0)`, `musik(name)` ("titel","pause","welle","anfuehrer","schluss",""), `umgebung(stimmung)` (unter 0 blendet aus), `stille(name)` |
+| dazu in `klang.gd` | `spiele` gibt die Dauer zurück, 0 heißt übersprungen. `brocken(was, b, ort = null, staerke = 1.0)` für alles, was ein Brocken tut: auftauchen, schritt, holt_aus, wurf, hieb, treffer, schwach, front, taumeln, tot, ruf, schuetteln; Stimme und Material sucht der Klang selbst aus. Signal `brocken_laut(id, dauer)`: Dieser Brocken gibt gerade einen Laut von sich. `partie(sitzung)`: leise Laute zwischendurch. `hochbau().starten(plan, zeit: Callable)` und `abbrechen()`: Schläge nach der Uhr der Szene |
 | `src/klang/klangregie.gd` (Node) | `einrichten(sitzung, klang)`: Musikwahl und Klänge der großen Ereignisse |
 | `src/speichern/spielstand.gd` | `static laden(platz) -> Dictionary`, `speichern(platz, d) -> bool`, `uebersicht() -> Array` (3 Plätze: {leer, stock, spielzeit, datum}), `loeschen(platz)` |
 | `src/speichern/einstellungen.gd` | `werte`, `setzen(name, wert)`, Signal `geaendert(name)` |
@@ -63,7 +64,9 @@ Signale: `team_geaendert`, `schuss(nr, waffe, ort, tempo, fall, ladung)` von and
 | `src/spiel.gd` | Titelbild, Sitzung starten oder beitreten, speichern, beenden |
 
 ## Klangnamen
-vorlauf (je Zählsekunde), glocke_ruhe (alle 10 s in der Ruhe), bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden, pistole_leer, treffer, treffer_schwach, treffer_front, brocken_tot, brocken_schritt, anfuehrer_ruf, anfuehrer_tot, explosion, panzer_bricht, muenze, kauf, geht_nicht, knopf, knopf_drueber, menue_auf, menue_zu, skill, skillpunkte, glocke, welle_start, gehalten, durchbruch, dorfglocke, wurf, einschlag, getroffen, benommen, aufhelfen, turm_schuss, hochbau, stein_setzen, splitter_fall, schritt, sprung, landen, schluss
+vorlauf (je Zählsekunde), glocke_ruhe (alle 10 s in der Ruhe), bogen_spannen, bogen_schuss, pistole_schuss, pistole_laden, pistole_leer, treffer_schwach, treffer_front, anfuehrer_ruf, anfuehrer_tot, explosion, panzer_bricht, muenze, kauf, geht_nicht, knopf, knopf_drueber, menue_auf, menue_zu, skill, skillpunkte, glocke, welle_start, gehalten, durchbruch, dorfglocke, wurf, einschlag, getroffen, benommen, aufhelfen, turm_schuss, stein_setzen, splitter_fall, schritt, sprung, landen, schluss
+
+Brocken: treffer_stein, treffer_schiefer, treffer_lehm, tot_stein, tot_schiefer, tot_lehm, laeufer_laut, panzerling_laut, werfer_laut, anfuehrer_laut, laeufer_schritt, panzerling_schritt, werfer_schritt, anfuehrer_schritt, werfer_ausholen, mauer_hieb, hieb_gross, auftauchen, platten_klappern. Diese nie selbst abspielen, sondern `klang.brocken(...)` rufen.
 
 ## Aussehen
 - Comic: runde, schwere Formen, gebrochene Kanten, kräftige Farben, dunkle Umrisse (nur an Brocken, Figuren, Waffen, Stand, Glocke). Eckfarben statt Texturen, Schatten in Ecken werden beim Bau eingerechnet (`bau.py`).
