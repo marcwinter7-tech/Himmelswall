@@ -68,7 +68,6 @@ const TAUCHEN := [
 ]
 
 var runde := RUNDE * 0.5 ## Stelle in der Wurf-Tabelle, 0 = Loslassen
-var stein := 1.0 ## Größe des Steins in der Hand
 var arm := Feder.new(30.0, 2.6, 0.75) ## der schwere Arm pendelt nach: z vor und zurück, x zur Seite
 var kopf := Feder.new(110.0, 8.0, 0.4) ## der Kopf sitzt locker auf den Schultern
 var _wach := 0.0 ## 1, solange die Wurf-Uhr der Regeln läuft und er steht
@@ -98,7 +97,6 @@ func _init() -> void:
 	_werte[STAUCH] = 1.0
 
 func einrichten(f: MeshInstance3D, b: RefCounted, frisch: bool) -> void:
-	f.extra_cull_margin = 2.0 # der Arm reicht über den Kasten des Modells hinaus
 	da = 0.0 if frisch else 1.0
 	_haltung(0.0) # schon im ersten Bild steckt er ganz im Boden
 	super(f, b, frisch)
@@ -382,6 +380,10 @@ func _miene(delta: float) -> void:
 	elif runde > GRAEBT - 0.1 and runde < REISST + 0.15:
 		lid = maxf(lid, 0.75) # presst beim Zerren die Augen zu
 		maul = maxf(maul, 0.45)
+
+## Beim Auftauchen schlägt die Faust vor ihm auf, dort staubt es
+func wo(was: String) -> Vector3:
+	return Vector3(1.7, 0.0, 2.6) if was == "stampft" else Vector3.ZERO
 
 func platz_hoehe() -> float:
 	return 1.4 if tod_art == 2 else 0.0
