@@ -1,9 +1,12 @@
 extends Node3D
 ## Der Kiosk auf der Mauer. Laternen und Lichterkette leuchten auf, sobald etwas kaufbar ist, die Sternenkarte bei freien Skillpunkten.
+## Kauft jemand etwas, hüpft der ganze Stand, die Lichter flackern auf und der Stern dreht eine schnelle Runde.
 
 const Orte := preload("res://src/daten/orte.gd")
 const Werte := preload("res://src/daten/werte.gd")
 const Skilltree := preload("res://src/daten/skilltree.gd")
+const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
+const Feder := preload("res://src/oberflaeche/anzeige/feder.gd")
 const Stoff := preload("res://src/oberflaeche/figuren/waffen_stoff.gd")
 
 var _sitzung: Node
@@ -17,6 +20,9 @@ var _kaufbar := false
 var _skills := false
 var _pruefen := 0.0
 var _zeit := 0.0
+var _stauchen := Feder.new(0.0, 330.0, 0.24) ## über 0 flach und breit
+var _wirbel := Feder.new(0.0, 60.0, 0.55) ## zusätzliche Drehung des Sterns
+var _kauf := 0.0 ## 1 direkt nach einem Kauf
 
 func bauen(sitzung: Node) -> void:
 	_sitzung = sitzung
@@ -40,7 +46,17 @@ func bauen(sitzung: Node) -> void:
 	add_child(_stern)
 	Stoff.ding("stern", _stern, false).scale = Vector3.ONE * 3.2
 	_stern.scale = Vector3.ZERO
+	sitzung.ereignis.connect(func(name: String, w: Array) -> void:
+		if name == "gekauft":
+			_gekauft(not str(w[1]).get_slice(":", 0) in ["skill", "schmiede", "werkstatt"]))
 	pruefen()
+
+## gross: neue Waffe oder neuer Turm
+func _gekauft(gross: bool) -> void:
+	if Bewegung.wackeln:
+		_stauchen.stoss(2.2 if gross else 1.1, 2.2)
+	_wirbel.wert -= TAU if _wirbel.wert > -TAU else 0.0
+	_kauf = maxf(_kauf, 1.0 if gross else 0.6)
 
 func pruefen() -> void:
 	var t: RefCounted = _sitzung.team
@@ -65,10 +81,14 @@ func _process(delta: float) -> void:
 	_hell = lerpf(_hell, 1.0 if _kaufbar else 0.0, 1.0 - exp(-4.0 * delta))
 	_karte_hell = lerpf(_karte_hell, 1.0 if _skills else 0.0, 1.0 - exp(-4.0 * delta))
 	var puls := 0.5 + 0.5 * sin(_zeit * 3.4)
-	_licht_stoff.set_shader_parameter("glut", 0.75 + _hell * (0.9 + 0.7 * puls))
+	_kauf = maxf(0.0, _kauf - delta * 1.8)
+	var auf := _kauf * _kauf * (1.0 if Bewegung.blitze else 0.25)
+	var st := _stauchen.schritt(delta)
+	scale = Vector3(1.0 + st * 0.6, 1.0 - st, 1.0 + st * 0.6)
+	_licht_stoff.set_shader_parameter("glut", 0.75 + _hell * (0.9 + 0.7 * puls) + auf * 2.2)
 	_karte_stoff.set_shader_parameter("glut", 0.6 + _karte_hell * (1.2 + 1.2 * puls))
-	_licht.light_energy = 0.4 + _hell * (1.5 + 0.7 * puls)
-	_stern.scale = Vector3.ONE * _hell * (1.0 + 0.06 * puls)
-	_stern.visible = _hell > 0.02
-	_stern.position.y = 3.35 + sin(_zeit * 1.7) * 0.07
-	_stern.rotation.y = _zeit * 1.1
+	_licht.light_energy = 0.4 + _hell * (1.5 + 0.7 * puls) + auf * 3.0
+	_stern.scale = Vector3.ONE * maxf(_hell, _kauf) * (1.0 + 0.06 * puls + 0.35 * _kauf)
+	_stern.visible = maxf(_hell, _kauf) > 0.02
+	_stern.position.y = 3.35 + sin(_zeit * 1.7) * 0.07 + 0.5 * _kauf * _kauf
+	_stern.rotation.y = _zeit * 1.1 + _wirbel.schritt(delta)

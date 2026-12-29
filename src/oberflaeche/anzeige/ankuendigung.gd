@@ -1,19 +1,27 @@
 extends Control
-## Große kurze Ansagen: Welle, Anführer, gehalten, Durchbruch, neues Stockwerk, Skillpunkte. Eine nach der anderen.
+## Große kurze Ansagen: Welle, Anführer, gehalten, Durchbruch, neues Stockwerk, neue Waffe. Eine nach der anderen.
+## Den Sieg über einen Anführer zeigt siegesfeier.gd, solange wartet alles andere.
 
 const Werte := preload("res://src/daten/werte.gd")
 const Thema := preload("res://src/oberflaeche/anzeige/thema.gd")
 const Bauteile := preload("res://src/oberflaeche/anzeige/bauteile.gd")
+const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
+const Funken := preload("res://src/oberflaeche/anzeige/funken.gd")
+const Siegesfeier := preload("res://src/oberflaeche/anzeige/siegesfeier.gd")
 const HOEHE := 150.0
+const NAH := 0.13 ## so lange stürzt der Titel heran, dann schlägt er auf
 
 var _sitzung: Node
-var _reihe := [] ## [Titel, Unterzeile, Farbe, Symbol, Sekunden]
+var _reihe := [] ## [Titel, Unterzeile, Farbe, Symbol, Sekunden, Wucht]
 var _jetzt := []
 var _zeit := 0.0
 var _titel: Label
 var _unten: Label
 var _bild: TextureRect
 var _kopf: HBoxContainer
+var _gelandet := false
+var _feier := Siegesfeier.new()
+var _anfuehrer := {} ## Kennung: Name aller Anführer, die gerade da sind
 
 func einrichten(sitzung: Node) -> void:
 	_sitzung = sitzung
@@ -30,43 +38,80 @@ func einrichten(sitzung: Node) -> void:
 	s.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(s)
 	visible = false
+	get_parent().add_child(_feier)
+	get_parent().move_child(_feier, get_index())
+	_feier.einrichten()
+	for b: RefCounted in sitzung.brocken.values(): # wer mitten im Kampf dazukommt
+		_merken(b.id, b.art)
 	sitzung.ereignis.connect(_ereignis)
 
-func ansagen(titel: String, unten := "", farbe := Thema.CREME, symbol := "", dauer := 2.4) -> void:
-	_reihe.append([titel, unten, farbe, symbol, dauer])
+## wucht: 0 leise, 1 normal, 2 schwer. Schweres kommt größer heran und lässt Steine splittern.
+func ansagen(titel: String, unten := "", farbe := Thema.CREME, symbol := "", dauer := 2.4, wucht := 1.0) -> void:
+	_reihe.append([titel, unten, farbe, symbol, dauer, wucht])
+
+func _merken(id: int, art: String) -> void:
+	if Werte.BROCKEN[art].has("anfuehrer"):
+		_anfuehrer[id] = str(Werte.BROCKEN[art].name)
+
+func _alles_weg() -> void:
+	_reihe.clear()
+	_jetzt = []
+	_feier.abbrechen()
 
 func _ereignis(name: String, werte: Array) -> void:
 	var t: RefCounted = _sitzung.team
 	match name:
 		"welle":
 			if werte[1] < t.wellen_zahl(werte[0]) - 1:
-				ansagen("Welle %d" % (werte[1] + 1), "%d Brocken im Anmarsch" % werte[2], Thema.CREME, "", 1.8)
+				ansagen("Welle %d" % (werte[1] + 1), "%d Brocken im Anmarsch" % werte[2], Thema.CREME, "", 1.8, 0.5)
 			else:
-				ansagen("Letzte Welle", "Der Anführer führt sie an", Thema.gefahr(), "", 2.2)
+				ansagen("Letzte Welle", "Der Anführer führt sie an", Thema.gefahr(), "", 2.2, 1.5)
 		"erscheint":
 			var art: String = werte[0][1]
+			_merken(werte[0][0], art)
 			if Werte.BROCKEN[art].has("anfuehrer"):
-				ansagen(Werte.BROCKEN[art].name, "Der Anführer ist da. Zielt auf das Glühen!", Thema.gefahr(), "anfuehrer", 3.0)
+				ansagen(Werte.BROCKEN[art].name, "Der Anführer ist da. Zielt auf das Glühen!", Thema.gefahr(), "anfuehrer", 3.0, 2.0)
+		"besiegt":
+			if _anfuehrer.has(werte[0]):
+				_jetzt = []
+				visible = false
+				_feier.feiern(_anfuehrer[werte[0]], werte[1])
+				_anfuehrer.erase(werte[0])
 		"gehalten":
-			ansagen("Gehalten!", "Ohne einen Kratzer!" if werte[0] else "Die Mauer wird geflickt", Thema.gut(), "", 2.0)
+			if not _feier.gehalten(werte[0]):
+				ansagen("Gehalten!", "Ohne einen Kratzer!" if werte[0] else "Die Mauer wird geflickt", Thema.gut(), "", 2.0)
 		"durchbruch":
-			_reihe.clear()
-			_jetzt = []
-			ansagen("Durchbruch!", "Alle in den Keller! Ihr fallt eine Welle zurück", Thema.gefahr(), "", 4.0)
+			_alles_weg()
+			_anfuehrer.clear()
+			ansagen("Durchbruch!", "Alle in den Keller! Ihr fallt eine Welle zurück", Thema.gefahr(), "", 4.0, 2.0)
 		"hochbau":
-			ansagen("Stockwerk %d" % werte[0], "Eure Mauer wächst", Thema.GOLD, "mauer", 4.0)
+			_alles_weg()
+			ansagen("Stockwerk %d" % werte[0], "Eure Mauer wächst", Thema.GOLD, "mauer", 4.0, 2.0)
+		"gekauft":
+			# Neue Waffen und Türme sind für alle da. Wer selbst kauft, sieht es schon im Stand.
+			var was: String = werte[1]
+			if werte[0] != _sitzung.ich and was.get_slice(":", 0) in ["waffe", "turm"]:
+				var art := was.get_slice(":", 1)
+				ansagen(Bauteile.kaufname(was, t), "Neuer Turm auf eurer Mauer" if was.begins_with("turm") else "Neue Waffe für alle",
+					Thema.GOLD, {"jagdbogen": "bogen", "pistole": "pistole", "schuetzenturm": "turm"}.get(art, "stern"), 2.4)
 		"skillpunkte":
-			ansagen("%d Skillpunkte" % werte[0], "Der Skilltree wartet am Stand", Thema.TUERKIS, "skillpunkt", 3.0)
+			if not _feier.punkte(werte[0]):
+				ansagen("%d Skillpunkte" % werte[0], "Der Skilltree wartet am Stand", Thema.TUERKIS, "skillpunkt", 3.0)
 
 func zeigen(delta: float) -> void:
+	_feier.zeigen(delta)
+	if _feier.laeuft:
+		return
 	if _jetzt.is_empty():
 		if _reihe.is_empty():
 			return
 		_jetzt = _reihe.pop_front()
 		_zeit = 0.0
+		_gelandet = false
 		_titel.text = _jetzt[0]
 		_titel.add_theme_color_override("font_color", _jetzt[2])
 		_unten.text = _jetzt[1]
+		_unten.modulate.a = 0.0
 		_bild.visible = _jetzt[3] != ""
 		if _bild.visible:
 			_bild.texture = Thema.symbol(_jetzt[3])
@@ -77,13 +122,38 @@ func zeigen(delta: float) -> void:
 		_jetzt = []
 		visible = not _reihe.is_empty()
 		return
-	var rein := clampf(_zeit / 0.28, 0.0, 1.0)
-	var raus := clampf((dauer - _zeit) / 0.35, 0.0, 1.0)
-	modulate.a = minf(rein * 1.4, raus)
+	var wucht: float = _jetzt[5]
+	var rein := clampf(_zeit / NAH, 0.0, 1.0)
+	var raus := clampf((dauer - _zeit) / 0.3, 0.0, 1.0)
+	_kopf.modulate.a = minf(1.0, rein * 1.6)
+	_kopf.pivot_offset = _kopf.size * 0.5
+	_kopf.scale = Vector2.ONE * lerpf(1.35 + 0.45 * wucht, 1.0, rein * rein)
+	modulate.a = raus
+	if rein >= 1.0 and not _gelandet:
+		_gelandet = true
+		_landen(wucht)
+	_unten.modulate.a = clampf((_zeit - NAH - 0.07) / 0.12, 0.0, 1.0)
 	pivot_offset = size * 0.5
-	var s := 1.0 - rein
-	scale = Vector2.ONE * (1.0 + 0.35 * s * s * s - 0.05 * sin(rein * PI))
+	scale = Vector2(1.0, 1.0) * (0.94 + 0.06 * raus)
 	queue_redraw()
+
+## Der Titel schlägt auf: Schweres mit Steinsplittern und Ruck, Leises nickt nur
+func _landen(wucht: float) -> void:
+	Bewegung.quetschen(_kopf, 0.05 + 0.05 * wucht)
+	Bewegung.rutschen(_unten, Vector2(0.0, -14.0))
+	if _bild.visible:
+		Bewegung.kippen(_bild, 7.0)
+	var funken := Funken.holen(self)
+	var m := Funken.mitte(_kopf)
+	var b := _titel.get_minimum_size().x * 0.5
+	if wucht >= 1.5:
+		if Bewegung.wackeln:
+			Bewegung.rutschen(self, Vector2(0.0, 9.0 * wucht))
+		for s: float in [-1.0, 1.0]:
+			funken.spruehen("stein", int(4 * wucht), m + Vector2(s * b, 14.0), 24.0, 260.0 + 130.0 * wucht, 9.0, 0.8, Funken.STEIN)
+	elif wucht >= 1.0:
+		for s: float in [-1.0, 1.0]:
+			funken.spruehen("stern", 5, m + Vector2(s * b, 0.0), 20.0, 360.0, 22.0, 0.7, [_jetzt[2], Color(_jetzt[2]).lightened(0.4)])
 
 func _draw() -> void:
 	if _jetzt.is_empty():

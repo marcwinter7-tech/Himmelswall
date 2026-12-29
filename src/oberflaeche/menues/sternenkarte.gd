@@ -8,9 +8,14 @@ signal will_neu_verteilen
 const Skilltree := preload("res://src/daten/skilltree.gd")
 const Thema := preload("res://src/oberflaeche/anzeige/thema.gd")
 const Bauteile := preload("res://src/oberflaeche/anzeige/bauteile.gd")
+const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
+const Feder := preload("res://src/oberflaeche/anzeige/feder.gd")
+const Funken := preload("res://src/oberflaeche/anzeige/funken.gd")
 const Maler := preload("res://src/oberflaeche/menues/sternenmaler.gd")
 const Skillkarte := preload("res://src/oberflaeche/menues/skillkarte.gd")
 const ZOOM_MAX := 1.5
+const LAUF := 0.2 ## so lange läuft das Licht vom Nachbarn herüber, dann springt der Stern auf
+const LEUCHTEN := 0.8 ## so lange dauert ein Kauf im Ganzen
 const LEISTE := 92.0 ## Höhe der Knopfreihe unten
 
 var _sitzung: Node
@@ -30,7 +35,8 @@ var _punkte: Label
 var _gelernt: Label
 var _neu: Button
 var _nur: CheckButton
-var _blitze := {} ## Kennung: Restzeit des Aufleuchtens nach einem Kauf
+var _blitze := {} ## Kennung: [Sekunden seit dem Kauf, Helligkeit]
+var _federn := {} ## Kennung: [Feder für die Größe, Wartezeit, Stoß]
 var _frisch := false
 
 func einrichten(sitzung: Node, klang: Node) -> void:
@@ -97,7 +103,12 @@ func _ecke(c: Control, ax: float, ay: float, ab: Vector2) -> void:
 
 func auffrischen() -> void:
 	var t: RefCounted = _sitzung.team
+	var vorher := {}
+	for id: String in _maler.stand:
+		vorher[id] = _maler.stand[id][0]
 	_maler.auffrischen(t)
+	if is_visible_in_tree():
+		_erwachen(vorher)
 	var frei: int = t.punkte_frei()
 	_punkte.text = "1 Punkt frei" if frei == 1 else "%d Punkte frei" % frei
 	var hat := 0
@@ -115,8 +126,48 @@ func kaufbar() -> bool:
 			return true
 	return false
 
+## Gelernt oder gekauft: Licht läuft herüber, der Stern springt auf und wirft Funken
 func blitzen(id: String) -> void:
-	_blitze[id] = 1.0
+	_blitze[id] = [0.0, Bewegung.blitz()]
+	_stossen(id, 0.42, LAUF)
+
+func _stossen(id: String, staerke: float, verzug: float) -> void:
+	if not _federn.has(id):
+		_federn[id] = [Feder.new(1.0, 380.0, 0.30), 0.0, 0.0]
+	_federn[id][1] = verzug
+	_federn[id][2] = staerke
+
+## Was durch einen Kauf neu zu haben ist, nickt kurz, eins nach dem anderen
+func _erwachen(vorher: Dictionary) -> void:
+	var i := 0
+	for id: String in vorher:
+		if vorher[id] in [Maler.ZU, Maler.SCHLAEFT] and _maler.stand[id][0] == Maler.KAUFBAR and i < 12:
+			_stossen(id, 0.2, LAUF + 0.16 + 0.05 * i)
+			i += 1
+
+func _federn_rechnen(delta: float) -> void:
+	for id: String in _federn.keys():
+		var f: Array = _federn[id]
+		if f[2] > 0.0:
+			f[1] -= delta
+			if f[1] <= 0.0:
+				f[0].stoss(f[2] * 26.0, f[2] * 26.0)
+				f[2] = 0.0
+		f[0].schritt(delta)
+		if f[2] <= 0.0 and f[0].ruht():
+			_federn.erase(id)
+			_maler.groessen.erase(id)
+		else:
+			_maler.groessen[id] = maxf(0.3, f[0].wert)
+	for id: String in _blitze.keys():
+		var b: Array = _blitze[id]
+		var vorher: float = b[0]
+		b[0] += delta
+		if vorher < LAUF and b[0] >= LAUF:
+			var p: Vector2 = _flaeche.global_position + _verschiebung() + _maler.lage.knoten[id].ort * _zoom
+			Funken.holen(self).spruehen("stern", 9, p, 14.0 * _zoom, 520.0 * clampf(_zoom, 0.45, 1.0), 26.0 * clampf(_zoom, 0.5, 1.0), 0.7, [Color.WHITE, Thema.GOLD, _maler._farbe(_maler.lage.knoten[id]).lightened(0.3)], 700.0)
+		if b[0] >= LAUF + LEUCHTEN:
+			_blitze.erase(id)
 
 func fokus() -> void:
 	_flaeche.grab_focus(true)
@@ -170,10 +221,7 @@ func _process(delta: float) -> void:
 	var f := 1.0 - exp(-delta * 9.0)
 	_zoom = lerpf(_zoom, _ziel_zoom, f)
 	_ort = _ort.lerp(_ziel_ort, f)
-	for id: String in _blitze.keys():
-		_blitze[id] -= delta * 1.6
-		if _blitze[id] <= 0.0:
-			_blitze.erase(id)
+	_federn_rechnen(delta)
 	if _karte.visible:
 		_karte_legen()
 	_flaeche.queue_redraw()
@@ -183,13 +231,29 @@ func _malen() -> void:
 	_flaeche.set_meta("ab", ab)
 	_maler.malen(_flaeche, ab, _zoom, _zeit, _ueber)
 	for id: String in _blitze:
-		var t: float = _blitze[id]
-		var p: Vector2 = ab + _maler.lage.knoten[id].ort * _zoom
-		var r := (40.0 + 190.0 * (1.0 - t)) * _zoom
-		_flaeche.draw_arc(p, r, 0.0, TAU, 60, Color(1.0, 0.95, 0.7, t), 9.0 * t * _zoom + 1.0, true)
-		_flaeche.draw_texture_rect(Thema.bild("tafeln/schein"), Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 0.95, 0.75, t * 0.9))
+		_blitz_malen(ab, id, _blitze[id][0], _blitze[id][1])
 	if _flaeche.has_focus(true) and _ueber == "":
 		_flaeche.draw_rect(Rect2(Vector2(3, 3), size - Vector2(6, 6)), Color(Thema.GOLD, 0.8), false, 3.0)
+
+func _blitz_malen(ab: Vector2, id: String, zeit: float, hell: float) -> void:
+	var p: Vector2 = ab + _maler.lage.knoten[id].ort * _zoom
+	var schein := Thema.bild("tafeln/schein")
+	if zeit < LAUF: # Licht läuft auf den Linien zum Stern
+		var a := zeit / LAUF
+		for l: Array in _maler.lage.linien:
+			if l[1] == id:
+				var q: Vector2 = ab + _maler.lage.knoten[l[0]].ort * _zoom
+				var o := q.lerp(p, a * a)
+				var g := 50.0 * _zoom + 8.0
+				_flaeche.draw_line(q, o, Color(1.0, 0.95, 0.75, 0.9), 9.0 * _zoom + 1.0, true)
+				_flaeche.draw_texture_rect(schein, Rect2(o - Vector2(g, g), Vector2(g, g) * 2.0), false, Color(1.0, 0.95, 0.75, 0.95))
+		return
+	var t := 1.0 - (zeit - LAUF) / LEUCHTEN
+	var auf := 1.0 - pow(t, 3.0)
+	for r: Array in [[190.0, 10.0], [120.0, 5.0]]:
+		_flaeche.draw_arc(p, (36.0 + r[0] * auf) * _zoom, 0.0, TAU, 60, Color(1.0, 0.95, 0.7, t * t), r[1] * t * _zoom + 1.0, true)
+	var g := (70.0 + 120.0 * auf) * _zoom
+	_flaeche.draw_texture_rect(schein, Rect2(p - Vector2(g, g), Vector2(g, g) * 2.0), false, Color(1, 0.95, 0.75, t * t * 0.85 * hell))
 
 # --- Anschauen ---
 

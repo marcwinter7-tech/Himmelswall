@@ -7,6 +7,7 @@ signal beenden
 
 const Thema := preload("res://src/oberflaeche/anzeige/thema.gd")
 const Bauteile := preload("res://src/oberflaeche/anzeige/bauteile.gd")
+const Bewegung := preload("res://src/oberflaeche/anzeige/bewegung.gd")
 const Spielstandwahl := preload("res://src/oberflaeche/menues/spielstandwahl.gd")
 const Mitspielmaske := preload("res://src/oberflaeche/menues/mitspielmaske.gd")
 const Einstellungsmenue := preload("res://src/oberflaeche/menues/einstellungsmenue.gd")
@@ -29,6 +30,7 @@ var _zeit := 0.0
 
 func einrichten(einstellungen: RefCounted, klang: Node, speicher: Variant) -> void:
 	theme = Thema.thema()
+	Bewegung.folgen(einstellungen)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -93,6 +95,8 @@ func seite(name: String) -> void:
 
 func _zurueck(name: String) -> void:
 	_haupt.visible = true
+	for i in _knoepfe.size(): # rutschen nacheinander herein
+		Bewegung.rutschen(_knoepfe[i], Vector2(-24.0 - 16.0 * i, 0.0))
 	_knoepfe[{"mitspielen": 1, "einstellungen": 2}.get(name, 0)].grab_focus(true)
 
 ## Zeile unten: Update, Verbindung, Fehler. Leerer Text räumt sie weg.
@@ -100,6 +104,8 @@ func melden(text: String) -> void:
 	_status.text = text
 	_statuskasten.visible = text != ""
 	_statuskasten.reset_size()
+	if text != "":
+		Bewegung.huepfen(_statuskasten, 0.08)
 	if _seiten.mitspielen.offen:
 		_seiten.mitspielen.melden("") # die Zeile unten sagt es schon
 
