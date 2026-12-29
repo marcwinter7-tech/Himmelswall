@@ -335,11 +335,8 @@ func musik(name: String, blende := -1.0) -> void:
 		push_warning("Unbekannte Musik: " + name)
 		return
 	var alt := _spieler[_vorn]
-	var stelle := 0.0
-	if alt.playing and _musik != "" and _musik != "schluss" and name != "schluss":
-		stelle = alt.get_playback_position()
-		if not (name in GLEICHER_LAUF and _musik in GLEICHER_LAUF):
-			stelle = fmod(stelle, TAKT)
+	var im_takt := alt.playing and _musik != "" and _musik != "schluss" and name != "schluss"
+	var gleich := name in GLEICHER_LAUF and _musik in GLEICHER_LAUF
 	_musik = name
 	_ziel[_vorn] = 0.0
 	_blende = blende if blende > 0.0 else float(BLENDE[name])
@@ -352,7 +349,12 @@ func musik(name: String, blende := -1.0) -> void:
 		_ziel[_vorn] = 1.0
 		_lautstaerken()
 		neu.stream = _toene["musik:" + name][0]
-		neu.play(stelle)
+		# Das Starten dauert ein paar Millisekunden. Läuft das alte Stück dabei einen Mischblock weiter, hinkt das neue hinterher: noch einmal.
+		for versuch in 5:
+			var stelle := alt.get_playback_position() if im_takt else 0.0
+			neu.play(stelle if gleich else fmod(stelle, TAKT))
+			if not im_takt or alt.get_playback_position() == stelle:
+				break
 	set_process(true)
 
 # --- Umgebung ---

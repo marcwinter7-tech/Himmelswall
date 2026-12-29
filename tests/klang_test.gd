@@ -42,6 +42,15 @@ func _initialize() -> void:
 func _warte(sekunden: float) -> void:
 	await create_timer(sekunden).timeout
 
+## Wie weit die beiden Musikspieler auseinander liegen. Läuft beim Ablesen gerade ein Mischblock durch, wird neu gelesen.
+func _versatz(k: Node) -> float:
+	while true:
+		var a: float = k._spieler[0].get_playback_position()
+		var b: float = k._spieler[1].get_playback_position()
+		if a == k._spieler[0].get_playback_position():
+			return absf(a - b)
+	return 0.0
+
 func _namen() -> PackedStringArray:
 	var text := FileAccess.get_file_as_string("res://docs/SCHNITTSTELLEN.md")
 	var teil := text.get_slice("## Klangnamen", 1).get_slice("\n## ", 0).strip_edges()
@@ -225,8 +234,6 @@ func _lauf() -> void:
 	pruefe(namen.size() > 30, "Klangnamen in SCHNITTSTELLEN.md nicht gefunden")
 	for name in namen:
 		var n: String = Klang.ALT.get(name, name)
-		if n == "hochbau": # den vertont jetzt hochbauklang.gd, der Name fällt beim Zusammenführen aus der Liste
-			continue
 		pruefe(Klang.TABELLE.has(n), "fehlt in der Tabelle: " + n)
 		pruefe(k._toene.has(n) and k._toene[n].size() == Klang.TABELLE[n][0], "Dateien fehlen: " + n)
 	var neu: PackedStringArray = []
@@ -278,7 +285,7 @@ func _lauf() -> void:
 	await _warte(1.0)
 	k.musik("welle")
 	await _warte(0.3)
-	pruefe(absf(k._spieler[0].get_playback_position() - k._spieler[1].get_playback_position()) < 0.05, "Pause und Welle laufen nicht im Takt")
+	pruefe(_versatz(k) < 0.01, "Pause und Welle laufen nicht im Takt: %.3f s" % _versatz(k))
 	k.musik("anfuehrer")
 	await _warte(1.3)
 	pruefe(k._spieler.filter(func(g: AudioStreamPlayer) -> bool: return g.playing).size() == 1, "nach dem Überblenden läuft mehr als ein Stück")
