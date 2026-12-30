@@ -63,6 +63,10 @@ func zeigen(stock: int, dauer := 2.9) -> void:
 		_titel.visible = false
 		_unten.visible = false)
 
+## Die Zahl ist noch zu sehen
+func steht() -> bool:
+	return _titel.visible
+
 func hinweis(an: bool) -> void:
 	if not is_inside_tree():
 		return

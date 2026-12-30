@@ -35,6 +35,7 @@ class Helfer extends Node:
 	var _phasenende := -1.0
 	var _stufe_gewechselt := false
 	var _loch := 0
+	var _ansage := 0 ## 1: jemand hat während der Bauszene etwas gekauft, 2: danach stand es groß da
 	var _ort_vorher := Vector3.ZERO
 
 	func _ready() -> void:
@@ -89,6 +90,13 @@ class Helfer extends Node:
 			var k := get_viewport().get_camera_3d()
 			printerr("HB t=%.2f phase=%s rest=%.1f baut=%s zeit=%.2f unten=%.2f film=%s vorf=%s hud=%s hand=%s ich=%s hinweis=%s titel=%s gesperrt=%s maus=%d" % [seit, s.phase, s.rest, w.bau.laeuft, w.bau.zeit, w.unten.position.y,
 				m._film_laeuft, m._vorfuehrung, m.anzeige.visible, m.spieler._hand.visible, k == m.spieler.kamera, w.titel._hinweis.visible, w.titel._titel.visible, m.spieler.gesperrt, Input.mouse_mode])
+		# Was andere währenddessen kaufen, wird erst angesagt, wenn Film und große Zahl vorbei sind
+		if _ansage == 0 and seit >= 0.5:
+			_ansage = 1
+			s.ereignis.emit("gekauft", [99, "turm:schuetzenturm"])
+		elif _ansage == 1 and not m.anzeige._ansage._jetzt.is_empty():
+			_ansage = 2
+			soll(not m._film_laeuft and not w.titel.steht(), "Ansage wartet auf das Ende der Bauszene")
 		# Während des Films
 		if m._film_laeuft:
 			_film_war = true
@@ -190,6 +198,8 @@ class Helfer extends Node:
 		if stock > 0:
 			soll(_film_war, "Film hat gespielt")
 			soll(_film_ende >= 0.0 and _fertig >= 0.0, "Film ist zu Ende gegangen")
+		if _film_ende >= 0.0 and seit > _film_ende + 4.0:
+			soll(_ansage == 2, "Ansage kommt nach der Bauszene")
 		printerr("HB FILMDAUER %.2f" % _film_ende)
 		printerr("HOCHBAU ", "gut" if fehler.is_empty() else "FEHLER: " + ", ".join(fehler))
 

@@ -21,6 +21,7 @@ const Hinweisgeber := preload("res://src/oberflaeche/anzeige/hinweisgeber.gd")
 const RAND := 34.0
 const ABSTIMMUNG_HOCH := 165.0 ## so weit rücken Ansagen und Feier nach unten, solange abgestimmt wird
 
+var bauszene := func() -> bool: return false ## sagt, ob der Hochbau oder seine große Zahl noch läuft. Setzt auf_der_mauer.gd.
 var _sitzung: Node
 var _einstellungen: RefCounted
 var _spieler: Node
@@ -168,7 +169,8 @@ func _process(delta: float) -> void:
 	_geld.zeigen(delta)
 	_hinweis.zeigen(0.0 if _sitzung.angehalten else delta, w, frei and not tab)
 	_rand.zeigen(delta)
-	_ansage.zeigen(0.0 if _sitzung.angehalten else delta)
+	if not bauszene.call(): # was währenddessen gekauft wird, sagt sie danach an
+		_ansage.zeigen(0.0 if _sitzung.angehalten else delta)
 	_meldungen.zeigen(delta)
 	_meldungen.visible = frei # der Stand sagt selbst, wer was gekauft hat
 	_stimmen.zeigen()

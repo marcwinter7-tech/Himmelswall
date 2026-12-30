@@ -25,8 +25,8 @@ const vec3 TREFFPUNKT[3] = { vec3(0.0, 6.7, -0.5), vec3(0.0, 5.0, 3.3), vec3(0.0
 const vec3 SPLITTER[3] = { vec3(0.04, 6.40, -0.66), vec3(0.07, 5.02, 2.29), vec3(0.03, 11.59, -0.10) }; // Schwerpunkt der Kristalle im Modell
 const float SPLITTER_MIT[3] = { 0.55, 0.5, 0.8 };
 const float SPLITTER_HIN = 0.65; // so weit rückt er schon in Ruhe vom Platz im Modell zum Treffpunkt
-const float SPLITTER_HOCH[3] = { 0.42, 0.0, 0.0 }; // beim Moosbuckel höher: Bei flachen Schüssen aus der Ferne schirmt sonst der Körper den sichtbaren Splitter ab
-const float SPLITTER_FREI[3] = { 0.18, 0.42, 0.55 };
+const float SPLITTER_HOCH[3] = { 0.40, 0.0, 0.0 }; // beim Moosbuckel höher: Bei flachen Schüssen aus der Ferne schirmt sonst der Körper den sichtbaren Splitter ab
+const float SPLITTER_FREI[3] = { 0.15, 0.42, 0.55 };
 
 const float STAND = 0.62; // so lange ist ein Fuß je Doppelschritt am Boden
 const float WURF_LOS = 0.6;
@@ -75,6 +75,15 @@ vec3 rumpf(vec3 p, Haltung h, mat3 m, int a) {
 	vec3 mitte = vec3(0.0, RING[a], 0.0);
 	p = (p - mitte) * h.dick + mitte;
 	return p + h.schub;
+}
+
+// Rund um den Splitter des Moosbuckels gibt das Moos nach und wächst mit ihm hoch, sonst schwebte er darüber. Abstände wie beim Moosläufer.
+const vec2 KRAGEN = vec2(0.95, 2.3);
+
+// Hier steht der Splitter: nahe bei der Schwachstelle, die Körperbewegung macht er nur zum Teil mit. q: sein Platz im Modell, beim König mit dem Kopf gedreht
+vec3 splitterplatz(vec3 q, Haltung h, mat3 m, int a) {
+	vec3 platz = mix(SPLITTER[a], TREFFPUNKT[a], SPLITTER_HIN) + (rumpf(q, h, m, a) - SPLITTER[a]) * SPLITTER_MIT[a];
+	return TREFFPUNKT[a] + begrenzt(platz - TREFFPUNKT[a], SPLITTER_FREI[a]) + vec3(0.0, SPLITTER_HOCH[a], 0.0);
 }
 
 void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
@@ -184,12 +193,13 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 		}
 	}
 
-	// --- Wurf des Königs: greift in den Boden, reißt einen Brocken heraus, schleudert ihn über die Schulter ---
+	// --- Wurf des Königs: greift in den Boden, reißt einen Brocken heraus, schleudert ihn über die Schulter. Stirbt er dabei, erschlafft der Arm. ---
 	float in_hand = 0.0;
-	if (wurf > 0.0) {
-		float greift = weich(0.0, 0.17, wurf) * (1.0 - weich(0.24, 0.40, wurf));
-		float holt = weich(0.24, 0.46, wurf) * (1.0 - weich(0.545, 0.605, wurf));
-		float wirft = weich(0.55, 0.62, wurf) * (1.0 - weich(0.72, 0.99, wurf));
+	float kraft = 1.0 - weich(0.0, 0.24, tod);
+	if (wurf > 0.0 && kraft > 0.0) {
+		float greift = kraft * weich(0.0, 0.17, wurf) * (1.0 - weich(0.24, 0.40, wurf));
+		float holt = kraft * weich(0.24, 0.46, wurf) * (1.0 - weich(0.545, 0.605, wurf));
+		float wirft = kraft * weich(0.55, 0.62, wurf) * (1.0 - weich(0.72, 0.99, wurf));
 		h.vor += 0.12 * greift - 0.10 * holt + 0.14 * wirft;
 		h.seite += 0.09 * greift - 0.03 * holt;
 		h.dreh += 0.14 * holt - 0.22 * wirft;
@@ -204,7 +214,7 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 			r.vor = mix(mix(r.vor, 0.9, holt), -0.45, wirft);
 			r.hoch += 0.25 * holt + 0.15 * wirft;
 		}
-		in_hand = weich(0.17, 0.22, wurf) * (1.0 - step(WURF_LOS, wurf));
+		in_hand = kraft * weich(0.17, 0.22, wurf) * (1.0 - step(WURF_LOS, wurf));
 	}
 
 	// --- Brüllen: Luft holen, losbrüllen, nachbeben ---
@@ -350,8 +360,7 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 			ganz = k * (ganz - NACKEN[a]) + NACKEN[a];
 			mk = m * k;
 		}
-		vec3 platz = mix(SPLITTER[a], TREFFPUNKT[a], SPLITTER_HIN) + (rumpf(q, h, m, a) - SPLITTER[a]) * SPLITTER_MIT[a];
-		platz = TREFFPUNKT[a] + begrenzt(platz - TREFFPUNKT[a], SPLITTER_FREI[a]) + vec3(0.0, SPLITTER_HOCH[a], 0.0);
+		vec3 platz = splitterplatz(q, h, m, a);
 		float halb = a == 2 ? 0.9 : 0.6;
 		mat3 mh = dreh_y((h.dreh + (a == 2 ? h.schau : 0.0)) * halb) * dreh_z(-(h.seite + (a == 2 ? h.neig : 0.0)) * halb) * dreh_x((h.vor + (a == 2 ? h.nick : 0.0)) * halb);
 		p = mix(platz + mh * (p0 - SPLITTER[a]), rumpf(ganz, h, m, a), max(begraben, hin));
@@ -450,4 +459,9 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 	}
 	p = rumpf(p, h, m, a);
 	n = m * n;
+	if (a == 0 && teil == 0) {
+		vec2 fuss = mix(p0.xz, vec2(lr * 1.6, -1.3), max(weich(6.4, 6.9, p0.y), weich(5.7, 6.0, p0.y) * weich(1.3, 1.6, abs(p0.x)))); // die beiden Bäumchen gehen als Ganzes mit ihrem Fuß mit
+		float kragen = (1.0 - weich(KRAGEN.x, KRAGEN.y, length(fuss - SPLITTER[0].xz))) * weich(4.6, 5.7, p0.y) * (1.0 - max(begraben, hin));
+		p += (splitterplatz(SPLITTER[0], h, m, 0) - rumpf(SPLITTER[0], h, m, 0)) * kragen;
+	}
 }

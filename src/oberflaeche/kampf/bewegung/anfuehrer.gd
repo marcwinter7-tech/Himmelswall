@@ -269,7 +269,6 @@ func _sterben(delta: float) -> void:
 	var alt := tod
 	super(delta)
 	_ruf = _ausklingen(_ruf, 0.3, delta)
-	_wurf = _ausklingen(_wurf, WURF_LOS, delta)
 	taumel = move_toward(taumel, 0.0, delta * 3.0)
 	if alt < 0.52 and tod >= 0.52:
 		meldet.emit("stampft", 1.3) # er bricht ein

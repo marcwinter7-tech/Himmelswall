@@ -237,7 +237,9 @@ func _haltung(delta: float) -> void:
 		w[NICK] += gang * (0.14 * sin(2.0 * takt - 1.9) - 0.05)
 
 	# Wurf
-	if _wach > 0.0 and tod < 0.0:
+	if tod >= 0.0: # stirbt er mitten im Wurf, erschlafft er in einer Viertelsekunde
+		_wach = maxf(0.0, _wach - delta * 4.0)
+	if _wach > 0.0:
 		var wann := runde
 		if wann > 0.7 and wann < HOLT_AUS:
 			# Zwischendurch hat jeder sein eigenes Tempo, Wurf und Ausholen bleiben genau
@@ -251,6 +253,8 @@ func _haltung(delta: float) -> void:
 		if wann > 0.2 and wann < 1.6:
 			t[SEITE] *= 1.0 + 0.2 * _laune
 			t[ARM] *= 1.0 + 0.2 * _laune
+		if tod >= 0.0 and t[ARM] < -PI * 0.5:
+			t[ARM] += TAU # der erhobene Arm fällt nach vorn, nicht hinten herum
 		var ruhig := 1.0 - smoothstep(0.7, 1.3, wann) * (1.0 - smoothstep(2.3, HOLT_AUS, wann)) * 0.8
 		for i in ANZAHL:
 			w[i] = lerpf(w[i], t[i] + (w[i] - (1.0 if i == STAUCH else 0.0)) * (1.0 - ruhig), wach) + _sprung[i]

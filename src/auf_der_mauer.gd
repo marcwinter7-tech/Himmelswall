@@ -42,6 +42,7 @@ func einrichten(sitzung: Node, einstellungen: RefCounted, klang: Node) -> void:
 	spieler.kampfbild = kampfbild
 	spieler.einrichten(sitzung, einstellungen, klang)
 	anzeige.einrichten(sitzung, einstellungen, klang, spieler)
+	anzeige.bauszene = func() -> bool: return _film_laeuft or welt.titel.steht()
 	_regie.einrichten(sitzung, klang)
 	if klang.has_method("hochbau"): # Klang und Musik zum Hochbau lesen denselben Zeitplan wie das Bild
 		_bauklang = klang.hochbau()
