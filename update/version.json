@@ -1,0 +1,25 @@
+{
+	"nr": 2,
+	"name": "0.2",
+	"motor": "4.8",
+	"pakete": [
+		{
+			"name": "bilder",
+			"datei": "bilder-ccdaf8a5c790.pck",
+			"sha256": "ccdaf8a5c7909ac591461a9d5880fc412a4c6f7c6d20ec6c5bfdf66cf19141aa",
+			"groesse": 19209144
+		},
+		{
+			"name": "kern",
+			"datei": "kern-bf260f40e478.pck",
+			"sha256": "bf260f40e478d98c18dd52838aa326f8954cf98edce061fa4336816f4f74a5f2",
+			"groesse": 1025808
+		},
+		{
+			"name": "klang",
+			"datei": "klang-9482657f0d07.pck",
+			"sha256": "9482657f0d0783b0c2e3cd29a4ceaf73be7017d067a4b4bebf070ac0f9c3499a",
+			"groesse": 8495132
+		}
+	]
+}

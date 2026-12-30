@@ -1,0 +1,17 @@
+{
+	"bilder": {
+		"quellen": "42668be2a56160cf1af69982e5bbd069588055c86fee68e7b4aa50dead0c3cca",
+		"datei": "bilder-ccdaf8a5c790.pck",
+		"sha256": "ccdaf8a5c7909ac591461a9d5880fc412a4c6f7c6d20ec6c5bfdf66cf19141aa"
+	},
+	"kern": {
+		"quellen": "3aee61fc7acb8ccfafef81662cadb697af7f5f101c5971b2893e716b2dc01751",
+		"datei": "kern-bf260f40e478.pck",
+		"sha256": "bf260f40e478d98c18dd52838aa326f8954cf98edce061fa4336816f4f74a5f2"
+	},
+	"klang": {
+		"quellen": "0adc92b2d9632fcf7729395eb9692e93863d15761d71f0859dab49377dc064b9",
+		"datei": "klang-9482657f0d07.pck",
+		"sha256": "9482657f0d0783b0c2e3cd29a4ceaf73be7017d067a4b4bebf070ac0f9c3499a"
+	}
+}
