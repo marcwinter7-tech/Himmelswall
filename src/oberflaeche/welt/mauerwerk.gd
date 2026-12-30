@@ -282,6 +282,12 @@ func _oeffnung(x: float, w: float) -> void:
 		for m in Netzbau.alle(n):
 			m.set_shader_parameter("loch", Vector3(x, global_position.y, w))
 
+## Die Stoffe überleben die Welt: Wer mitten im Durchbruch geht, nähme das Loch sonst in die nächste Partie mit
+func _exit_tree() -> void:
+	for n: String in ["mauerstein wand", "nahstoff wand"]:
+		for m in Netzbau.alle(n):
+			m.set_shader_parameter("loch", Vector3.ZERO)
+
 func reparieren() -> void:
 	if not _loch.visible:
 		return

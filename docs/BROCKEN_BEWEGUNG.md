@@ -28,7 +28,7 @@ Die drei Anführer teilen sich `bewegung/anfuehrer.gd`, einen Shader und `brocke
 
 ## Eine Art umstellen
 
-1. Shader anlegen: `laeufer.gdshader` und `laeufer_umriss.gdshader` kopieren und umbenennen (je drei Zeilen), dazu ein eigenes `ART.gdshaderinc` mit `#include "kern.gdshaderinc"` und `void bewegen(vec2 uv2, inout vec3 p, inout vec3 n)`. Maße und Drehpunkte der Art stehen als Konstanten oben in dieser Datei (die alten Werte: `GELENKE` in `brocken_bau.gd`).
+1. Shader anlegen: `laeufer.gdshader` und `laeufer_umriss.gdshader` kopieren und umbenennen (je drei Zeilen), dazu ein eigenes `ART.gdshaderinc` mit `#include "kern.gdshaderinc"` und `void bewegen(vec2 uv2, inout vec3 p, inout vec3 n)`. Maße und Drehpunkte der Art stehen als Konstanten oben in dieser Datei.
 2. In `bewegung/ART.gd` statt von `alt.gd` von `grund.gd` erben, `FIGUR` und `UMRISS` auf die neuen Shader setzen, im `_init` die Kennwerte einstellen (Schritte je Meter, Wucht, Federn, Dauer von Auftauchen und Tod). Was anders ablaufen soll, überschreiben, zum Beispiel `treffer()` beim Panzerling. Für den Werfer gibt es `wurfarm` und `stein`: in `werfen()` und `schritt()` setzen, sie kommen im Shader als `tat.z` und `tat.w` an. `platz_hoehe()` sagt, wie hoch über der normalen Körpermitte die Stücke beim Platzen erscheinen, wenn die Todesbewegung ihn anhebt.
 3. Im Modell (`brocken_ART.py`) festlegen, was locker sitzt: `locker(m, ab, fuss, laenge)` aus `brocken_teile.py` oder `biege=` beim Bauen. Neue Körperteil-Nummern sind erlaubt (Moosläufer: 6 Brauen, 10 Maul, 11 Zähne). Dann das Modell neu bauen und `godot --headless --path . --import`.
 4. Ansehen und nachmessen (siehe unten).

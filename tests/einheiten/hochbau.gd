@@ -13,6 +13,7 @@ class Sitzung extends Node:
 	signal team_geaendert
 	var team: RefCounted
 	var phase := "pause"
+	var rest: float = Werte.BAU_DAUER
 
 ## Ein Begleiter des Baus, der nur mitzählt
 class Zaehler extends RefCounted:
@@ -195,6 +196,20 @@ func test_welt() -> void:
 		gleich(_anders(_stoffwerte(), ruhe), [], "Abbruch bei %.1f s: alle Stoffe sind wieder in Ruhe" % wann)
 		ist(not w3.bau.laeuft, "Abbruch bei %.1f s: der Bau läuft nicht mehr" % wann)
 		w3.stock_setzen(1)
+	# Stockt das Bild, holt der Film auf: Er läuft der Partie höchstens kurz nach und ist mit der Bauphase zu Ende
+	s3.ereignis.emit("hochbau", [2])
+	s3.rest = Werte.BAU_DAUER - 6.0
+	w3.bau._process(0.1)
+	nahe(w3.bau.zeit, 6.0, "der Film springt der Partie hinterher")
+	w3.bau._process(0.1)
+	nahe(w3.bau.zeit, 6.1, "kleine Abweichungen bleiben, sonst zittert er")
+	s3.phase = "pause"
+	w3.bau._process(0.1)
+	ist(not w3.bau.laeuft, "ist die Bauphase vorbei, ist es auch der Film")
+	w3.stock_setzen(1)
+	s3.phase = "bau"
+	s3.rest = Werte.BAU_DAUER
+	w3.mauerwerk._oeffnung(3.0, 1.0) # Durchbruch, und dann geht der Spieler zum Titelbild
 	s3.ereignis.emit("hochbau", [2])
 	w3.bau.stellen(10.4)
 	baum.root.remove_child(w3) # so verlässt die Welt den Baum, wenn die Partie endet

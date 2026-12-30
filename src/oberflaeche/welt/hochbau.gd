@@ -7,6 +7,7 @@ signal beben(staerke: float, dauer: float) ## für die Ich-Ansicht
 signal marke(name: String) ## ruck, aufbau, details, stille, schluss, licht, titel, ende: jeweils einmal
 signal fertig
 
+const HINKT := 0.25 ## Sekunden, die der Film der Partie höchstens nachlaufen darf
 const Plan := preload("res://src/oberflaeche/welt/hochbau_plan.gd")
 const Netzbau := preload("res://src/oberflaeche/welt/netzbau.gd")
 const Mauerwerk := preload("res://src/oberflaeche/welt/mauerwerk.gd")
@@ -27,6 +28,7 @@ const LOCH := 2.1 ## halbe Breite des Lochs im Verband, das der Schlussstein fü
 
 var laeuft := false
 var zeit := 0.0
+var mindestens := Callable() ## so weit ist die Bauphase der Partie (Sekunden). Stockt das Bild, springt der Film hinterher.
 var plan := {}
 var alt_hoch := 17.0 ## Mauerhöhe vor dem Bau
 var schlussstein: Node3D
@@ -348,6 +350,10 @@ func _process(delta: float) -> void:
 		return
 	_weiter_setzen()
 	zeit += delta
+	if mindestens.is_valid():
+		var soll: float = mindestens.call()
+		if soll - zeit > HINKT:
+			zeit = soll
 	while _naechste_marke < _marken.size() and zeit >= plan.marken[_marken[_naechste_marke]]:
 		_naechste_marke += 1
 		_marke(_marken[_naechste_marke - 1])

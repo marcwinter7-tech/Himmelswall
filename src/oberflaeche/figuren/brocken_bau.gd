@@ -4,20 +4,14 @@ extends RefCounted
 const Modelle := preload("res://src/oberflaeche/modelle.gd")
 const Arten := preload("res://src/oberflaeche/kampf/bewegung/arten.gd")
 
-## Nur für Arten, die sich noch nach figur.gdshaderinc bewegen. Arten mit eigener Bewegung haben ihre Maße im eigenen Shader.
+## Nur für die Dorfleute, sie bewegen sich nach figur.gdshaderinc. Brocken haben ihre Maße im eigenen Shader (bewegung/arten.gd).
 ## Drehpunkte: Rumpf (x = ungenutzt, y = Höhe), Bein links, Bein rechts, Arm links, Arm rechts, Kopf, Platte, Splitter, Augen, Stein
 const GELENKE := {
-	"laeufer": [Vector3(0, 1.8, 0), Vector3(-.36, .7, 0), Vector3(.36, .7, 0), Vector3(-.75, 1.2, 0), Vector3(.75, 1.2, 0), Vector3(0, 1, 0), Vector3(0, 1, 0), Vector3.ZERO, Vector3(0, 1.12, .7), Vector3.ZERO],
-	"panzerling": [Vector3(0, 2.6, 0), Vector3(-1, .95, 0), Vector3(1, .95, 0), Vector3.ZERO, Vector3.ZERO, Vector3(0, 1.2, .8), Vector3(0, 1.4, .6), Vector3.ZERO, Vector3(0, .82, 1.1), Vector3.ZERO],
-	"werfer": [Vector3(0, 4, 0), Vector3(-.58, 1.3, 0), Vector3(.58, 1.3, 0), Vector3(-1.3, 3.0, 0), Vector3(1.4, 3.3, 0), Vector3(0, 3.6, .1), Vector3.ZERO, Vector3.ZERO, Vector3(0, 4.05, .8), Vector3.ZERO],
-	"anfuehrer1": [Vector3(0, 6, 0), Vector3(-1.25, 2.1, -.2), Vector3(1.25, 2.1, -.2), Vector3(-2.4, 4.1, .3), Vector3(2.4, 4.1, .3), Vector3(0, 3.8, .6), Vector3.ZERO, Vector3.ZERO, Vector3(0, 4.4, 2.7), Vector3.ZERO],
-	"anfuehrer2": [Vector3(0, 8, 0), Vector3(-1.35, 2.4, 0), Vector3(1.35, 2.4, 0), Vector3(-3.1, 5.7, .1), Vector3(3.1, 5.7, .1), Vector3(0, 6.2, .8), Vector3.ZERO, Vector3.ZERO, Vector3(0, 7.05, 2.2), Vector3.ZERO],
-	"anfuehrer3": [Vector3(0, 11, 0), Vector3(-1.9, 3.2, -.1), Vector3(1.9, 3.2, -.1), Vector3(-4.0, 7.3, 0), Vector3(4.0, 7.3, 0), Vector3(0, 7.8, .5), Vector3(0, 5.3, 2.5), Vector3.ZERO, Vector3(0, 9.5, 2.6), Vector3.ZERO],
 	"mensch": [Vector3(0, 1.7, 0), Vector3(-.10, .76, 0), Vector3(.10, .76, 0), Vector3(-.285, 1.235, 0), Vector3(.285, 1.235, 0), Vector3(0, 1.36, 0), Vector3.ZERO, Vector3.ZERO, Vector3(0, 1.57, .16), Vector3.ZERO],
 	"mensch_b": [Vector3(0, 1.7, 0), Vector3(-.10, .76, 0), Vector3(.10, .76, 0), Vector3(-.285, 1.235, 0), Vector3(.285, 1.235, 0), Vector3(0, 1.36, 0), Vector3.ZERO, Vector3.ZERO, Vector3(0, 1.57, .16), Vector3.ZERO],
 	"mensch_c": [Vector3(0, 1.7, 0), Vector3(-.10, .76, 0), Vector3(.10, .76, 0), Vector3(-.285, 1.235, 0), Vector3(.285, 1.235, 0), Vector3(0, 1.36, 0), Vector3.ZERO, Vector3.ZERO, Vector3(0, 1.57, .16), Vector3.ZERO],
 }
-const SCHRITT := {"laeufer": 0.75, "panzerling": 0.5, "werfer": 0.55, "anfuehrer1": 0.42, "anfuehrer2": 0.42, "anfuehrer3": 0.4, "mensch": 0.6, "mensch_b": 0.6, "mensch_c": 0.6}
+const SCHRITT := {"mensch": 0.6, "mensch_b": 0.6, "mensch_c": 0.6}
 
 static var _stoffe := {}
 

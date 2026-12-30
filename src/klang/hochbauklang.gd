@@ -181,6 +181,6 @@ func _ende() -> void:
 	fertig.emit()
 
 func _schweigen() -> void:
+	_anhalten(false) # angehaltene Töne gelten als "spielt nicht" und liefen sonst im nächsten Bau weiter
 	for g: Node in [_musik, _grollen] + _stimmen:
-		if g.playing:
-			g.stop()
+		g.stop()

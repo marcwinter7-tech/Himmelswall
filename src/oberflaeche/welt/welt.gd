@@ -44,6 +44,7 @@ var _sitzung: Node
 var _einstellungen: RefCounted
 var _stock := 0
 var _baut := false
+var _phase_gesehen := false ## die Partie hat den Bau schon gemeldet, ab jetzt gilt ihre Restzeit
 var _film := false ## der Hochbau wird gerade mit der Filmkamera gezeigt
 var _stimmung := -1.0
 
@@ -79,6 +80,7 @@ func einrichten(sitzung: Node, einstellungen: RefCounted) -> void:
 	bau.beben.connect(func(staerke: float, dauer: float) -> void:
 		if not _film:
 			beben.emit(staerke, dauer))
+	bau.mindestens = _bauphase
 	bau.marke.connect(_bau_marke)
 	bau.fertig.connect(_bau_fertig)
 	stock_setzen(int(sitzung.team.d.stock) if sitzung else TITEL_STOCK)
@@ -183,7 +185,17 @@ func _hochbauen(stock: int) -> void:
 	mauerwerk.stock_zeigen(Werte.MAUER_HOEHE[clampi(stock, 1, 4)])
 	var e: Dictionary = _einstellungen.werte if _einstellungen else {}
 	bau.einstellen(clampi(int(e.get("grafik", 1)), 0, 2), bool(e.get("wackeln", true)), bool(e.get("blitze", true)))
+	_phase_gesehen = false
 	bau.starten(stock, alt_hoch)
+
+## Wie lange die Bauphase der Partie schon läuft. Ist sie vorbei, soll auch der Film fertig sein: Die nächste Welle wartet nicht.
+func _bauphase() -> float:
+	if _sitzung == null:
+		return 0.0
+	if _sitzung.phase == "bau":
+		_phase_gesehen = true
+		return Werte.BAU_DAUER - _sitzung.rest
+	return Werte.BAU_DAUER if _phase_gesehen else 0.0
 
 func _bau_marke(name: String) -> void:
 	match name:

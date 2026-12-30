@@ -42,7 +42,7 @@ func _initialize() -> void:
 	var ab := float(arg.get("abstand", "3"))
 	for i in namen.size():
 		var m: MeshInstance3D
-		if Bau.GELENKE.has(namen[i]):
+		if Bau.GELENKE.has(namen[i]) or Arten.BEWEGUNG.has(namen[i]):
 			m = Bau.bauen(namen[i])
 			if Arten.fuer(namen[i]).FIGUR == Arten.Alt.FIGUR:
 				m.set_instance_shader_parameter("gang", float(arg.get("gang", "0")))
