@@ -70,6 +70,7 @@ func _merken(id: int, art: String) -> void:
 func _alles_weg() -> void:
 	_reihe.clear()
 	_jetzt = []
+	visible = false
 	_feier.abbrechen()
 
 func _ereignis(name: String, werte: Array) -> void:
