@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="Himmelswall"
-config/version="0.2"
+config/version="0.2.1"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://assets/bilder/symbol.png"
 config/windows_native_icon="res://assets/bilder/symbol.ico"

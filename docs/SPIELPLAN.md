@@ -305,6 +305,7 @@ Die erste Stufe kostet je 4 Splitter, jede weitere 39 % mehr. Eine Mauer mit 13 
 - **Mauerkraft:** Erreichen Brocken die Mauer, schlagen sie darauf ein. Zwischen den Wellen wird sie vollständig repariert.
 - **Durchbruch:** Fällt sie auf null, bricht ein Loch auf. Die Brocken rennen hindurch, im Dorf läuten die Glocken, alle flüchten in den Keller. Die Welle ist verloren.
 - **Folgen:** Das Geld der schon besiegten Brocken behaltet ihr. Ihr fallt eine Welle zurück, bei mehreren Durchbrüchen bis auf die leichteren Wellen des Stockwerks darunter. Ihr steckt also nie fest.
+- **Mitten in der Welle gehen:** Wer allein oder als Gastgeber die Partie verlässt oder das Fenster schließt, während eine Welle läuft, verliert sie mit denselben Folgen. Das Menü sagt es vorher. [Marc]
 - **Dorfstimmung:** Sie startet bei 100 %. Jeder Durchbruch senkt sie und damit euer Einkommen um 10 %, höchstens auf 70 %. Jede gehaltene Welle bringt 5 % zurück. Man sieht sie: zerbeulte Dächer und dunkle Fenster, später wieder Musik und Lichter.
 - **Kann das Dorf ganz fallen?** Nein. Bei 70 % ist Schluss.
 - **Wenn ihr selbst getroffen werdet:** Nach drei Treffern kurz nacheinander seid ihr 4 Sekunden benommen. Ein Mitspieler kann euch in 1 Sekunde aufhelfen. Sterben gibt es nicht.

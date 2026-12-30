@@ -50,8 +50,11 @@ func _erster_fokus() -> Control:
 	return _weiter
 
 func _zum_titel() -> void:
-	if _sitzung.gastgeber and _sitzung.spieler.size() > 1:
-		_frage.fragen("Partie beenden?", "Du bist der Gastgeber. Wenn du gehst, endet die Partie für alle. Der Spielstand wird vorher gesichert.", "Ja, beenden", _gehen)
+	var fuer_alle := "Du bist der Gastgeber. Wenn du gehst, endet die Partie für alle. " if _sitzung.spieler.size() > 1 else ""
+	if _sitzung.gastgeber and _sitzung.phase == "welle":
+		_frage.fragen("Mitten in der Welle gehen?", fuer_alle + "Das zählt als Durchbruch: eine Welle zurück und kurz etwas weniger Einkommen. Alles Gekaufte bleibt.", "Ja, gehen", _gehen)
+	elif _sitzung.gastgeber and fuer_alle != "":
+		_frage.fragen("Partie beenden?", fuer_alle + "Der Spielstand wird vorher gesichert.", "Ja, beenden", _gehen)
 	else:
 		_gehen()
 
@@ -63,6 +66,8 @@ func _gehen() -> void:
 func _auffrischen() -> void:
 	if _sitzung.gastgeber:
 		_hinweis.text = "Das Spiel steht still, der Spielstand wird gesichert." if _sitzung.allein else "Zu mehreren läuft das Spiel weiter!"
+		if _sitzung.phase == "welle":
+			_hinweis.text = ("Das Spiel steht still." if _sitzung.allein else "Zu mehreren läuft das Spiel weiter!") + " Wer die Welle jetzt verlässt, verliert sie wie bei einem Durchbruch."
 	else:
 		_hinweis.text = "Das Spiel läuft weiter, die anderen halten die Stellung."
 	_adressen_zeigen()

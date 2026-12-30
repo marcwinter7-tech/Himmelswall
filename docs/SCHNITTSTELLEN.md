@@ -8,7 +8,7 @@ Wer was baut und wie die Teile miteinander reden. Regeln (src/logik) kennen kein
 - Menschen sind 1,75 m groß, Moosläufer rund 2,5 m, Anführer 7 bis 13 m.
 
 ## Sitzung (src/netz/sitzung.gd)
-Anfangen: `starten(stand, name, farbe)`, `gastgeben(...) -> bool` (false: Port belegt), `beitreten(adresse, name, farbe)`, `beenden()`, `adressen()`. Signale dazu: `verbunden`, `getrennt(grund)`, `spieler_kommt(nr)`, `spieler_geht(nr)`, `meldung(text)`.
+Anfangen: `starten(stand, name, farbe)`, `gastgeben(...) -> bool` (false: Port belegt), `beitreten(adresse, name, farbe)`, `aufgeben()` (vor dem letzten Speichern: eine laufende Welle gilt als Durchbruch), `beenden()`, `adressen()`. Signale dazu: `verbunden`, `getrennt(grund)`, `spieler_kommt(nr)`, `spieler_geht(nr)`, `meldung(text)`.
 Lesen: `ich, gastgeber, allein, angehalten, team (Team), phase ("pause" Ruhe ohne Zeitlimit, "vorlauf" geläutet und rest zählt von 3 auf 0, "welle", "durchbruch", "bau"), rest, laeuter (Nummer des Läutenden, 0 = niemand), mauer, abstimmung, brocken {id: Brocken}, spieler {nr: {...}}, hoehe()`.
 Bitten: `kaufen(id), neu_verteilen(), glocke(), stimme(ja), aufhelfen(nr), geschossen(...), treffer(...), lage(...), hinweis_gesehen(id)`.
 Kauf-Kennungen: `schmiede, werkstatt, stockwerk, waffe:pistole, turm:schuetzenturm, skill:ID`. Preis und Sperrgrund: `team.preis(id)`, `team.sperre(id)`.

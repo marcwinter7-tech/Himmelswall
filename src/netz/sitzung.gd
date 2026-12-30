@@ -81,6 +81,11 @@ func beitreten(adresse: String, name: String, farbe: int) -> void:
 	_gast = Gast.new()
 	_gast.anrufen(self, adresse, Botschaft.name_putzen(name), farbe)
 
+## Vor dem letzten Speichern rufen: Eine laufende Welle gilt damit als verloren. Gäste ändern nichts, bei ihnen geht die Partie weiter.
+func aufgeben() -> void:
+	if _partie:
+		_partie.aufgeben()
+
 func beenden() -> void:
 	_partie = null
 	if _tisch:

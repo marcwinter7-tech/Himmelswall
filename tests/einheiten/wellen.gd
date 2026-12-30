@@ -49,6 +49,27 @@ func test_summen_zu_mehreren() -> void:
 				for a in 3:
 					gleich(z[a], roundi(PLAN[stock][i][a] * ANZAHL[n]), "Anzahl Art %d, %s" % [a, wo])
 
+func test_mitten_in_der_welle_gehen() -> void:
+	var p := partie(1, {"welle": 2, "stock": 2, "kampf_stock": 2, "muenzen": 50.0, "schmiede": 3})
+	p.aufgeben()
+	gleich([p.team.d.welle, p.team.d.statistik.durchbrueche], [2, 0], "in der Ruhe kostet Gehen nichts")
+	p.glocke(1)
+	p.aufgeben()
+	gleich([p.phase, p.team.d.statistik.durchbrueche], ["vorlauf", 0], "im Vorlauf auch nicht")
+	ist(bis(p, "welle", 5.0), "Welle läuft")
+	laufen(p, 6.0)
+	ist(not p.brocken.is_empty(), "Brocken sind da")
+	p.aufgeben()
+	p.aufgeben()
+	gleich([p.team.d.kampf_stock, p.team.d.welle, p.team.d.statistik.durchbrueche], [2, 1, 1], "genau eine Welle zurück, auch bei zweimal Gehen")
+	nahe(p.team.d.stimmung, 1.0 - Werte.STIMMUNG_VERLUST, "Stimmung sinkt wie beim Durchbruch")
+	gleich([p.team.d.muenzen, p.team.d.schmiede], [50.0, 3], "Gekauftes und Münzen bleiben")
+	gleich([p.phase, p.brocken.size(), p.kommen.size(), p.mauer], ["pause", 0, 0, p.team.mauer_max()], "danach Ruhe und heile Mauer")
+	p = partie()
+	p.phase = "durchbruch"
+	p.aufgeben()
+	gleich(p.team.d.statistik.durchbrueche, 0, "ein echter Durchbruch zählt nicht doppelt")
+
 func test_durchbruch_kette_und_rueckweg() -> void:
 	var p := partie(1, {"stock": 2, "kampf_stock": 2, "anfuehrer": [1], "muenzen": 77.0})
 	var weg := []

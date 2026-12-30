@@ -58,3 +58,4 @@ Eine Zeile pro Entscheidung, damit niemand sie versehentlich rückgängig macht.
 | 29.12.2026 | Geht der Läutende im Vorlauf, kommt die Welle trotzdem, gebaut für alle, die dann da sind | Läuten lässt sich nicht zurücknehmen |
 | 29.12.2026 | Der Balancing-Lauf läutet nach 17 Sekunden, mit Vorlauf also nach 20 | So bleiben die Zeiten mit dem Spielplan vergleichbar |
 | 29.12.2026 | Der Hochbau dauert 13,4 Sekunden statt 7 | Platz für die große Bauszene; überspringen gilt nur für den eigenen Bildschirm |
+| 30.12.2026 | Eine laufende Welle zu verlassen zählt als Durchbruch, auch beim Schließen des Fensters. Nicht bei Gästen und nicht nach einem Absturz: Dann gilt der letzte gespeicherte Stand | Marcs Wahl; sonst ließe sich jeder Durchbruch umgehen. Ein Absturz soll niemanden bestrafen |

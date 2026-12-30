@@ -398,6 +398,21 @@ func _durchbruch() -> void:
 	team.welle_verloren()
 	ereignis.emit("durchbruch", [_loch_x()])
 
+## Wer die Partie mitten in der Welle beendet, verliert sie wie bei einem Durchbruch, nur ohne Schauspiel.
+## Gespeichert wird danach, also kommt er beim nächsten Mal in der Ruhe davor an.
+func aufgeben() -> void:
+	if phase != "welle":
+		return
+	kommen.clear()
+	_unterwegs.clear()
+	_wuerfe.clear()
+	brocken.clear()
+	team.welle_verloren()
+	abstimmung = {} # niemand ist mehr da, für den gebaut werden soll
+	phase = "pause"
+	laeuter = 0
+	mauer = team.mauer_max()
+
 ## Das Loch bricht dort auf, wo die meisten Brocken stehen
 func _loch_x() -> float:
 	var summe := 0.0

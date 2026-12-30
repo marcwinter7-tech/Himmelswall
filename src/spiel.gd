@@ -152,7 +152,7 @@ func _aufstellen() -> void:
 func zurueck(meldung := "") -> void:
 	if sitzung == null:
 		return
-	speichern()
+	_letztes_speichern()
 	var alt := sitzung
 	sitzung = null
 	alt.beenden()
@@ -186,11 +186,17 @@ func speichern() -> void:
 		if not Spielstand.speichern(platz, sitzung.team.d) and Spielstand.hinweis != "":
 			sitzung.meldung.emit(Spielstand.hinweis)
 
+## Mitten in der Welle gehen zählt als Durchbruch, auch beim Schließen des Fensters
+func _letztes_speichern() -> void:
+	if sitzung:
+		sitzung.aufgeben()
+	speichern()
+
 func beenden() -> void:
 	if _beendet:
 		return
 	_beendet = true
-	speichern()
+	_letztes_speichern()
 	if sitzung:
 		sitzung.beenden()
 	Ausgang.gehen(get_tree())

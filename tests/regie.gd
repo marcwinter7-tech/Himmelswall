@@ -97,6 +97,9 @@ func _ablauf() -> void:
 	soll.call(s.phase == "welle", "3 Sekunden nach dem Läuten kommt die Welle")
 	m._oeffnen(m.pause)
 	m.pause._zum_titel()
+	soll.call(m.pause._frage.offen, "Mitten in der Welle wird erst nachgefragt")
+	soll.call(s.team.d.statistik.durchbrueche == 0, "Die Frage allein kostet nichts")
+	m.pause._frage._ja.pressed.emit()
 	await warte.call(1.5)
 	soll.call(spiel.mauer == null and spiel.sitzung == null and spiel._titelbild != null, "Zurück im Titelbild")
 	spiel._titelbild.spielen.emit(1, true)
@@ -104,6 +107,7 @@ func _ablauf() -> void:
 	soll.call(spiel.sitzung != null and spiel.sitzung.team.d.schmiede == 2 and spiel.sitzung.team.d.muenzen < 500.0, "Spielstand geladen")
 	soll.call(spiel.sitzung._tisch != null, "Offen für Freunde")
 	soll.call(spiel.sitzung.phase == "pause", "Nach dem Laden ist Ruhe")
+	soll.call(spiel.sitzung.team.d.statistik.durchbrueche == 1 and spiel.sitzung.team.d.stimmung < 1.0, "Die verlassene Welle zählt als ein Durchbruch")
 	if DisplayServer.get_name() != "headless":
 		await _an_der_glocke(spiel.mauer, spiel.sitzung, soll, warte)
 	spiel.zurueck()
