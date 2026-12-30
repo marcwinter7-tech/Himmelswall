@@ -1,6 +1,6 @@
 {
-	"nr": 2,
-	"name": "0.2",
+	"nr": 3,
+	"name": "0.2.1",
 	"motor": "4.8",
 	"pakete": [
 		{
@@ -11,9 +11,9 @@
 		},
 		{
 			"name": "kern",
-			"datei": "kern-bf260f40e478.pck",
-			"sha256": "bf260f40e478d98c18dd52838aa326f8954cf98edce061fa4336816f4f74a5f2",
-			"groesse": 1025808
+			"datei": "kern-9061dbe65846.pck",
+			"sha256": "9061dbe6584682b7ca170dbdba40dda7c99b3e2bcc7c8e632c32227251849fdd",
+			"groesse": 1026576
 		},
 		{
 			"name": "klang",
