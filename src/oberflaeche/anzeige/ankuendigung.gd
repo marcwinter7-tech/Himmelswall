@@ -60,6 +60,8 @@ func ausweichen(tiefer: float, delta: float) -> void:
 	offset_top = _tiefer
 	offset_bottom = _tiefer + HOEHE
 	_feier.position.y = _tiefer
+	_feier.pivot_offset = _feier.size * Vector2(0.5, Siegesfeier.HOEHE)
+	_feier.scale = Vector2.ONE * (1.0 - _tiefer / 1000.0) # etwas kleiner, damit das Fadenkreuz frei bleibt
 
 func _merken(id: int, art: String) -> void:
 	if Werte.BROCKEN[art].has("anfuehrer"):

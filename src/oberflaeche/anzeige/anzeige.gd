@@ -19,7 +19,7 @@ const Teamliste := preload("res://src/oberflaeche/anzeige/teamliste.gd")
 const Uebersicht := preload("res://src/oberflaeche/anzeige/uebersicht.gd")
 const Hinweisgeber := preload("res://src/oberflaeche/anzeige/hinweisgeber.gd")
 const RAND := 34.0
-const ABSTIMMUNG_HOCH := 150.0 ## so weit rücken Ansagen und Feier nach unten, solange abgestimmt wird
+const ABSTIMMUNG_HOCH := 165.0 ## so weit rücken Ansagen und Feier nach unten, solange abgestimmt wird
 
 var _sitzung: Node
 var _einstellungen: RefCounted
