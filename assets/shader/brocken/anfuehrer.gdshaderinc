@@ -77,8 +77,8 @@ vec3 rumpf(vec3 p, Haltung h, mat3 m, int a) {
 	return p + h.schub;
 }
 
-// Rund um den Splitter des Moosbuckels gibt das Moos nach und wächst mit ihm hoch, sonst schwebte er darüber. Abstände wie beim Moosläufer.
-const vec2 KRAGEN = vec2(0.95, 2.3);
+// Rund um den Splitter des Moosbuckels gibt das Moos nach und wächst mit ihm hoch, sonst schwebte er darüber. Innen (bis KRAGEN.x) gehen auch Pilze, Blumen und Bäumchen ganz mit.
+const vec2 KRAGEN = vec2(1.65, 3.1);
 
 // Hier steht der Splitter: nahe bei der Schwachstelle, die Körperbewegung macht er nur zum Teil mit. q: sein Platz im Modell, beim König mit dem Kopf gedreht
 vec3 splitterplatz(vec3 q, Haltung h, mat3 m, int a) {
@@ -461,7 +461,9 @@ void bewegen(vec2 uv2, inout vec3 p, inout vec3 n) {
 	n = m * n;
 	if (a == 0 && teil == 0) {
 		vec2 fuss = mix(p0.xz, vec2(lr * 1.6, -1.3), max(weich(6.4, 6.9, p0.y), weich(5.7, 6.0, p0.y) * weich(1.3, 1.6, abs(p0.x)))); // die beiden Bäumchen gehen als Ganzes mit ihrem Fuß mit
-		float kragen = (1.0 - weich(KRAGEN.x, KRAGEN.y, length(fuss - SPLITTER[0].xz))) * weich(4.6, 5.7, p0.y) * (1.0 - max(begraben, hin));
+		vec2 weg = fuss - SPLITTER[0].xz;
+		weg.y *= weg.y > 0.0 ? 1.6 : 1.0; // zum Kopf hin endet der Kragen früher, sonst kommt der Schatten hinter dem Kopf als dunkler Fleck hervor
+		float kragen = (1.0 - weich(KRAGEN.x, KRAGEN.y, length(weg))) * weich(3.6, 5.4, p0.y) * (1.0 - max(begraben, hin));
 		p += (splitterplatz(SPLITTER[0], h, m, 0) - rumpf(SPLITTER[0], h, m, 0)) * kragen;
 	}
 }
