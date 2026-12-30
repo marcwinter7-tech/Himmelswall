@@ -8,7 +8,7 @@ for s in leer brocken60 hochbau; do for n in 1 2 3; do
 	XDG_DATA_HOME=$o/d$s$n timeout 60 godot --headless --path . --fixed-fps 60 --audio-driver Dummy res://tests/leistung.tscn -- --regie --laeuten=0 --stand="$S" --szene=$s > "$o/cpu-$s-$n.log" 2>&1
 done; done
 # Zeichenaufwand: gleichzeitig, hier zählen nur Mengen
-bild() { XDG_DATA_HOME=$o/b$1$2 timeout 200 xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --windowed --fixed-fps 8 --audio-driver Dummy res://tests/leistung.tscn -- --regie --laeuten=0 --stand="$S" --szene=$1 --grafik=$2 --sekunden=3 > "$o/bild$2-$1-1.log" 2>&1; }
+bild() { XDG_DATA_HOME=$o/b$1$2 timeout 560 xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --windowed --fixed-fps 8 --audio-driver Dummy res://tests/leistung.tscn -- --regie --laeuten=0 --stand="$S" --szene=$1 --grafik=$2 --sekunden=3 > "$o/bild$2-$1-1.log" 2>&1; }
 for g in ${GRAFIK:-1}; do for s in leer brocken60 hochbau; do bild $s $g & done; wait; done
 grep -h "SCRIPT ERROR" "$o"/*.log | sort | uniq -c
 python3 - "$o" "${1:-}" "${2:-}" <<'P'

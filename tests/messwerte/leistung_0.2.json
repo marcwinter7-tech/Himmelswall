@@ -1,0 +1,326 @@
+{
+ "bild0 brocken60": {
+  "aufrufe": {
+   "max": 226.0,
+   "mitte": 214.0,
+   "p95": 225.0
+  },
+  "bilder": 24,
+  "dreiecke": {
+   "max": 1260221.0,
+   "mitte": 1231599.0,
+   "p95": 1260151.0
+  },
+  "knoten": 1799,
+  "objekte": {
+   "max": 778.0,
+   "mitte": 746.0,
+   "p95": 777.0
+  },
+  "shader": 1,
+  "speicher_mb": 128,
+  "szene": "brocken60",
+  "zeit": {
+   "max": 1390.88,
+   "mitte": 947.36,
+   "p95": 1284.7
+  }
+ },
+ "bild0 hochbau": {
+  "aufrufe": {
+   "max": 334.0,
+   "mitte": 280.0,
+   "p95": 332.0
+  },
+  "bilder": 135,
+  "dreiecke": {
+   "max": 948765.0,
+   "mitte": 632575.0,
+   "p95": 938647.0
+  },
+  "knoten": 1614,
+  "objekte": {
+   "max": 450.0,
+   "mitte": 366.0,
+   "p95": 450.0
+  },
+  "shader": 4,
+  "speicher_mb": 125,
+  "szene": "hochbau",
+  "zeit": {
+   "max": 1823.87,
+   "mitte": 538.26,
+   "p95": 1442.14
+  }
+ },
+ "bild0 leer": {
+  "aufrufe": {
+   "max": 138.0,
+   "mitte": 138.0,
+   "p95": 138.0
+  },
+  "bilder": 24,
+  "dreiecke": {
+   "max": 432243.0,
+   "mitte": 432243.0,
+   "p95": 432243.0
+  },
+  "knoten": 1610,
+  "objekte": {
+   "max": 419.0,
+   "mitte": 419.0,
+   "p95": 419.0
+  },
+  "shader": 0,
+  "speicher_mb": 104,
+  "szene": "leer",
+  "zeit": {
+   "max": 955.31,
+   "mitte": 728.95,
+   "p95": 869.6
+  }
+ },
+ "bild1 brocken60": {
+  "aufrufe": {
+   "max": 288.0,
+   "mitte": 277.0,
+   "p95": 287.0
+  },
+  "bilder": 24,
+  "dreiecke": {
+   "max": 1755657.0,
+   "mitte": 1712001.0,
+   "p95": 1746675.0
+  },
+  "knoten": 1799,
+  "objekte": {
+   "max": 939.0,
+   "mitte": 892.0,
+   "p95": 938.0
+  },
+  "shader": 1,
+  "speicher_mb": 164,
+  "szene": "brocken60",
+  "zeit": {
+   "max": 1852.65,
+   "mitte": 1462.62,
+   "p95": 1698.56
+  }
+ },
+ "bild1 hochbau": {
+  "aufrufe": {
+   "max": 506.0,
+   "mitte": 366.0,
+   "p95": 499.0
+  },
+  "bilder": 135,
+  "dreiecke": {
+   "max": 1171233.0,
+   "mitte": 969577.0,
+   "p95": 1121379.0
+  },
+  "knoten": 1614,
+  "objekte": {
+   "max": 617.0,
+   "mitte": 481.0,
+   "p95": 608.0
+  },
+  "shader": 4,
+  "speicher_mb": 161,
+  "szene": "hochbau",
+  "zeit": {
+   "max": 2205.69,
+   "mitte": 850.04,
+   "p95": 2027.37
+  }
+ },
+ "bild1 leer": {
+  "aufrufe": {
+   "max": 170.0,
+   "mitte": 170.0,
+   "p95": 170.0
+  },
+  "bilder": 24,
+  "dreiecke": {
+   "max": 473387.0,
+   "mitte": 473387.0,
+   "p95": 473387.0
+  },
+  "knoten": 1610,
+  "objekte": {
+   "max": 451.0,
+   "mitte": 451.0,
+   "p95": 451.0
+  },
+  "shader": 0,
+  "speicher_mb": 140,
+  "szene": "leer",
+  "zeit": {
+   "max": 1277.59,
+   "mitte": 1117.57,
+   "p95": 1223.84
+  }
+ },
+ "bild2 brocken60": {
+  "aufrufe": {
+   "max": 306.0,
+   "mitte": 296.0,
+   "p95": 306.0
+  },
+  "bilder": 24,
+  "dreiecke": {
+   "max": 1838589.0,
+   "mitte": 1823897.0,
+   "p95": 1838443.0
+  },
+  "knoten": 1799,
+  "objekte": {
+   "max": 983.0,
+   "mitte": 937.0,
+   "p95": 980.0
+  },
+  "shader": 1,
+  "speicher_mb": 334,
+  "szene": "brocken60",
+  "zeit": {
+   "max": 5611.2,
+   "mitte": 2854.32,
+   "p95": 4988.73
+  }
+ },
+ "bild2 hochbau": {
+  "aufrufe": {
+   "max": 515.0,
+   "mitte": 373.0,
+   "p95": 509.0
+  },
+  "bilder": 135,
+  "dreiecke": {
+   "max": 1232102.0,
+   "mitte": 1000225.0,
+   "p95": 1210664.0
+  },
+  "knoten": 1614,
+  "objekte": {
+   "max": 664.0,
+   "mitte": 487.0,
+   "p95": 653.0
+  },
+  "shader": 5,
+  "speicher_mb": 331,
+  "szene": "hochbau",
+  "zeit": {
+   "max": 3246.96,
+   "mitte": 1415.15,
+   "p95": 2194.35
+  }
+ },
+ "bild2 leer": {
+  "aufrufe": {
+   "max": 175.0,
+   "mitte": 175.0,
+   "p95": 175.0
+  },
+  "bilder": 24,
+  "dreiecke": {
+   "max": 479907.0,
+   "mitte": 479907.0,
+   "p95": 479907.0
+  },
+  "knoten": 1610,
+  "objekte": {
+   "max": 456.0,
+   "mitte": 456.0,
+   "p95": 456.0
+  },
+  "shader": 0,
+  "speicher_mb": 310,
+  "szene": "leer",
+  "zeit": {
+   "max": 4156.16,
+   "mitte": 2868.65,
+   "p95": 3593.36
+  }
+ },
+ "cpu brocken60": {
+  "aufrufe": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "bilder": 483,
+  "dreiecke": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "knoten": 1802,
+  "objekte": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "shader": 0,
+  "speicher_mb": 0,
+  "szene": "brocken60",
+  "zeit": {
+   "max": 5.45,
+   "mitte": 1.88,
+   "p95": 2.47
+  }
+ },
+ "cpu hochbau": {
+  "aufrufe": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "bilder": 804,
+  "dreiecke": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "knoten": 1614,
+  "objekte": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "shader": 0,
+  "speicher_mb": 0,
+  "szene": "hochbau",
+  "zeit": {
+   "max": 16.26,
+   "mitte": 0.99,
+   "p95": 3.79
+  }
+ },
+ "cpu leer": {
+  "aufrufe": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "bilder": 481,
+  "dreiecke": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "knoten": 1610,
+  "objekte": {
+   "max": 0.0,
+   "mitte": 0.0,
+   "p95": 0.0
+  },
+  "shader": 0,
+  "speicher_mb": 0,
+  "szene": "leer",
+  "zeit": {
+   "max": 1.74,
+   "mitte": 0.48,
+   "p95": 0.73
+  }
+ }
+}
